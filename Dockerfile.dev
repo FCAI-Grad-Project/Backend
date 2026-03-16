@@ -1,0 +1,15 @@
+# ── Development stage (hot reload) ───────────────────────────────────────────
+FROM oven/bun:1
+
+WORKDIR /app
+
+# Install dependencies
+COPY package.json bun.lockb* ./
+RUN bun install
+
+# Source is mounted as a volume at runtime — no COPY needed
+# bun --hot re-runs on every file change
+
+EXPOSE 3000
+
+CMD ["bun", "--hot", "src/server.ts"]

@@ -1,7 +1,7 @@
 import { env } from "../config/env";
 import pino from "pino";
 
-const isDev = env.nodeEnv !== "production";
+const isDev = env.server.env_type !== "production";
 
 const logger = pino({
   level: "debug",

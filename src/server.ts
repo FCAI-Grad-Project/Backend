@@ -1,8 +1,11 @@
-import { env } from "@/common/utils/envConfig";
+import { env } from "./config/env";
 import { app } from "./app";
+import logger from "./utils/logger";
 
-const server = app.listen(env.PORT, () => {
-  const { NODE_ENV, HOST, PORT } = env;
+const server = app.listen(env.server.port, () => {
+  const NODE_ENV = env.server.env_type;
+  const PORT = env.server.port;
+  const HOST = "localhost";
   logger.info(`Server (${NODE_ENV}) running on port http://${HOST}:${PORT}`);
 });
 

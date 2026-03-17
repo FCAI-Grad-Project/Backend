@@ -1,7 +1,7 @@
 import cors from "cors";
 import express, { type Express } from "express";
 import helmet from "helmet";
-import { healthCheckRouter } from "@/api/healthCheck/healthCheckRouter";
+import { health_check_router } from "./api/health/router";
 import rateLimiter from "./middleware/rateLimiter.ts";
 import requestLogger from "./middleware/requestLogger";
 import { env } from "./config/env";
@@ -11,7 +11,7 @@ const app: Express = express();
 // Middlewares
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(cors({ origin: env.CORS_ORIGIN, credentials: true }));
+app.use(cors({ origin: env.server.cors_origin, credentials: true }));
 app.use(helmet());
 app.use(rateLimiter);
 
@@ -19,7 +19,7 @@ app.use(rateLimiter);
 app.use(requestLogger);
 
 // Routes
-app.use("/health-check", healthCheckRouter);
+app.use("/health-check", health_check_router);
 
 // Error handlers
 // app.use(errorHandler());

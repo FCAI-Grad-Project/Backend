@@ -1,6 +1,6 @@
 import dotenv from "dotenv";
 
-import { parse, z } from "zod";
+import { z } from "zod";
 
 // Load the environment variables
 dotenv.config();

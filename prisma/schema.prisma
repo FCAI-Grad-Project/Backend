@@ -1,0 +1,411 @@
+// schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// --- ENUMS ---
+// Using Enums prevents typos and ensures strict logic in your application.
+
+enum AccountStatus {
+  ACTIVE
+  PENDING
+  SUSPENDED
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  NON_BINARY
+  OTHER
+}
+
+enum ActivityLevel {
+  SEDENTARY
+  LIGHTLY_ACTIVE
+  MODERATELY_ACTIVE
+  VERY_ACTIVE
+  EXTRA_ACTIVE
+}
+
+enum GoalType {
+  LOSE_WEIGHT
+  MAINTAIN
+  GAIN_MUSCLE
+}
+
+enum DietaryType {
+  OMNIVORE
+  VEGETARIAN
+  VEGAN
+  KETO
+  PALEO
+}
+
+enum MealType {
+  BREAKFAST
+  LUNCH
+  DINNER
+  SNACK
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+// --- USER MANAGEMENT ---
+
+model User {
+  id              String        @id @default(cuid())
+  email           String        @unique
+  hashed_password String
+  account_status  AccountStatus @default(ACTIVE)
+  created_at      DateTime      @default(now())
+  updated_at      DateTime      @updatedAt
+
+  role_id String
+  role    Role   @relation(fields: [role_id], references: [id])
+
+  profile  UserProfile?
+  settings UserSettings?
+  goals    UserGoals?
+
+  sessions        Session[]
+  tokens          Token[]
+  ai_interactions AIInteraction[]
+  daily_logs      DailyLog[]
+  meal_plans      MealPlan[]
+  favorites       FavoriteMeal[]
+  notes           MealNote[]
+  allergies       UserAllergy[]
+  preferences     UserIngredientPreference[]
+  photos          UserPhoto[]
+
+  @@index([email])
+}
+
+model Role {
+  id          String  @id @default(cuid())
+  name        String  @unique
+  description String?
+  users       User[]
+}
+
+model UserProfile {
+  user_id        String        @id
+  user           User          @relation(fields: [user_id], references: [id])
+  name           String
+  gender         Gender
+  date_of_birth  DateTime
+  age            Int
+  height         Float // Store in CM
+  weight         Float // Store in KG
+  activity_level ActivityLevel
+  time_zone      String
+}
+
+model UserSettings {
+  user_id              String   @id
+  user                 User     @relation(fields: [user_id], references: [id])
+  breakfast_reminder   Boolean  @default(false)
+  launch_reminder      Boolean  @default(false)
+  dinner_reminder      Boolean  @default(false)
+  meal_complexity_pref String?
+  updated_at           DateTime @updatedAt
+}
+
+model UserGoals {
+  user_id              String      @id
+  user                 User        @relation(fields: [user_id], references: [id])
+  daily_protein_target Float
+  daily_carb_target    Float
+  daily_fat_target     Float
+  goal_type            GoalType
+  dietary_type         DietaryType
+  updated_at           DateTime    @updatedAt
+}
+
+// --- LOGGING & TRACKING ---
+
+model DailyLog {
+  id             String   @id @default(cuid())
+  user_id        String
+  user           User     @relation(fields: [user_id], references: [id])
+  date           DateTime @db.Date
+  current_weight Float? // Tracking weight daily is optional
+
+  // Note: Nutrition totals (carbs/fats/protein) can be calculated 
+  // via relations to ensure data integrity, but columns kept if caching is needed.
+  total_calories Float @default(0)
+  total_carbs    Float @default(0)
+  total_fat      Float @default(0)
+  total_protein  Float @default(0)
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  meals       DailyLogMeal[]
+  ingredients DailyLogIngredient[]
+
+  @@unique([user_id, date]) // Prevents duplicate logs for the same day
+  @@index([user_id, date])
+}
+
+model DailyLogMeal {
+  id                 String   @id @default(cuid())
+  daily_log_id       String
+  meal_id            String
+  meal_type          MealType
+  portion_multiplier Float    @default(1.0)
+
+  daily_log DailyLog @relation(fields: [daily_log_id], references: [id])
+  meal      Meal     @relation(fields: [meal_id], references: [id])
+}
+
+model DailyLogIngredient {
+  id            String @id @default(cuid())
+  daily_log_id  String
+  ingredient_id String
+  quantity      Float
+  unit          String
+
+  daily_log  DailyLog   @relation(fields: [daily_log_id], references: [id])
+  ingredient Ingredient @relation(fields: [ingredient_id], references: [id])
+}
+
+// --- MEALS & INGREDIENTS ---
+
+model Meal {
+  id                            String   @id @default(cuid())
+  name                          String
+  description                   String?
+  type                          String
+  protein_grams                 Float
+  carb_grams                    Float
+  fat_grams                     Float
+  serving_size                  Float
+  serving_unit                  String
+  estimated_time_to_prepare_min Int
+  recipe_instructions           String?  @db.Text
+  is_public                     Boolean  @default(false)
+  created_by                    String
+  created_at                    DateTime @default(now())
+  updated_at                    DateTime @updatedAt
+
+  ingredients MealIngredient[]
+  tags        MealTag[]
+  logs        DailyLogMeal[]
+  plans       MealPlanMeal[]
+  favorites   FavoriteMeal[]
+  notes       MealNote[]
+}
+
+model Ingredient {
+  id                String @id @default(cuid())
+  name              String
+  protein_per_100g  Float
+  fat_per_100g      Float
+  carbs_per_100g    Float
+  calories_per_100g Float
+
+  // Improvement: Weight of 1 standard unit (e.g., 1 medium apple = 182g)
+  base_unit_weight Float @default(1.0)
+
+  ingredient_type_id String
+  type               IngredientType @relation(fields: [ingredient_type_id], references: [id])
+
+  meals             MealIngredient[]
+  daily_logs        DailyLogIngredient[]
+  user_preferences  UserIngredientPreference[]
+  alternatives      IngredientAlternative[]    @relation("MainIngredient")
+  is_alternative_to IngredientAlternative[]    @relation("AltIngredient")
+}
+
+model MealIngredient {
+  meal_id       String
+  ingredient_id String
+  quantity      Float
+  unit          String
+
+  // Pre-calculated contributions for performance
+  calories_contribution Float
+  protein_contribution  Float
+  carb_contribution     Float
+  fat_contribution      Float
+
+  meal       Meal       @relation(fields: [meal_id], references: [id])
+  ingredient Ingredient @relation(fields: [ingredient_id], references: [id])
+
+  @@id([meal_id, ingredient_id])
+}
+
+model IngredientType {
+  id          String       @id @default(cuid())
+  name        String       @unique
+  description String?
+  ingredients Ingredient[]
+}
+
+model IngredientAlternative {
+  ingredient_id     String
+  alt_ingredient_id String
+
+  main_ingredient Ingredient @relation("MainIngredient", fields: [ingredient_id], references: [id])
+  alt_ingredient  Ingredient @relation("AltIngredient", fields: [alt_ingredient_id], references: [id])
+
+  @@id([ingredient_id, alt_ingredient_id])
+}
+
+// --- PLANNING & UTILITIES ---
+
+model MealPlan {
+  id          String   @id @default(cuid())
+  user_id     String
+  user        User     @relation(fields: [user_id], references: [id])
+  description String?
+  start_date  DateTime
+  end_date    DateTime
+  created_at  DateTime @default(now())
+
+  meals MealPlanMeal[]
+}
+
+model MealPlanMeal {
+  id           String   @id @default(cuid())
+  meal_plan_id String
+  meal_id      String
+  planned_date DateTime @db.Date
+  meal_type    MealType
+
+  meal_plan MealPlan @relation(fields: [meal_plan_id], references: [id])
+  meal      Meal     @relation(fields: [meal_id], references: [id])
+}
+
+model Tag {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  description String?
+  meals       MealTag[]
+}
+
+model MealTag {
+  meal_id          String
+  tag_id           String
+  is_auto_assigned Boolean  @default(false)
+  assigned_at      DateTime @default(now())
+
+  meal Meal @relation(fields: [meal_id], references: [id])
+  tag  Tag  @relation(fields: [tag_id], references: [id])
+
+  @@id([meal_id, tag_id])
+}
+
+model Allergy {
+  id          String        @id @default(cuid())
+  name        String        @unique
+  description String?
+  users       UserAllergy[]
+}
+
+model UserAllergy {
+  user_id    String
+  allergy_id String
+  severity   Severity @default(MEDIUM)
+
+  user    User    @relation(fields: [user_id], references: [id])
+  allergy Allergy @relation(fields: [allergy_id], references: [id])
+
+  @@id([user_id, allergy_id])
+}
+
+model UnitConversion {
+  id                String @id @default(cuid())
+  from_unit         String
+  to_unit           String
+  conversion_factor Float
+
+  @@unique([from_unit, to_unit])
+}
+
+// --- SYSTEM & INTERACTION ---
+
+model Session {
+  id         String    @id @default(cuid())
+  user_id    String
+  user       User      @relation(fields: [user_id], references: [id])
+  token      String    @unique
+  expires_at DateTime
+  used_at    DateTime?
+  created_at DateTime  @default(now())
+}
+
+model Token {
+  id         String    @id @default(cuid())
+  user_id    String
+  user       User      @relation(fields: [user_id], references: [id])
+  token      String    @unique
+  expires_at DateTime
+  used_at    DateTime?
+  created_at DateTime  @default(now())
+}
+
+model AIInteraction {
+  id           String   @id @default(cuid())
+  user_id      String
+  user         User     @relation(fields: [user_id], references: [id])
+  user_message String   @db.Text
+  ai_response  String   @db.Text
+  feedback     String?
+  created_at   DateTime @default(now())
+}
+
+model UserPhoto {
+  id             String   @id @default(cuid())
+  user_id        String
+  user           User     @relation(fields: [user_id], references: [id])
+  photo_url      String
+  meal_info      Json // For AI-parsed meal data
+  nutrition_info Json // For AI-parsed nutrition data
+  created_at     DateTime @default(now())
+}
+
+model FavoriteMeal {
+  user_id    String
+  meal_id    String
+  created_at DateTime @default(now())
+
+  user User @relation(fields: [user_id], references: [id])
+  meal Meal @relation(fields: [meal_id], references: [id])
+
+  @@id([user_id, meal_id])
+}
+
+model MealNote {
+  user_id    String
+  meal_id    String
+  note       String   @db.Text
+  created_at DateTime @default(now())
+
+  user User @relation(fields: [user_id], references: [id])
+  meal Meal @relation(fields: [meal_id], references: [id])
+
+  @@id([user_id, meal_id])
+}
+
+model UserIngredientPreference {
+  user_id       String
+  ingredient_id String
+  is_disliked   Boolean @default(true) // Can be used for likes or dislikes
+
+  user       User       @relation(fields: [user_id], references: [id])
+  ingredient Ingredient @relation(fields: [ingredient_id], references: [id])
+
+  @@id([user_id, ingredient_id])
+}

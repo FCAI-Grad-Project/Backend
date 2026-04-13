@@ -6,7 +6,6 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 // --- ENUMS ---
@@ -58,6 +57,11 @@ enum Severity {
   LOW
   MEDIUM
   HIGH
+}
+
+enum TokenType {
+  PASSWORD_RESET
+  EMAIL_VERIFICATION
 }
 
 // --- USER MANAGEMENT ---
@@ -337,13 +341,13 @@ model UnitConversion {
 // --- SYSTEM & INTERACTION ---
 
 model Session {
-  id         String    @id @default(cuid())
-  user_id    String
-  user       User      @relation(fields: [user_id], references: [id])
-  token      String    @unique
-  expires_at DateTime
-  used_at    DateTime?
-  created_at DateTime  @default(now())
+  id            String    @id @default(cuid())
+  user_id       String
+  user          User      @relation(fields: [user_id], references: [id])
+  refresh_token String    @unique
+  expires_at    DateTime
+  used_at       DateTime?
+  created_at    DateTime  @default(now())
 }
 
 model Token {
@@ -351,6 +355,7 @@ model Token {
   user_id    String
   user       User      @relation(fields: [user_id], references: [id])
   token      String    @unique
+  type       TokenType
   expires_at DateTime
   used_at    DateTime?
   created_at DateTime  @default(now())

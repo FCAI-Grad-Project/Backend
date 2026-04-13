@@ -6,6 +6,7 @@ import rateLimiter from "./middleware/rateLimiter.ts";
 import requestLogger from "./middleware/requestLogger";
 import { env } from "./config/env";
 import { auth_router } from "./api/auth/auth.router.ts";
+import errorHandler from "./middleware/errorHandler.ts";
 
 const app: Express = express();
 
@@ -24,6 +25,6 @@ app.use("/health-check", health_check_router);
 app.use("/api/auth", auth_router);
 
 // Error handlers
-// app.use(errorHandler());
+app.use(errorHandler);
 
 export { app };

@@ -1,4 +1,4 @@
-import { Prisma } from "@/generated/client";
+import { Prisma } from "@prisma/client";
 import { AppError } from "./app.error.ts";
 
 export function handlePrismaError(

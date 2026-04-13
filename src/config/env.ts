@@ -30,6 +30,17 @@ interface Config {
     password: string;
     connection_string: string;
   };
+  redis: {
+    host: string;
+    port: number;
+  };
+  minio: {
+    host: string;
+    port: number;
+    user: string;
+    password: string;
+    bucket: string;
+  };
   auth: {
     jwt_secret: string;
     refresh_secret: string;
@@ -73,6 +84,13 @@ const envSchema = z.object({
   POSTGRES_HOST: z.string().default("localhost"),
   POSTGRES_PORT: z.string().transform(Number).default(5432),
 
+  // MinIO
+  MINIO_ROOT_USER: z.string(),
+  MINIO_ROOT_PASSWORD: z.string(),
+  MINIO_HOST: z.string().default("localhost"),
+  MINIO_API_PORT: z.string().transform(Number).default(9000),
+  MINIO_BUCKET: z.string().default("performa"),
+
   // Redis
   REDIS_HOST: z.string().default("localhost"),
   REDIS_PORT: z.string().transform(Number).default(6379),
@@ -104,6 +122,17 @@ export const env: Config = {
     user: parsed.POSTGRES_USER,
     password: parsed.POSTGRES_PASSWORD,
     connection_string: parsed.POSTGRES_URL,
+  },
+  minio: {
+    host: parsed.MINIO_HOST,
+    port: parsed.MINIO_API_PORT,
+    user: parsed.MINIO_ROOT_USER,
+    password: parsed.MINIO_ROOT_PASSWORD,
+    bucket: parsed.MINIO_BUCKET,
+  },
+  redis: {
+    host: parsed.REDIS_HOST,
+    port: parsed.REDIS_PORT,
   },
   auth: {
     jwt_secret: parsed.JWT_SECRET,

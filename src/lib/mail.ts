@@ -1,6 +1,7 @@
 import { env } from "../config/env";
 import { StatusCodes } from "http-status-codes";
 import nodemailer from "nodemailer";
+import { AppError } from "../errors/app.error";
 
 export const mail = nodemailer.createTransport({
   service: "gmail",

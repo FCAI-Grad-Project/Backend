@@ -9,7 +9,6 @@ datasource db {
 }
 
 // --- ENUMS ---
-// Using Enums prevents typos and ensures strict logic in your application.
 
 enum AccountStatus {
   ACTIVE
@@ -57,6 +56,18 @@ enum Severity {
   LOW
   MEDIUM
   HIGH
+}
+
+enum ProgressPace {
+  RELAXED
+  BALANCED
+  AGGRESSIVE
+}
+
+enum CookingSkill {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
 }
 
 enum TokenType {
@@ -112,28 +123,30 @@ model UserProfile {
   height         Float // Store in CM
   weight         Float // Store in KG
   activity_level ActivityLevel
+  progress_pace  ProgressPace
+  cooking_skill  CookingSkill?
   time_zone      String
 }
 
 model UserSettings {
-  user_id              String   @id
-  user                 User     @relation(fields: [user_id], references: [id])
-  breakfast_reminder   Boolean  @default(false)
-  launch_reminder      Boolean  @default(false)
-  dinner_reminder      Boolean  @default(false)
-  meal_complexity_pref String?
-  updated_at           DateTime @updatedAt
+  user_id            String   @id
+  user               User     @relation(fields: [user_id], references: [id])
+  breakfast_reminder Boolean  @default(false)
+  launch_reminder    Boolean  @default(false)
+  dinner_reminder    Boolean  @default(false)
+  updated_at         DateTime @updatedAt
 }
 
 model UserGoals {
-  user_id              String      @id
-  user                 User        @relation(fields: [user_id], references: [id])
+  user_id              String       @id
+  user                 User         @relation(fields: [user_id], references: [id])
   daily_protein_target Float
   daily_carb_target    Float
   daily_fat_target     Float
-  goal_type            GoalType
-  dietary_type         DietaryType
-  updated_at           DateTime    @updatedAt
+  goal_type            GoalType?
+  target_weight        Float?
+  dietary_type         DietaryType?
+  updated_at           DateTime     @updatedAt
 }
 
 // --- LOGGING & TRACKING ---

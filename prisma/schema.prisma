@@ -75,6 +75,19 @@ enum TokenType {
   EMAIL_VERIFICATION
 }
 
+enum MealReportReason {
+  WRONG_MACROS
+  WRONG_INGREDIENTS
+  WRONG_INSTRUCTIONS
+
+  POOR_QUALITY
+  PORTION_SIZE
+
+  ALLERGEN_ADVISORY
+  DIETARY_MISMATCH
+  OTHER
+}
+
 // --- USER MANAGEMENT ---
 
 model User {
@@ -102,6 +115,7 @@ model User {
   allergies       UserAllergy[]
   preferences     UserIngredientPreference[]
   photos          UserPhoto[]
+  mealRatings     MealRating[]
 
   @@index([email])
 }
@@ -115,7 +129,7 @@ model Role {
 
 model UserProfile {
   user_id        String        @id
-  user           User          @relation(fields: [user_id], references: [id])
+  user           User          @relation(fields: [user_id], references: [id], onDelete: Cascade)
   name           String
   gender         Gender
   date_of_birth  DateTime
@@ -130,7 +144,7 @@ model UserProfile {
 
 model UserSettings {
   user_id            String   @id
-  user               User     @relation(fields: [user_id], references: [id])
+  user               User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
   breakfast_reminder Boolean  @default(false)
   launch_reminder    Boolean  @default(false)
   dinner_reminder    Boolean  @default(false)
@@ -139,7 +153,7 @@ model UserSettings {
 
 model UserGoals {
   user_id              String       @id
-  user                 User         @relation(fields: [user_id], references: [id])
+  user                 User         @relation(fields: [user_id], references: [id], onDelete: Cascade)
   daily_protein_target Float
   daily_carb_target    Float
   daily_fat_target     Float
@@ -154,7 +168,7 @@ model UserGoals {
 model DailyLog {
   id             String   @id @default(cuid())
   user_id        String
-  user           User     @relation(fields: [user_id], references: [id])
+  user           User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
   date           DateTime @db.Date
   current_weight Float? // Tracking weight daily is optional
 
@@ -178,23 +192,23 @@ model DailyLog {
 model DailyLogMeal {
   id                 String   @id @default(cuid())
   daily_log_id       String
-  meal_id            String
+  meal_id            String?
   meal_type          MealType
   portion_multiplier Float    @default(1.0)
 
-  daily_log DailyLog @relation(fields: [daily_log_id], references: [id])
-  meal      Meal     @relation(fields: [meal_id], references: [id])
+  daily_log DailyLog @relation(fields: [daily_log_id], references: [id], onDelete: Cascade)
+  meal      Meal?    @relation(fields: [meal_id], references: [id], onDelete: SetNull)
 }
 
 model DailyLogIngredient {
-  id            String @id @default(cuid())
+  id            String  @id @default(cuid())
   daily_log_id  String
-  ingredient_id String
+  ingredient_id String?
   quantity      Float
   unit          String
 
-  daily_log  DailyLog   @relation(fields: [daily_log_id], references: [id])
-  ingredient Ingredient @relation(fields: [ingredient_id], references: [id])
+  daily_log  DailyLog    @relation(fields: [daily_log_id], references: [id], onDelete: Cascade)
+  ingredient Ingredient? @relation(fields: [ingredient_id], references: [id], onDelete: SetNull)
 }
 
 // --- MEALS & INGREDIENTS ---
@@ -212,6 +226,7 @@ model Meal {
   estimated_time_to_prepare_min Int
   recipe_instructions           String?  @db.Text
   is_public                     Boolean  @default(false)
+  is_approved                   Boolean  @default(false)
   created_by                    String
   created_at                    DateTime @default(now())
   updated_at                    DateTime @updatedAt
@@ -222,6 +237,7 @@ model Meal {
   plans       MealPlanMeal[]
   favorites   FavoriteMeal[]
   notes       MealNote[]
+  mealRatings MealRating[]
 }
 
 model Ingredient {
@@ -401,6 +417,29 @@ model FavoriteMeal {
 
   user User @relation(fields: [user_id], references: [id])
   meal Meal @relation(fields: [meal_id], references: [id])
+
+  @@id([user_id, meal_id])
+}
+
+model MealRating {
+  user_id    String
+  meal_id    String
+  rate       Int
+  created_at DateTime @default(now())
+
+  user User @relation(fields: [user_id], references: [id])
+  meal Meal @relation(fields: [meal_id], references: [id])
+
+  @@id([user_id, meal_id])
+}
+
+model MealReport {
+  user_id    String
+  meal_id    String
+  created_at DateTime @default(now())
+
+  type   MealReportReason
+  reason String?
 
   @@id([user_id, meal_id])
 }

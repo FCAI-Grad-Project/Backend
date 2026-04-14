@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { env } from "../config/env";
 import { AppError } from "../errors/app.error";
 import { handlePrismaError } from "../errors/prisma.error";

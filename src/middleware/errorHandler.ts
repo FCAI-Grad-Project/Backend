@@ -14,6 +14,7 @@ const errorHandler = (
   res: Response,
   _next: NextFunction,
 ) => {
+  logger.error(err);
   if (err instanceof AppError) {
     if (!err.isOperational) {
       logger.error(`Non operational error`);

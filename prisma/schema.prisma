@@ -79,10 +79,8 @@ enum MealReportReason {
   WRONG_MACROS
   WRONG_INGREDIENTS
   WRONG_INSTRUCTIONS
-
   POOR_QUALITY
   PORTION_SIZE
-
   ALLERGEN_ADVISORY
   DIETARY_MISMATCH
   OTHER
@@ -120,6 +118,10 @@ model User {
   preferences     UserIngredientPreference[]
   photos          UserPhoto[]
   mealRatings     MealRating[]
+  mealReports     MealReport[]
+
+  // Meals created by this user
+  created_meals Meal[]
 
   @@index([email])
 }
@@ -130,9 +132,8 @@ model UserProfile {
   name           String
   gender         Gender
   date_of_birth  DateTime
-  age            Int
-  height         Float // Store in CM
-  weight         Float // Store in KG
+  height         Float // stored in CM
+  weight         Float // stored in KG
   activity_level ActivityLevel
   progress_pace  ProgressPace
   cooking_skill  CookingSkill?
@@ -143,7 +144,7 @@ model UserSettings {
   user_id            String   @id
   user               User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
   breakfast_reminder Boolean  @default(false)
-  launch_reminder    Boolean  @default(false)
+  lunch_reminder     Boolean  @default(false)
   dinner_reminder    Boolean  @default(false)
   updated_at         DateTime @updatedAt
 }
@@ -154,6 +155,9 @@ model UserGoals {
   daily_protein_target Float
   daily_carb_target    Float
   daily_fat_target     Float
+  // Derived daily calorie target = protein*4 + carb*4 + fat*9
+  // Can be stored for convenience:
+  daily_calorie_target Float?
   goal_type            GoalType?
   target_weight        Float?
   dietary_type         DietaryType?
@@ -167,10 +171,9 @@ model DailyLog {
   user_id        String
   user           User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
   date           DateTime @db.Date
-  current_weight Float? // Tracking weight daily is optional
+  current_weight Float? // Optional daily weight tracking
 
-  // Note: Nutrition totals (carbs/fats/protein) can be calculated 
-  // via relations to ensure data integrity, but columns kept if caching is needed.
+  // Cached nutrition totals — recalculate from relations when entries change
   total_calories Float @default(0)
   total_carbs    Float @default(0)
   total_fat      Float @default(0)
@@ -182,7 +185,7 @@ model DailyLog {
   meals       DailyLogMeal[]
   ingredients DailyLogIngredient[]
 
-  @@unique([user_id, date]) // Prevents duplicate logs for the same day
+  @@unique([user_id, date])
   @@index([user_id, date])
 }
 
@@ -194,6 +197,7 @@ model DailyLogMeal {
   portion_multiplier Float    @default(1.0)
 
   daily_log DailyLog @relation(fields: [daily_log_id], references: [id], onDelete: Cascade)
+  // SetNull so the log entry is preserved even if the meal is deleted
   meal      Meal?    @relation(fields: [meal_id], references: [id], onDelete: SetNull)
 }
 
@@ -205,28 +209,34 @@ model DailyLogIngredient {
   unit          String
 
   daily_log  DailyLog    @relation(fields: [daily_log_id], references: [id], onDelete: Cascade)
+  // SetNull so the log entry is preserved even if the ingredient is deleted
   ingredient Ingredient? @relation(fields: [ingredient_id], references: [id], onDelete: SetNull)
 }
 
 // --- MEALS & INGREDIENTS ---
 
 model Meal {
-  id                            String   @id @default(cuid())
-  name                          String
-  description                   String?
-  type                          String
+  id          String  @id @default(cuid())
+  name        String
+  description String?
+
+  type MealType
+
   protein_grams                 Float
   carb_grams                    Float
   fat_grams                     Float
   serving_size                  Float
   serving_unit                  String
   estimated_time_to_prepare_min Int
-  recipe_instructions           String?  @db.Text
-  is_public                     Boolean  @default(false)
-  is_approved                   Boolean  @default(false)
-  created_by                    String
-  created_at                    DateTime @default(now())
-  updated_at                    DateTime @updatedAt
+  recipe_instructions           String? @db.Text
+  is_public                     Boolean @default(false)
+  is_approved                   Boolean @default(false)
+
+  created_by String?
+  creator    User?   @relation(fields: [created_by], references: [id], onDelete: SetNull)
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 
   ingredients MealIngredient[]
   tags        MealTag[]
@@ -235,27 +245,29 @@ model Meal {
   favorites   FavoriteMeal[]
   notes       MealNote[]
   mealRatings MealRating[]
+  mealReports MealReport[]
 }
 
 model Ingredient {
   id                String @id @default(cuid())
-  name              String
+  name              String @unique
   protein_per_100g  Float
   fat_per_100g      Float
   carbs_per_100g    Float
   calories_per_100g Float
 
-  // Improvement: Weight of 1 standard unit (e.g., 1 medium apple = 182g)
+  // Weight of 1 standard unit (e.g., 1 medium apple ≈ 182 g)
   base_unit_weight Float @default(1.0)
 
   ingredient_type_id String
-  type               IngredientType @relation(fields: [ingredient_type_id], references: [id])
+  // Restrict: don't allow deleting a type that still has ingredients
+  type               IngredientType @relation(fields: [ingredient_type_id], references: [id], onDelete: Restrict)
 
-  meals             MealIngredient[]
-  daily_logs        DailyLogIngredient[]
-  user_preferences  UserIngredientPreference[]
-  alternatives      IngredientAlternative[]    @relation("MainIngredient")
-  is_alternative_to IngredientAlternative[]    @relation("AltIngredient")
+  meals            MealIngredient[]
+  daily_logs       DailyLogIngredient[]
+  user_preferences UserIngredientPreference[]
+  alternatives     IngredientAlternative[]    @relation("MainIngredient")
+  alternative_for  IngredientAlternative[]    @relation("AltIngredient")
 }
 
 model MealIngredient {
@@ -264,14 +276,14 @@ model MealIngredient {
   quantity      Float
   unit          String
 
-  // Pre-calculated contributions for performance
+  // Pre-calculated macro contributions for query performance
   calories_contribution Float
   protein_contribution  Float
   carb_contribution     Float
   fat_contribution      Float
 
-  meal       Meal       @relation(fields: [meal_id], references: [id])
-  ingredient Ingredient @relation(fields: [ingredient_id], references: [id])
+  meal       Meal       @relation(fields: [meal_id], references: [id], onDelete: Cascade)
+  ingredient Ingredient @relation(fields: [ingredient_id], references: [id], onDelete: Restrict)
 
   @@id([meal_id, ingredient_id])
 }
@@ -287,8 +299,8 @@ model IngredientAlternative {
   ingredient_id     String
   alt_ingredient_id String
 
-  main_ingredient Ingredient @relation("MainIngredient", fields: [ingredient_id], references: [id])
-  alt_ingredient  Ingredient @relation("AltIngredient", fields: [alt_ingredient_id], references: [id])
+  main_ingredient Ingredient @relation("MainIngredient", fields: [ingredient_id], references: [id], onDelete: Cascade)
+  alt_ingredient  Ingredient @relation("AltIngredient", fields: [alt_ingredient_id], references: [id], onDelete: Cascade)
 
   @@id([ingredient_id, alt_ingredient_id])
 }
@@ -298,7 +310,7 @@ model IngredientAlternative {
 model MealPlan {
   id          String   @id @default(cuid())
   user_id     String
-  user        User     @relation(fields: [user_id], references: [id])
+  user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
   description String?
   start_date  DateTime
   end_date    DateTime
@@ -314,8 +326,8 @@ model MealPlanMeal {
   planned_date DateTime @db.Date
   meal_type    MealType
 
-  meal_plan MealPlan @relation(fields: [meal_plan_id], references: [id])
-  meal      Meal     @relation(fields: [meal_id], references: [id])
+  meal_plan MealPlan @relation(fields: [meal_plan_id], references: [id], onDelete: Cascade)
+  meal      Meal     @relation(fields: [meal_id], references: [id], onDelete: Cascade)
 }
 
 model Tag {
@@ -331,8 +343,8 @@ model MealTag {
   is_auto_assigned Boolean  @default(false)
   assigned_at      DateTime @default(now())
 
-  meal Meal @relation(fields: [meal_id], references: [id])
-  tag  Tag  @relation(fields: [tag_id], references: [id])
+  meal Meal @relation(fields: [meal_id], references: [id], onDelete: Cascade)
+  tag  Tag  @relation(fields: [tag_id], references: [id], onDelete: Cascade)
 
   @@id([meal_id, tag_id])
 }
@@ -349,8 +361,8 @@ model UserAllergy {
   allergy_id String
   severity   Severity @default(MEDIUM)
 
-  user    User    @relation(fields: [user_id], references: [id])
-  allergy Allergy @relation(fields: [allergy_id], references: [id])
+  user    User    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  allergy Allergy @relation(fields: [allergy_id], references: [id], onDelete: Cascade)
 
   @@id([user_id, allergy_id])
 }
@@ -369,7 +381,7 @@ model UnitConversion {
 model Session {
   id            String    @id @default(cuid())
   user_id       String
-  user          User      @relation(fields: [user_id], references: [id])
+  user          User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
   refresh_token String    @unique
   expires_at    DateTime
   used_at       DateTime?
@@ -379,7 +391,7 @@ model Session {
 model Token {
   id         String    @id @default(cuid())
   user_id    String
-  user       User      @relation(fields: [user_id], references: [id])
+  user       User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
   token      String    @unique
   type       TokenType
   expires_at DateTime
@@ -390,7 +402,7 @@ model Token {
 model AIInteraction {
   id           String   @id @default(cuid())
   user_id      String
-  user         User     @relation(fields: [user_id], references: [id])
+  user         User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
   user_message String   @db.Text
   ai_response  String   @db.Text
   feedback     String?
@@ -400,10 +412,10 @@ model AIInteraction {
 model UserPhoto {
   id             String   @id @default(cuid())
   user_id        String
-  user           User     @relation(fields: [user_id], references: [id])
+  user           User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
   photo_url      String
-  meal_info      Json // For AI-parsed meal data
-  nutrition_info Json // For AI-parsed nutrition data
+  meal_info      Json // AI-parsed meal data
+  nutrition_info Json // AI-parsed nutrition data
   created_at     DateTime @default(now())
 }
 
@@ -412,8 +424,8 @@ model FavoriteMeal {
   meal_id    String
   created_at DateTime @default(now())
 
-  user User @relation(fields: [user_id], references: [id])
-  meal Meal @relation(fields: [meal_id], references: [id])
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  meal Meal @relation(fields: [meal_id], references: [id], onDelete: Cascade)
 
   @@id([user_id, meal_id])
 }
@@ -421,11 +433,13 @@ model FavoriteMeal {
 model MealRating {
   user_id    String
   meal_id    String
+  // rate should be 1–5; enforce in application layer (Prisma has no CHECK constraints)
   rate       Int
   created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 
-  user User @relation(fields: [user_id], references: [id])
-  meal Meal @relation(fields: [meal_id], references: [id])
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  meal Meal @relation(fields: [meal_id], references: [id], onDelete: Cascade)
 
   @@id([user_id, meal_id])
 }
@@ -438,6 +452,9 @@ model MealReport {
   type   MealReportReason
   reason String?
 
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  meal Meal @relation(fields: [meal_id], references: [id], onDelete: Cascade)
+
   @@id([user_id, meal_id])
 }
 
@@ -446,9 +463,10 @@ model MealNote {
   meal_id    String
   note       String   @db.Text
   created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 
-  user User @relation(fields: [user_id], references: [id])
-  meal Meal @relation(fields: [meal_id], references: [id])
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  meal Meal @relation(fields: [meal_id], references: [id], onDelete: Cascade)
 
   @@id([user_id, meal_id])
 }
@@ -456,10 +474,10 @@ model MealNote {
 model UserIngredientPreference {
   user_id       String
   ingredient_id String
-  is_disliked   Boolean @default(true) // Can be used for likes or dislikes
+  is_disliked   Boolean @default(true)
 
-  user       User       @relation(fields: [user_id], references: [id])
-  ingredient Ingredient @relation(fields: [ingredient_id], references: [id])
+  user       User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  ingredient Ingredient @relation(fields: [ingredient_id], references: [id], onDelete: Cascade)
 
   @@id([user_id, ingredient_id])
 }

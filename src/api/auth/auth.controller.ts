@@ -1,5 +1,4 @@
 import type { Request, Response } from "express";
-import bcrypt from "bcrypt";
 import jwt, { type SignOptions } from "jsonwebtoken";
 import crypto from "crypto";
 import { env } from "../../config/env";
@@ -8,11 +7,12 @@ import { db } from "../../lib/db";
 import { sendError, sendSuccess } from "../../utils/send_response";
 import { StatusCodes } from "http-status-codes";
 import logger from "../../utils/logger";
+import { Role } from "@prisma/client";
 
 const generate_access_token = (payload: {
   id: string;
   email: string;
-  role_id: string;
+  role: string;
 }) => {
   const options: SignOptions = {
     expiresIn: env.auth.jwt_expires_in as SignOptions["expiresIn"],
@@ -37,7 +37,6 @@ export class AuthController {
 
     const user = await db.user.findUnique({
       where: { email },
-      include: { role: true },
     });
 
     if (!user) {
@@ -56,7 +55,7 @@ export class AuthController {
       });
     }
 
-    const is_valid = await bcrypt.compare(password, user.hashed_password);
+    const is_valid = await Bun.password.verify(password, user.hashed_password);
     if (!is_valid) {
       return sendError({
         res,
@@ -68,7 +67,7 @@ export class AuthController {
     const access_token = generate_access_token({
       id: user.id,
       email: user.email,
-      role_id: user.role_id,
+      role: user.role,
     });
 
     const refresh_token = generate_refresh_token();
@@ -90,7 +89,7 @@ export class AuthController {
         user: {
           id: user.id,
           email: user.email,
-          role: user.role.name,
+          role: user.role,
         },
       },
     });
@@ -98,7 +97,7 @@ export class AuthController {
 
   // POST /register
   async register(req: Request, res: Response) {
-    const { email, password, role_id } = req.body;
+    const { email, password, role } = req.body;
 
     if (!email || !password) {
       return sendError({
@@ -120,22 +119,13 @@ export class AuthController {
     const hashed_password = await Bun.password.hash(password);
 
     // Fall back to a default role if none provided
-    const resolved_role_id =
-      role_id ?? (await db.role.findFirst({ where: { name: "USER" } }))?.id;
-
-    if (!resolved_role_id) {
-      return sendError({
-        res,
-        statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        message: "Default role not found",
-      });
-    }
+    const resolved_role = (role ?? Role.USER).toUpperCase();
 
     const user = await db.user.create({
       data: {
         email,
         hashed_password,
-        role_id: resolved_role_id,
+        role: resolved_role,
       },
     });
 
@@ -193,7 +183,7 @@ export class AuthController {
     const access_token = generate_access_token({
       id: session.user.id,
       email: session.user.email,
-      role_id: session.user.role_id,
+      role: session.user.role,
     });
 
     return sendSuccess({
@@ -395,7 +385,7 @@ export class AuthController {
       });
     }
 
-    const is_valid = await bcrypt.compare(
+    const is_valid = await Bun.password.verify(
       current_password,
       user.hashed_password,
     );

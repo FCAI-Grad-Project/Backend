@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import bcrypt from "bcrypt";
-import jwt from "jsonwebtoken";
+import jwt, { type SignOptions } from "jsonwebtoken";
 import crypto from "crypto";
 import { env } from "../../config/env";
 import type { AuthRequest } from "../../middleware/auth.middleware";
@@ -13,10 +13,12 @@ const generate_access_token = (payload: {
   id: string;
   email: string;
   role_id: string;
-}) =>
-  jwt.sign(payload, env.auth.jwt_secret, {
-    expiresIn: env.auth.jwt_expires_in,
-  });
+}) => {
+  const options: SignOptions = {
+    expiresIn: env.auth.jwt_expires_in as SignOptions["expiresIn"],
+  };
+  return jwt.sign(payload, env.auth.jwt_secret, options);
+};
 
 const generate_refresh_token = () => crypto.randomBytes(64).toString("hex");
 
@@ -133,6 +135,7 @@ export class AuthController {
       data: {
         email,
         hashed_password,
+        role_id: resolved_role_id,
       },
     });
 

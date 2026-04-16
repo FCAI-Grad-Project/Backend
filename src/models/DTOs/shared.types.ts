@@ -2,7 +2,7 @@
 // SHARED TYPES & ENUMS
 // ─────────────────────────────────────────────
 
-export type Gender = "MALE" | "FEMALE" | "NON_BINARY" | "OTHER";
+export type Gender = "MALE" | "FEMALE";
 export type ActivityLevel =
   | "SEDENTARY"
   | "LIGHTLY_ACTIVE"
@@ -27,9 +27,4 @@ export interface PaginatedResponse<T> {
     total: number;
     pages: number;
   };
-}
-
-// Generic message response
-export interface MessageResponse {
-  message: string;
 }

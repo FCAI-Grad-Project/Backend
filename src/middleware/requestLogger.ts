@@ -14,6 +14,22 @@ export const requestLogger = pinoHttp({
   customErrorMessage(req, res, err) {
     return `${req.method} ${req.url} failed: ${err.message}`;
   },
+  serializers: {
+    req(req) {
+      return {
+        id: req.id,
+        method: req.method,
+        url: req.url,
+        query: req.query,
+        params: req.params,
+      };
+    },
+    res(res) {
+      return {
+        statusCode: res.statusCode,
+      };
+    },
+  },
   // Redact sensitive fields from logs
   redact: {
     paths: ["req.headers.authorization", "req.body.password", "req.body.token"],

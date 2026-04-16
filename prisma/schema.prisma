@@ -19,8 +19,6 @@ enum AccountStatus {
 enum Gender {
   MALE
   FEMALE
-  NON_BINARY
-  OTHER
 }
 
 enum ActivityLevel {

@@ -133,7 +133,6 @@ export class AuthController {
       data: {
         email,
         hashed_password,
-        role_id: resolved_role_id,
       },
     });
 

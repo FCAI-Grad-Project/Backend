@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "start:prod": "node ./dist/server.js",
-    "start:dev": "tsx watch src/server.ts",
+    "start:dev": "bun --watch src/server.ts",
     "build": "tsc && tsup",
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
@@ -19,7 +19,7 @@
   },
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",
-    "@types/bun": "latest",
+    "@types/bun": "^1.3.12",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",

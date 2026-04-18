@@ -1,13 +1,4 @@
 services:
-  app:
-    build:
-      context: .
-      dockerfile: Dockerfile.dev
-    ports:
-      - "3000:3000"
-    volumes:
-      - ./src:/app/src
- 
   postgres:
     image: postgres:16
     container_name: dev-postgres

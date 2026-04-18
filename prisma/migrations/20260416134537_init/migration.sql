@@ -20,7 +20,19 @@ CREATE TYPE "MealType" AS ENUM ('BREAKFAST', 'LUNCH', 'DINNER', 'SNACK');
 CREATE TYPE "Severity" AS ENUM ('LOW', 'MEDIUM', 'HIGH');
 
 -- CreateEnum
+CREATE TYPE "ProgressPace" AS ENUM ('RELAXED', 'BALANCED', 'AGGRESSIVE');
+
+-- CreateEnum
+CREATE TYPE "CookingSkill" AS ENUM ('BEGINNER', 'INTERMEDIATE', 'ADVANCED');
+
+-- CreateEnum
 CREATE TYPE "TokenType" AS ENUM ('PASSWORD_RESET', 'EMAIL_VERIFICATION');
+
+-- CreateEnum
+CREATE TYPE "MealReportReason" AS ENUM ('WRONG_MACROS', 'WRONG_INGREDIENTS', 'WRONG_INSTRUCTIONS', 'POOR_QUALITY', 'PORTION_SIZE', 'ALLERGEN_ADVISORY', 'DIETARY_MISMATCH', 'OTHER');
+
+-- CreateEnum
+CREATE TYPE "Role" AS ENUM ('ADMIN', 'USER');
 
 -- CreateTable
 CREATE TABLE "User" (
@@ -30,18 +42,9 @@ CREATE TABLE "User" (
     "account_status" "AccountStatus" NOT NULL DEFAULT 'ACTIVE',
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
-    "role_id" TEXT NOT NULL,
+    "role" "Role" NOT NULL DEFAULT 'USER',
 
     CONSTRAINT "User_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "Role" (
-    "id" TEXT NOT NULL,
-    "name" TEXT NOT NULL,
-    "description" TEXT,
-
-    CONSTRAINT "Role_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -50,10 +53,11 @@ CREATE TABLE "UserProfile" (
     "name" TEXT NOT NULL,
     "gender" "Gender" NOT NULL,
     "date_of_birth" TIMESTAMP(3) NOT NULL,
-    "age" INTEGER NOT NULL,
     "height" DOUBLE PRECISION NOT NULL,
     "weight" DOUBLE PRECISION NOT NULL,
     "activity_level" "ActivityLevel" NOT NULL,
+    "progress_pace" "ProgressPace" NOT NULL,
+    "cooking_skill" "CookingSkill",
     "time_zone" TEXT NOT NULL,
 
     CONSTRAINT "UserProfile_pkey" PRIMARY KEY ("user_id")
@@ -63,9 +67,8 @@ CREATE TABLE "UserProfile" (
 CREATE TABLE "UserSettings" (
     "user_id" TEXT NOT NULL,
     "breakfast_reminder" BOOLEAN NOT NULL DEFAULT false,
-    "launch_reminder" BOOLEAN NOT NULL DEFAULT false,
+    "lunch_reminder" BOOLEAN NOT NULL DEFAULT false,
     "dinner_reminder" BOOLEAN NOT NULL DEFAULT false,
-    "meal_complexity_pref" TEXT,
     "updated_at" TIMESTAMP(3) NOT NULL,
 
     CONSTRAINT "UserSettings_pkey" PRIMARY KEY ("user_id")
@@ -77,8 +80,10 @@ CREATE TABLE "UserGoals" (
     "daily_protein_target" DOUBLE PRECISION NOT NULL,
     "daily_carb_target" DOUBLE PRECISION NOT NULL,
     "daily_fat_target" DOUBLE PRECISION NOT NULL,
-    "goal_type" "GoalType" NOT NULL,
-    "dietary_type" "DietaryType" NOT NULL,
+    "daily_calorie_target" DOUBLE PRECISION,
+    "goal_type" "GoalType",
+    "target_weight" DOUBLE PRECISION,
+    "dietary_type" "DietaryType",
     "updated_at" TIMESTAMP(3) NOT NULL,
 
     CONSTRAINT "UserGoals_pkey" PRIMARY KEY ("user_id")
@@ -104,7 +109,7 @@ CREATE TABLE "DailyLog" (
 CREATE TABLE "DailyLogMeal" (
     "id" TEXT NOT NULL,
     "daily_log_id" TEXT NOT NULL,
-    "meal_id" TEXT NOT NULL,
+    "meal_id" TEXT,
     "meal_type" "MealType" NOT NULL,
     "portion_multiplier" DOUBLE PRECISION NOT NULL DEFAULT 1.0,
 
@@ -115,7 +120,7 @@ CREATE TABLE "DailyLogMeal" (
 CREATE TABLE "DailyLogIngredient" (
     "id" TEXT NOT NULL,
     "daily_log_id" TEXT NOT NULL,
-    "ingredient_id" TEXT NOT NULL,
+    "ingredient_id" TEXT,
     "quantity" DOUBLE PRECISION NOT NULL,
     "unit" TEXT NOT NULL,
 
@@ -127,7 +132,7 @@ CREATE TABLE "Meal" (
     "id" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "description" TEXT,
-    "type" TEXT NOT NULL,
+    "type" "MealType" NOT NULL,
     "protein_grams" DOUBLE PRECISION NOT NULL,
     "carb_grams" DOUBLE PRECISION NOT NULL,
     "fat_grams" DOUBLE PRECISION NOT NULL,
@@ -136,7 +141,8 @@ CREATE TABLE "Meal" (
     "estimated_time_to_prepare_min" INTEGER NOT NULL,
     "recipe_instructions" TEXT,
     "is_public" BOOLEAN NOT NULL DEFAULT false,
-    "created_by" TEXT NOT NULL,
+    "is_approved" BOOLEAN NOT NULL DEFAULT false,
+    "created_by" TEXT,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
 
@@ -317,11 +323,34 @@ CREATE TABLE "FavoriteMeal" (
 );
 
 -- CreateTable
+CREATE TABLE "MealRating" (
+    "user_id" TEXT NOT NULL,
+    "meal_id" TEXT NOT NULL,
+    "rate" INTEGER NOT NULL,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "MealRating_pkey" PRIMARY KEY ("user_id","meal_id")
+);
+
+-- CreateTable
+CREATE TABLE "MealReport" (
+    "user_id" TEXT NOT NULL,
+    "meal_id" TEXT NOT NULL,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "type" "MealReportReason" NOT NULL,
+    "reason" TEXT,
+
+    CONSTRAINT "MealReport_pkey" PRIMARY KEY ("user_id","meal_id")
+);
+
+-- CreateTable
 CREATE TABLE "MealNote" (
     "user_id" TEXT NOT NULL,
     "meal_id" TEXT NOT NULL,
     "note" TEXT NOT NULL,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
 
     CONSTRAINT "MealNote_pkey" PRIMARY KEY ("user_id","meal_id")
 );
@@ -342,13 +371,13 @@ CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
 CREATE INDEX "User_email_idx" ON "User"("email");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Role_name_key" ON "Role"("name");
-
--- CreateIndex
 CREATE INDEX "DailyLog_user_id_date_idx" ON "DailyLog"("user_id", "date");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "DailyLog_user_id_date_key" ON "DailyLog"("user_id", "date");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Ingredient_name_key" ON "Ingredient"("name");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "IngredientType_name_key" ON "IngredientType"("name");
@@ -369,94 +398,106 @@ CREATE UNIQUE INDEX "Session_refresh_token_key" ON "Session"("refresh_token");
 CREATE UNIQUE INDEX "Token_token_key" ON "Token"("token");
 
 -- AddForeignKey
-ALTER TABLE "User" ADD CONSTRAINT "User_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "Role"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "UserProfile" ADD CONSTRAINT "UserProfile_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "UserProfile" ADD CONSTRAINT "UserProfile_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "UserSettings" ADD CONSTRAINT "UserSettings_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "UserSettings" ADD CONSTRAINT "UserSettings_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "UserGoals" ADD CONSTRAINT "UserGoals_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "UserGoals" ADD CONSTRAINT "UserGoals_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "DailyLog" ADD CONSTRAINT "DailyLog_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "DailyLog" ADD CONSTRAINT "DailyLog_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "DailyLogMeal" ADD CONSTRAINT "DailyLogMeal_daily_log_id_fkey" FOREIGN KEY ("daily_log_id") REFERENCES "DailyLog"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "DailyLogMeal" ADD CONSTRAINT "DailyLogMeal_daily_log_id_fkey" FOREIGN KEY ("daily_log_id") REFERENCES "DailyLog"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "DailyLogMeal" ADD CONSTRAINT "DailyLogMeal_meal_id_fkey" FOREIGN KEY ("meal_id") REFERENCES "Meal"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "DailyLogMeal" ADD CONSTRAINT "DailyLogMeal_meal_id_fkey" FOREIGN KEY ("meal_id") REFERENCES "Meal"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "DailyLogIngredient" ADD CONSTRAINT "DailyLogIngredient_daily_log_id_fkey" FOREIGN KEY ("daily_log_id") REFERENCES "DailyLog"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "DailyLogIngredient" ADD CONSTRAINT "DailyLogIngredient_daily_log_id_fkey" FOREIGN KEY ("daily_log_id") REFERENCES "DailyLog"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "DailyLogIngredient" ADD CONSTRAINT "DailyLogIngredient_ingredient_id_fkey" FOREIGN KEY ("ingredient_id") REFERENCES "Ingredient"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "DailyLogIngredient" ADD CONSTRAINT "DailyLogIngredient_ingredient_id_fkey" FOREIGN KEY ("ingredient_id") REFERENCES "Ingredient"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Meal" ADD CONSTRAINT "Meal_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Ingredient" ADD CONSTRAINT "Ingredient_ingredient_type_id_fkey" FOREIGN KEY ("ingredient_type_id") REFERENCES "IngredientType"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "MealIngredient" ADD CONSTRAINT "MealIngredient_meal_id_fkey" FOREIGN KEY ("meal_id") REFERENCES "Meal"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "MealIngredient" ADD CONSTRAINT "MealIngredient_meal_id_fkey" FOREIGN KEY ("meal_id") REFERENCES "Meal"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "MealIngredient" ADD CONSTRAINT "MealIngredient_ingredient_id_fkey" FOREIGN KEY ("ingredient_id") REFERENCES "Ingredient"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "IngredientAlternative" ADD CONSTRAINT "IngredientAlternative_ingredient_id_fkey" FOREIGN KEY ("ingredient_id") REFERENCES "Ingredient"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "IngredientAlternative" ADD CONSTRAINT "IngredientAlternative_ingredient_id_fkey" FOREIGN KEY ("ingredient_id") REFERENCES "Ingredient"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "IngredientAlternative" ADD CONSTRAINT "IngredientAlternative_alt_ingredient_id_fkey" FOREIGN KEY ("alt_ingredient_id") REFERENCES "Ingredient"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "IngredientAlternative" ADD CONSTRAINT "IngredientAlternative_alt_ingredient_id_fkey" FOREIGN KEY ("alt_ingredient_id") REFERENCES "Ingredient"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "MealPlan" ADD CONSTRAINT "MealPlan_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "MealPlan" ADD CONSTRAINT "MealPlan_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "MealPlanMeal" ADD CONSTRAINT "MealPlanMeal_meal_plan_id_fkey" FOREIGN KEY ("meal_plan_id") REFERENCES "MealPlan"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "MealPlanMeal" ADD CONSTRAINT "MealPlanMeal_meal_plan_id_fkey" FOREIGN KEY ("meal_plan_id") REFERENCES "MealPlan"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "MealPlanMeal" ADD CONSTRAINT "MealPlanMeal_meal_id_fkey" FOREIGN KEY ("meal_id") REFERENCES "Meal"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "MealPlanMeal" ADD CONSTRAINT "MealPlanMeal_meal_id_fkey" FOREIGN KEY ("meal_id") REFERENCES "Meal"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "MealTag" ADD CONSTRAINT "MealTag_meal_id_fkey" FOREIGN KEY ("meal_id") REFERENCES "Meal"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "MealTag" ADD CONSTRAINT "MealTag_meal_id_fkey" FOREIGN KEY ("meal_id") REFERENCES "Meal"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "MealTag" ADD CONSTRAINT "MealTag_tag_id_fkey" FOREIGN KEY ("tag_id") REFERENCES "Tag"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "MealTag" ADD CONSTRAINT "MealTag_tag_id_fkey" FOREIGN KEY ("tag_id") REFERENCES "Tag"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "UserAllergy" ADD CONSTRAINT "UserAllergy_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "UserAllergy" ADD CONSTRAINT "UserAllergy_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "UserAllergy" ADD CONSTRAINT "UserAllergy_allergy_id_fkey" FOREIGN KEY ("allergy_id") REFERENCES "Allergy"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "UserAllergy" ADD CONSTRAINT "UserAllergy_allergy_id_fkey" FOREIGN KEY ("allergy_id") REFERENCES "Allergy"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Session" ADD CONSTRAINT "Session_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Session" ADD CONSTRAINT "Session_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Token" ADD CONSTRAINT "Token_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Token" ADD CONSTRAINT "Token_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "AIInteraction" ADD CONSTRAINT "AIInteraction_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "AIInteraction" ADD CONSTRAINT "AIInteraction_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "UserPhoto" ADD CONSTRAINT "UserPhoto_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "UserPhoto" ADD CONSTRAINT "UserPhoto_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "FavoriteMeal" ADD CONSTRAINT "FavoriteMeal_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "FavoriteMeal" ADD CONSTRAINT "FavoriteMeal_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "FavoriteMeal" ADD CONSTRAINT "FavoriteMeal_meal_id_fkey" FOREIGN KEY ("meal_id") REFERENCES "Meal"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "FavoriteMeal" ADD CONSTRAINT "FavoriteMeal_meal_id_fkey" FOREIGN KEY ("meal_id") REFERENCES "Meal"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "MealNote" ADD CONSTRAINT "MealNote_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "MealRating" ADD CONSTRAINT "MealRating_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "MealNote" ADD CONSTRAINT "MealNote_meal_id_fkey" FOREIGN KEY ("meal_id") REFERENCES "Meal"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "MealRating" ADD CONSTRAINT "MealRating_meal_id_fkey" FOREIGN KEY ("meal_id") REFERENCES "Meal"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "UserIngredientPreference" ADD CONSTRAINT "UserIngredientPreference_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "MealReport" ADD CONSTRAINT "MealReport_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "UserIngredientPreference" ADD CONSTRAINT "UserIngredientPreference_ingredient_id_fkey" FOREIGN KEY ("ingredient_id") REFERENCES "Ingredient"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "MealReport" ADD CONSTRAINT "MealReport_meal_id_fkey" FOREIGN KEY ("meal_id") REFERENCES "Meal"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "MealNote" ADD CONSTRAINT "MealNote_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "MealNote" ADD CONSTRAINT "MealNote_meal_id_fkey" FOREIGN KEY ("meal_id") REFERENCES "Meal"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "UserIngredientPreference" ADD CONSTRAINT "UserIngredientPreference_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "UserIngredientPreference" ADD CONSTRAINT "UserIngredientPreference_ingredient_id_fkey" FOREIGN KEY ("ingredient_id") REFERENCES "Ingredient"("id") ON DELETE CASCADE ON UPDATE CASCADE;

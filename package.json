@@ -6,8 +6,6 @@
     "start:prod": "node ./dist/server.js",
     "start:dev": "bun --watch src/server.ts",
     "build": "tsc && tsup",
-    "test": "vitest run",
-    "test:cov": "vitest run --coverage",
     "docker:prod": "docker compose -f docker-compose.yml up --build -d",
     "docker:dev": "docker compose -f docker-compose.dev.yml up --build -d",
     "docker:prod:down": "docker compose -f docker-compose.yml down",

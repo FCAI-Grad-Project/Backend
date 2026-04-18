@@ -8,7 +8,7 @@ export interface AuthRequest extends Request {
   user?: {
     id: string;
     email: string;
-    role_id: string;
+    role: string;
   };
 }
 
@@ -33,7 +33,7 @@ export const auth_middleware = (
     const decoded = jwt.verify(token!, env.auth.jwt_secret) as unknown as {
       id: string;
       email: string;
-      role_id: string;
+      role: string;
     };
     req.user = decoded;
     next();

@@ -1,0 +1,13 @@
+import express, { Router } from "express";
+import {
+  auth_middleware,
+  type AuthRequest,
+} from "../../middleware/auth.middleware";
+import * as userController from "./user.controller";
+
+
+export const userRouter: Router = express.Router();
+
+
+userRouter.get("/me", auth_middleware,userController.getUser); 
+

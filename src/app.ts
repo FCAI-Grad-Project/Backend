@@ -7,6 +7,7 @@ import requestLogger from "./middleware/requestLogger";
 import { env } from "./config/env";
 import { auth_router } from "./api/auth/auth.router.ts";
 import errorHandler from "./middleware/errorHandler.ts";
+import { userRouter } from "./api/user/user.router.ts";
 
 const app: Express = express();
 
@@ -23,6 +24,7 @@ app.use(requestLogger);
 // Routes
 app.use("/health-check", health_check_router);
 app.use("/api/auth", auth_router);
+app.use("/users", userRouter)
 
 // Error handlers
 app.use(errorHandler);

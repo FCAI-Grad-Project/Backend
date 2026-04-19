@@ -6,7 +6,24 @@ type UserWithProfile = Prisma.UserGetPayload<{
   include: { profile: true };
 }>;
 
-export const formatUserProfile = (user : UserWithProfile): userDto.UserProfileResponse => {
+function calculateAge(dateOfBirth: string | Date): number {
+  const dob = new Date(dateOfBirth);
+  const today = new Date();
+
+  let age = today.getFullYear() - dob.getFullYear();
+
+  const hasHadBirthdayThisYear =
+    today.getMonth() > dob.getMonth() ||
+    (today.getMonth() === dob.getMonth() && today.getDate() >= dob.getDate());
+
+  if (!hasHadBirthdayThisYear) {
+    age--;
+  }
+
+  return age;
+}
+
+export const formatUserProfile =  ( user : UserWithProfile): userDto.UserProfileResponse => {
      if (!user.profile) {
     throw new Error("User profile not found");
   }
@@ -16,7 +33,7 @@ export const formatUserProfile = (user : UserWithProfile): userDto.UserProfileRe
     profile: {
       name: user.profile.name,
       gender: user.profile.gender,
-      age: user.profile.age,
+      age:calculateAge(user.profile.date_of_birth),
       height: user.profile.height,
       weight: user.profile.weight,
       activity_level: user.profile.activity_level,

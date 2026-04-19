@@ -4,10 +4,12 @@ import {
   type AuthRequest,
 } from "../../middleware/auth.middleware";
 import * as userController from "./user.controller";
+import { validateRequest } from "../../middleware/validateRequest";
+import { userProfileSchema } from "../../models/DTOs";
 
 
 export const userRouter: Router = express.Router();
 
 
-userRouter.get("/me", auth_middleware,userController.getUser); 
+userRouter.get("/me", auth_middleware, userController.getUser); 
 

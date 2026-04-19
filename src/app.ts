@@ -24,7 +24,7 @@ app.use(requestLogger);
 // Routes
 app.use("/health-check", health_check_router);
 app.use("/api/auth", auth_router);
-app.use("/users", userRouter)
+app.use("/api/users", userRouter)
 
 // Error handlers
 app.use(errorHandler);

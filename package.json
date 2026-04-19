@@ -13,7 +13,8 @@
     "prisma:seed:pg": "npx prisma db seed",
     "prisma:generate:pg": "prisma generate --schema=prisma/schema.prisma",
     "prisma:migrate:pg": "prisma migrate dev --schema=prisma/schema.prisma",
-    "prisma:migrate:reset": "prisma migrate reset --schema=prisma/schema.prisma"
+    "prisma:migrate:reset": "prisma migrate reset --schema=prisma/schema.prisma",
+    "prisma:push": "prisma db push --schema=prisma/schema.prisma"
   },
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",

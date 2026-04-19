@@ -30,7 +30,7 @@ export const getUser = async (req: AuthRequest, res: Response) => {
                 message: `user with id ${userId} not found.`
             })
         }
-        const fullUser = await formatUserProfile(user);
+        const fullUser =  formatUserProfile(user);
 
         return sendSuccess<userDto.UserProfileResponse>({
             res,
@@ -50,3 +50,4 @@ export const getUser = async (req: AuthRequest, res: Response) => {
   }
 
 }
+

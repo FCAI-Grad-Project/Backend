@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 // ─────────────────────────────────────────────
 // SHARED TYPES & ENUMS
 // ─────────────────────────────────────────────
@@ -28,3 +30,46 @@ export interface PaginatedResponse<T> {
     pages: number;
   };
 }
+
+// ─────────────────────────────────────────────
+// ZOD VALIDATION SCHEMAS
+// ─────────────────────────────────────────────
+
+export const genderSchema = z.enum(["MALE", "FEMALE"] as const);
+export const activityLevelSchema = z.enum([
+  "SEDENTARY",
+  "LIGHTLY_ACTIVE",
+  "MODERATELY_ACTIVE",
+  "VERY_ACTIVE",
+  "EXTRA_ACTIVE",
+] as const);
+export const progressPaceSchema = z.enum(["RELAXED", "BALANCED", "AGGRESSIVE"] as const);
+export const cookingSkillSchema = z.enum(["BEGINNER", "INTERMEDIATE", "ADVANCED"] as const);
+
+export const paginationRequestSchema = z.object({
+  page: z.number().int().positive().optional().default(1),
+  limit: z.number().int().positive().max(100).optional().default(10),
+});
+
+export const userProfileSchema = z.object({
+  name: z.string().min(1).max(255),
+  gender: genderSchema,
+  date_of_birth: z.string().datetime(),
+  height: z.number().positive(),
+  weight: z.number().positive(),
+  activity_level: activityLevelSchema,
+  progress_pace: progressPaceSchema,
+  cooking_skill: cookingSkillSchema,
+  time_zone: z.string().min(1).max(50),
+});
+
+export const createUserSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(8),
+  profile: userProfileSchema,
+});
+
+export const updateUserSchema = z.object({
+  email: z.string().email().optional(),
+  profile: userProfileSchema.partial().optional(),
+});

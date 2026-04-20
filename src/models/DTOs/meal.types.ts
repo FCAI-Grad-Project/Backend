@@ -1,0 +1,88 @@
+import { MealType } from "@prisma/client";
+import z from "zod";
+
+const MealTypeEnum = z.enum(["BREAKFAST", "LUNCH", "DINNER", "SNACK"]);
+
+const MealIngredientInputSchema = z.object({
+  ingredient_id: z.string().cuid("Invalid ingredient ID"),
+  quantity: z.number().positive("Quantity must be positive"),
+  unit: z.string().min(1).max(30),
+});
+
+export interface MealIngredientResp {
+  ingredient_id: string;
+  ingredient_name: string;
+  quantity: number;
+  unit: string;
+  calories_contribution: number;
+  protein_contribution: number;
+  carb_contribution: number;
+  fat_contribution: number;
+}
+
+export interface MealTagResp {
+  id: string;
+  name: string;
+}
+
+export interface MealResp {
+  id: string;
+  name: string;
+  description: string | null;
+  type: MealType;
+
+  protein_grams: number;
+  carb_grams: number;
+  fat_grams: number;
+  calories: number; // derived: protein*4 + carb*4 + fat*9
+
+  serving_size: number;
+  serving_unit: string;
+  estimated_time_to_prepare_min: number;
+  recipe_instructions: string | null;
+
+  is_public: boolean;
+  is_approved: boolean;
+
+  created_by: string | null;
+  created_at: string; // ISO-8601
+  updated_at: string;
+
+  ingredients: MealIngredientResp[];
+  tags: MealTagResp[];
+
+  // Viewer-specific fields (omitted if not authenticated or not relevant)
+  is_favorited?: boolean;
+  user_rating?: number | null;
+}
+
+// schema
+const MealBaseSchema = z.object({
+  name: z.string().min(1, "Name is required").max(120),
+  description: z.string().max(500).optional(),
+  type: MealTypeEnum,
+
+  protein_grams: z.number().nonnegative(),
+  carb_grams: z.number().nonnegative(),
+  fat_grams: z.number().nonnegative(),
+
+  serving_size: z.number().positive(),
+  serving_unit: z.string().min(1).max(30),
+
+  estimated_time_to_prepare_min: z.number().int().nonnegative(),
+  recipe_instructions: z.string().optional(),
+  is_public: z.boolean().optional().default(false),
+
+  ingredients: z.array(MealIngredientInputSchema).optional(),
+  tag_ids: z.array(z.string().cuid("Invalid tag ID")).optional(),
+});
+
+// ─── POST – all required fields must be present ──────────────────────────────
+
+export const CreateMealSchema = MealBaseSchema;
+export type CreateMealInput = z.infer<typeof CreateMealSchema>;
+
+// ─── PUT – full partial for patch semantics ──────────────────────────────────
+
+export const UpdateMealSchema = MealBaseSchema.partial();
+export type UpdateMealInput = z.infer<typeof UpdateMealSchema>;

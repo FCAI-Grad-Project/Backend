@@ -8,6 +8,8 @@ import { env } from "./config/env";
 import { auth_router } from "./api/auth/auth.router.ts";
 import errorHandler from "./middleware/errorHandler.ts";
 import { userRouter } from "./api/user/user.router.ts";
+import { meal_router } from "./api/meals/meal.router.ts";
+import { ingredients_router } from "./api/ingredients/ingredients.router.ts";
 
 const app: Express = express();
 
@@ -22,9 +24,11 @@ app.use(rateLimiter);
 app.use(requestLogger);
 
 // Routes
-app.use("/health-check", health_check_router);
+app.use("/api/health-check", health_check_router);
 app.use("/api/auth", auth_router);
 app.use("/api/users", userRouter)
+app.use("/api/meals", meal_router);
+app.use("/api/ingredients", ingredients_router);
 
 // Error handlers
 app.use(errorHandler);

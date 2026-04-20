@@ -1,28 +1,31 @@
 import type { Request, Response, NextFunction } from "express";
-import { z } from "zod";
 import { StatusCodes } from "http-status-codes";
+import { type ZodSchema, ZodError } from "zod";
+import { sendError } from "../utils/send_response";
 
-export interface ValidatedRequest<T = any> extends Request {
-  validatedData?: T;
+export function validateRequest<T>(schema: ZodSchema<T>) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    const result = schema.safeParse(req.body);
+
+    if (!result.success) {
+      const errors = formatZodError(result.error);
+      return sendError({
+        res,
+        statusCode: StatusCodes.BAD_REQUEST,
+        message: "Request validation failed",
+        errors: errors,
+      });
+    }
+
+    req.body = result.data;
+    next();
+  };
 }
 
-export const validateRequest = (schema: z.ZodSchema) => {
-  return async (req: ValidatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const validatedData = await schema.parseAsync(req.body);
-      req.validatedData = validatedData;
-      next();
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        return res.status(StatusCodes.BAD_REQUEST).json({
-          message: "Validation failed",
-          errors: error.errors.map((err : any) => ({
-            field: err.path.join("."),
-            message: err.message,
-          })),
-        });
-      }
-      next(error);
-    }
-  };
-};
+function formatZodError(error: ZodError) {
+  return error.errors.map((e) => ({
+    field: e.path.join("."),
+    message: e.message,
+  }));
+}
+

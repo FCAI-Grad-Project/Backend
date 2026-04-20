@@ -6,6 +6,8 @@ type UserWithProfile = Prisma.UserGetPayload<{
   include: { profile: true };
 }>;
 
+// type profile = Prisma.UserProfileGetPayload<{}>;
+
 function calculateAge(dateOfBirth: string | Date): number {
   const dob = new Date(dateOfBirth);
   const today = new Date();
@@ -43,3 +45,4 @@ export const formatUserProfile =  ( user : UserWithProfile): userDto.UserProfile
     },
   };
 }
+

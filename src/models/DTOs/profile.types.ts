@@ -12,7 +12,7 @@ export interface UserProfileResponse {
   profile: {
     name: string;
     gender: Gender;
-    age: number;
+    age?: number;
     height: number; // in cm
     weight: number; // in kg
     activity_level: ActivityLevel;

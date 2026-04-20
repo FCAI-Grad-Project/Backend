@@ -6,7 +6,7 @@
 
 export interface SettingsResponse {
   breakfast_reminder: boolean;
-  launch_reminder: boolean;
+  lunch_reminder: boolean;
   dinner_reminder: boolean;
 }
 
@@ -18,7 +18,7 @@ export type GetSettingsResponse = SettingsResponse;
 
 export interface UpdateSettingsRequest {
   breakfast_reminder?: boolean;
-  launch_reminder?: boolean;
+  lunch_reminder?: boolean;
   dinner_reminder?: boolean;
 }
 

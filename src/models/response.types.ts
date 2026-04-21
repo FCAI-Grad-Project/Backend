@@ -18,6 +18,18 @@ interface ResponseParams<T> {
   errors?: Error[];
 }
 
+export interface PaginationMeta {
+  total: number;
+  page: number;
+  limit: number;
+  total_pages: number;
+}
+
+export interface PaginatedResponse<T> {
+  data: T[];
+  meta: PaginationMeta;
+}
+
 export const successResponse = <T>({
   statusCode = 200,
   data,

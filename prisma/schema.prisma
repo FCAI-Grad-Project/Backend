@@ -102,6 +102,7 @@ model User {
   role Role @default(USER)
 
   profile  UserProfile?
+  measurements BodyMeasurement[]
   settings UserSettings?
   goals    UserGoals?
 
@@ -119,7 +120,7 @@ model User {
   mealReports     MealReport[]
 
   // Meals created by this user
-  created_meals Meal[]
+  created_meals    Meal[]
 
   @@index([email])
 }
@@ -136,6 +137,29 @@ model UserProfile {
   progress_pace  ProgressPace
   cooking_skill  CookingSkill?
   time_zone      String
+}
+
+model BodyMeasurement {
+  id          String   @id @default(cuid())
+  user_id     String
+  user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  recorded_at DateTime @db.Date
+
+  // Raw inputs (snapshot from UserProfile at time of recording)
+  weight_kg Float
+  height_cm Float
+  waist_cm  Float?
+
+  // Derived — compute via equations.ts before insert, store for history
+  bmi    Float?
+  rfm    Float?
+  lbm_kg Float?
+  bmr    Float?
+  tdee   Float?
+  ibw_kg Float?
+
+  @@unique([user_id, recorded_at])
+  @@index([user_id, recorded_at])
 }
 
 model UserSettings {
@@ -172,10 +196,11 @@ model DailyLog {
   current_weight Float? // Optional daily weight tracking
 
   // Cached nutrition totals — recalculate from relations when entries change
-  total_calories Float @default(0)
-  total_carbs    Float @default(0)
-  total_fat      Float @default(0)
-  total_protein  Float @default(0)
+  total_calories Float  @default(0)
+  total_carbs    Float  @default(0)
+  total_fat      Float  @default(0)
+  total_protein  Float  @default(0)
+  total_fiber    Float? @default(0)
 
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
@@ -253,9 +278,9 @@ model Ingredient {
   fat_per_100g      Float
   carbs_per_100g    Float
   calories_per_100g Float
-
+  fiber_per_100g    Float? @default(0)
   // Weight of 1 standard unit (e.g., 1 medium apple ≈ 182 g)
-  base_unit_weight Float @default(1.0)
+  base_unit_weight  Float  @default(1.0)
 
   ingredient_type_id String
   // Restrict: don't allow deleting a type that still has ingredients

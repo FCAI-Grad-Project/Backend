@@ -16,3 +16,7 @@ userRouter.get("/me", auth_middleware, userController.getUser);
 userRouter.put("/me/profile", auth_middleware, userController.updateProfile)
 
 userRouter.get("/me/settings", auth_middleware, userController.getSettings)
+
+userRouter.get("/me/allergies", auth_middleware, userController.getAllergies)
+
+ userRouter.post("/me/allergies", auth_middleware, userController.addAllergies)

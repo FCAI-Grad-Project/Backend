@@ -7,8 +7,7 @@ import type { Severity } from "./shared.types";
 // ── Allergy Response Shape ────────────────────
 
 export interface AllergyResponse {
-  id: string;
-  name: string;
+  allergy_id: string;
   severity: Severity;
 }
 

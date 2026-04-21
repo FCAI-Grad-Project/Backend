@@ -11,9 +11,12 @@ import logger from "../../utils/logger";
 import * as userDto from "../../models/DTOs/index"  ;
 import * as profileDto from "../../models/DTOs/profile.types"
 import * as settingsDto from "../../models/DTOs/settings.types"
+import * as allergiesDto from "../../models/DTOs/allergies.types"
 
 
 import { formatUserProfile } from "./user.helper";
+import { resolveTxt } from "dns";
+import { Severity } from "@prisma/client";
 
 
 
@@ -125,7 +128,7 @@ export const getSettings = async (req: AuthRequest, res: Response) => {
             })
         }
 
-        sendSuccess<settingsDto.SettingsResponse>({
+       return sendSuccess<settingsDto.SettingsResponse>({
             res,
             data: settings,
             statusCode: StatusCodes.OK,
@@ -141,4 +144,78 @@ export const getSettings = async (req: AuthRequest, res: Response) => {
       errors: [err as Error],
     });
   }
+}
+
+export const getAllergies = async (req: AuthRequest, res: Response) => {
+    const userId = req.user?.id;
+
+    try{
+        const allergies = await db.userAllergy.findMany({
+            where: {user_id : userId},
+             select: {allergy : true,
+                severity: true
+             },
+             
+        })
+
+        if(!allergies){
+            return sendError({
+                res,
+                statusCode: StatusCodes.NOT_FOUND,
+                message: "user not found"
+            })
+        }
+
+       return sendSuccess<allergiesDto.ListAllergiesResponse>({
+            res,
+            data: {allergies: allergies},
+            statusCode: StatusCodes.OK,
+            message: "Allergies fetched successfully."
+        })
+
+
+    }
+
+    catch(err){
+        return sendError({
+            res,
+            statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
+            errors: [err as Error]
+        })
+
+    }
+}
+
+export const addAllergies = async (req: AuthRequest, res: Response) => { 
+    const userId = req.user!.id ; 
+    const payload : allergiesDto.AddAllergyRequest = req.body;
+
+    try{
+        const allergy = await db.userAllergy.create({
+            data: {
+                user_id : userId,
+                allergy_id : payload.allergy_id,
+                severity : payload.severity as Severity
+            },
+            select:{allergy: true,
+                severity: true
+            }
+        })
+        
+        return sendSuccess({
+            res,
+            statusCode: StatusCodes.OK,
+            message: "Allergy added successfully.",
+            data: allergy
+        })
+
+    }
+
+    catch(err){
+        return sendError({
+            res,
+            statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
+            errors: [err as Error]
+        })
+    }
 }

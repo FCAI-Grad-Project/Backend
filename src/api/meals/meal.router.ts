@@ -105,7 +105,7 @@ meal_router.put(
     const meal_id = req.params.meal_id as string;
     const meal_data = req.body as UpdateMealInput;
 
-    const meal = meal_service.update_meal(meal_data, meal_id, user.id);
+    const meal = await meal_service.update_meal(meal_data, meal_id, user.id);
 
     return sendSuccess({
       res,

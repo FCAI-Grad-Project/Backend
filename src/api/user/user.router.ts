@@ -19,4 +19,6 @@ userRouter.get("/me/settings", auth_middleware, userController.getSettings)
 
 userRouter.get("/me/allergies", auth_middleware, userController.getAllergies)
 
- userRouter.post("/me/allergies", auth_middleware, userController.addAllergies)
+userRouter.post("/me/allergies", auth_middleware, userController.addAllergies)
+
+userRouter.delete("/me/allergies/:allergy_id", auth_middleware, userController.deleteAllergies)

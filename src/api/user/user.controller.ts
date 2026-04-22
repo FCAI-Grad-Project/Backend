@@ -17,6 +17,7 @@ import * as allergiesDto from "../../models/DTOs/allergies.types"
 import { formatUserProfile } from "./user.helper";
 import { resolveTxt } from "dns";
 import { Severity } from "@prisma/client";
+import { send } from "process";
 
 
 
@@ -153,7 +154,7 @@ export const getAllergies = async (req: AuthRequest, res: Response) => {
         const allergies = await db.userAllergy.findMany({
             where: {user_id : userId},
              select: {allergy : true,
-                severity: true
+                severity:  true
              },
              
         })
@@ -219,3 +220,55 @@ export const addAllergies = async (req: AuthRequest, res: Response) => {
         })
     }
 }
+
+export const deleteAllergies = async (req: AuthRequest, res: Response) => {
+    const allergyId = req.params.allergy_id
+    const userId = req.user!.id 
+
+    try{
+         if (!allergyId || Array.isArray(allergyId)) {
+      return sendError({
+        res,
+        statusCode: StatusCodes.BAD_REQUEST,
+        message: "Invalid allergy ID",
+      });
+    }
+
+        const allergy = await db.userAllergy.findUnique({
+            where : {user_id_allergy_id : {user_id : userId, allergy_id: allergyId}}
+        })
+
+        
+        if (!allergy ){
+            return sendError({
+                res,
+                statusCode: StatusCodes.NOT_FOUND,
+                message: "No allergies were found to be deleted."
+            })
+        }
+
+        await db.userAllergy.deleteMany({
+            where: {
+                user_id: userId,
+                allergy_id: allergyId
+            }
+        })
+
+        return sendSuccess<allergiesDto.RemoveAllergyResponse>({
+            res,
+            message: `${allergyId} was removed succesfully`, 
+            statusCode: StatusCodes.OK
+        })
+
+
+
+    }
+    catch(err){
+        return sendError({
+            res,
+            statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
+            errors: [err as Error]
+        })
+    }
+}
+

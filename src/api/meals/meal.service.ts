@@ -1,5 +1,12 @@
-import type { MealType, Prisma, PrismaClient } from "@prisma/client";
+import { Role, type MealType, type Prisma } from "@prisma/client";
 import { db } from "../../lib/db";
+import { AppError } from "../../errors/app.error";
+import { StatusCodes } from "http-status-codes";
+import type {
+  CreateMealInput,
+  UpdateMealInput,
+} from "../../models/DTOs/meal.types";
+import { app } from "../../app";
 
 export class MealService {
   async get_meal_by_id(meal_id: string) {
@@ -80,17 +87,280 @@ export class MealService {
     };
   }
 
-  // async create_meal() {}
+  async create_meal(meal: CreateMealInput, user_id: string) {
+    const user = await db.user.findUnique({ where: { id: user_id } });
+    if (!user) throw new AppError("User not found", StatusCodes.NOT_FOUND);
 
-  // async get_users_fav_meals(user_id: string) {
-  //   return null;
-  // }
+    const isAdmin = user.role === "ADMIN";
+
+    // Pre-fetch ingredients for contribution calculations
+    const ingredientIds = meal.ingredients?.map((i) => i.ingredient_id) ?? [];
+    const ingredientRecords = ingredientIds.length
+      ? await db.ingredient.findMany({ where: { id: { in: ingredientIds } } })
+      : [];
+    const ingredientMap = new Map(ingredientRecords.map((i) => [i.id, i]));
+
+    // Validate all ingredient IDs exist before writing
+    for (const ing of meal.ingredients ?? []) {
+      if (!ingredientMap.has(ing.ingredient_id)) {
+        throw new AppError(
+          `Ingredient ${ing.ingredient_id} not found`,
+          StatusCodes.UNPROCESSABLE_ENTITY,
+        );
+      }
+    }
+
+    return db.meal.create({
+      data: {
+        name: meal.name,
+        description: meal.description,
+        type: meal.type,
+        protein_grams: meal.protein_grams,
+        carb_grams: meal.carb_grams,
+        fat_grams: meal.fat_grams,
+        serving_size: meal.serving_size,
+        serving_unit: meal.serving_unit,
+        estimated_time_to_prepare_min: meal.estimated_time_to_prepare_min,
+        recipe_instructions: meal.recipe_instructions,
+        is_public: isAdmin ? (meal.is_public ?? true) : false,
+        is_approved: isAdmin,
+        creator: { connect: { id: user_id } },
+
+        ...(meal.ingredients?.length && {
+          ingredients: {
+            create: meal.ingredients.map((ing) => {
+              const record = ingredientMap.get(ing.ingredient_id)!;
+              const factor = ing.quantity / 100;
+              return {
+                quantity: ing.quantity,
+                unit: ing.unit,
+                // ✅ Fixed: was using calories_per_100g for protein
+                calories_contribution: record.calories_per_100g * factor,
+                protein_contribution: record.protein_per_100g * factor,
+                carb_contribution: record.carbs_per_100g * factor,
+                fat_contribution: record.fat_per_100g * factor,
+                ingredient: { connect: { id: ing.ingredient_id } },
+              };
+            }),
+          },
+        }),
+
+        // ✅ Fixed: MealTag has composite PK, must go through tag relation
+        ...(meal.tag_ids?.length && {
+          tags: {
+            create: meal.tag_ids.map((tag_id) => ({
+              tag: { connect: { id: tag_id } },
+            })),
+          },
+        }),
+      },
+    });
+  }
+
+  async update_meal(meal: UpdateMealInput, meal_id: string, user_id: string) {
+    const existing = await db.meal.findUnique({ where: { id: meal_id } });
+    if (!existing) throw new AppError("Meal not found", StatusCodes.NOT_FOUND);
+    if (existing.created_by !== user_id) {
+      throw new AppError("Forbidden", StatusCodes.FORBIDDEN);
+    }
+
+    const user = await db.user.findUnique({ where: { id: user_id } });
+    const isAdmin = user?.role === "ADMIN";
+
+    // Handle ingredient updates inside a transaction to keep contributions in sync
+    return db.$transaction(async (tx) => {
+      // Resolve new ingredient contributions if provided
+      let ingredientUpdate = {};
+      if (meal.ingredients !== undefined) {
+        const ingredientIds = meal.ingredients.map((i) => i.ingredient_id);
+        const records = await tx.ingredient.findMany({
+          where: { id: { in: ingredientIds } },
+        });
+        const ingredientMap = new Map(records.map((r) => [r.id, r]));
+
+        for (const ing of meal.ingredients) {
+          if (!ingredientMap.has(ing.ingredient_id)) {
+            throw new AppError(
+              `Ingredient ${ing.ingredient_id} not found`,
+              StatusCodes.UNPROCESSABLE_ENTITY,
+            );
+          }
+        }
+
+        ingredientUpdate = {
+          ingredients: {
+            // Wipe existing and replace — keeps contribution data consistent
+            deleteMany: { meal_id },
+            create: meal.ingredients.map((ing) => {
+              const record = ingredientMap.get(ing.ingredient_id)!;
+              const factor = ing.quantity / 100;
+              return {
+                quantity: ing.quantity,
+                unit: ing.unit,
+                calories_contribution: record.calories_per_100g * factor,
+                protein_contribution: record.protein_per_100g * factor,
+                carb_contribution: record.carbs_per_100g * factor,
+                fat_contribution: record.fat_per_100g * factor,
+                ingredient: { connect: { id: ing.ingredient_id } },
+              };
+            }),
+          },
+        };
+      }
+
+      // Handle tag updates if provided
+      let tagUpdate = {};
+      if (meal.tag_ids !== undefined) {
+        tagUpdate = {
+          tags: {
+            deleteMany: { meal_id },
+            create: meal.tag_ids.map((tag_id) => ({
+              tag: { connect: { id: tag_id } },
+            })),
+          },
+        };
+      }
+
+      return tx.meal.update({
+        where: { id: meal_id },
+        data: {
+          ...(meal.name !== undefined && { name: meal.name }),
+          ...(meal.description !== undefined && {
+            description: meal.description,
+          }),
+          ...(meal.type !== undefined && { type: meal.type }),
+          ...(meal.protein_grams !== undefined && {
+            protein_grams: meal.protein_grams,
+          }),
+          ...(meal.carb_grams !== undefined && { carb_grams: meal.carb_grams }),
+          ...(meal.fat_grams !== undefined && { fat_grams: meal.fat_grams }),
+          ...(meal.serving_size !== undefined && {
+            serving_size: meal.serving_size,
+          }),
+          ...(meal.serving_unit !== undefined && {
+            serving_unit: meal.serving_unit,
+          }),
+          ...(meal.estimated_time_to_prepare_min !== undefined && {
+            estimated_time_to_prepare_min: meal.estimated_time_to_prepare_min,
+          }),
+          ...(meal.recipe_instructions !== undefined && {
+            recipe_instructions: meal.recipe_instructions,
+          }),
+          // Only admins can flip is_public; non-admins sending it are ignored
+          ...(meal.is_public !== undefined &&
+            isAdmin && { is_public: meal.is_public }),
+          ...ingredientUpdate,
+          ...tagUpdate,
+        },
+      });
+    });
+  }
+
+  async approve_meal(meal_id: string, approve: boolean) {
+    const meal = await db.meal.findUnique({
+      where: { id: meal_id },
+    });
+
+    if (!meal) {
+      throw new AppError(
+        `meal: ${meal_id}, is not found`,
+        StatusCodes.NOT_FOUND,
+      );
+    }
+    return await db.meal.update({
+      where: { id: meal_id },
+      data: { is_approved: approve },
+    });
+  }
+
+  async delete_meal(user_id: string, meal_id: string) {
+    const user = await db.user.findUnique({
+      where: { id: user_id },
+    });
+    const meal = await db.meal.findUnique({
+      where: { id: meal_id },
+    });
+
+    if (!meal) {
+      throw new AppError("Meal not found", StatusCodes.NOT_FOUND);
+    }
+    if (user!.role !== Role.ADMIN && meal.created_by !== user!.id) {
+      throw new AppError("Unauthorized", StatusCodes.UNAUTHORIZED);
+    }
+    await db.meal.delete({ where: { id: meal_id } });
+    return;
+  }
+  async get_users_fav_meals(user_id: string) {
+    const user = await db.user.findUnique({
+      where: { id: user_id },
+    });
+    if (!user) {
+      throw new AppError(`No user with id:${user_id}`, StatusCodes.BAD_REQUEST);
+    }
+    const favorites = await db.favoriteMeal.findMany({
+      where: {
+        user_id: user_id,
+      },
+      select: {
+        meal_id: true,
+        created_at: true,
+      },
+    });
+    return favorites;
+  }
+
+  async favorite(user_id: string, meal_id: string) {
+    const fav = await db.favoriteMeal.create({
+      data: {
+        user_id: user_id,
+        meal_id: meal_id,
+      },
+    });
+    return fav;
+  }
   //
-  // async favorite(user_id: string, meal_id: string) {
-  //   return null;
-  // }
-  //
-  // async unfavorite(user_id: string, meal_id: string) {
-  //   return null;
-  // }
+  async unfavorite(user_id: string, meal_id: string) {
+    await db.favoriteMeal.delete({
+      where: {
+        user_id_meal_id: {
+          user_id: user_id,
+          meal_id: meal_id,
+        },
+      },
+    });
+  }
+
+  async get_notes(user_id: string, meal_id: string) {
+    const notes = await db.mealNote.findUnique({
+      where: {
+        user_id_meal_id: {
+          user_id: user_id,
+          meal_id: meal_id,
+        },
+      },
+    });
+    return notes;
+  }
+
+  async create_note(user_id: string, meal_id: string, note: string) {
+    const created_note = await db.mealNote.upsert({
+      where: { user_id_meal_id: { user_id: user_id, meal_id: meal_id } },
+      create: { meal_id: meal_id, user_id: user_id, note: note },
+      update: { note: note },
+    });
+
+    return created_note;
+  }
+
+  async delete_notes(user_id: string, meal_id: string) {
+    await db.mealNote.delete({
+      where: {
+        user_id_meal_id: {
+          user_id: user_id,
+          meal_id: meal_id,
+        },
+      },
+    });
+    return;
+  }
 }

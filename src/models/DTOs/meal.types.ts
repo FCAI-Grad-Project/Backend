@@ -61,28 +61,20 @@ const MealBaseSchema = z.object({
   name: z.string().min(1, "Name is required").max(120),
   description: z.string().max(500).optional(),
   type: MealTypeEnum,
-
   protein_grams: z.number().nonnegative(),
   carb_grams: z.number().nonnegative(),
   fat_grams: z.number().nonnegative(),
-
   serving_size: z.number().positive(),
   serving_unit: z.string().min(1).max(30),
-
   estimated_time_to_prepare_min: z.number().int().nonnegative(),
   recipe_instructions: z.string().optional(),
   is_public: z.boolean().optional().default(false),
-
   ingredients: z.array(MealIngredientInputSchema).optional(),
   tag_ids: z.array(z.string().cuid("Invalid tag ID")).optional(),
 });
 
-// ─── POST – all required fields must be present ──────────────────────────────
-
 export const CreateMealSchema = MealBaseSchema;
 export type CreateMealInput = z.infer<typeof CreateMealSchema>;
-
-// ─── PUT – full partial for patch semantics ──────────────────────────────────
 
 export const UpdateMealSchema = MealBaseSchema.partial();
 export type UpdateMealInput = z.infer<typeof UpdateMealSchema>;

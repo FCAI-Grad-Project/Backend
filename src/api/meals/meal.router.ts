@@ -9,8 +9,12 @@ import { StatusCodes } from "http-status-codes";
 import { validateRequest } from "../../middleware/validateRequest";
 import {
   CreateMealSchema,
+  CreateTagSchema,
   UpdateMealSchema,
+  UpdateTagSchema,
+  type CreateTagInput,
   type UpdateMealInput,
+  type UpdateTagInput,
 } from "../../models/DTOs/meal.types";
 import { MealService } from "./meal.service";
 
@@ -77,6 +81,107 @@ meal_router.get(
   },
 );
 
+meal_router.get("/tag", async (req, res) => {
+  const {
+    page = "1",
+    limit = "10",
+    search,
+  } = req.query as Record<string, string>;
+
+  const tags_page = await meal_service.get_tags(
+    Number(page),
+    Number(limit),
+    search,
+  );
+
+  return sendSuccess({
+    res,
+    statusCode: StatusCodes.OK,
+    data: tags_page,
+  });
+});
+meal_router.get("/tag/:tag_id", async (req, res) => {
+  const tag_id = req.params.tag_id as string;
+
+  const tag = await meal_service.get_tag(tag_id);
+
+  return sendSuccess({
+    res,
+    statusCode: StatusCodes.OK,
+    data: tag,
+  });
+});
+
+meal_router.post(
+  "/tag",
+  auth_middleware,
+  validateRequest(CreateTagSchema),
+  async (req: AuthRequest, res) => {
+    const user = req.user!;
+    const data: CreateTagInput = req.body;
+
+    if (user.role.toLowerCase() !== "admin") {
+      return sendError({
+        res,
+        statusCode: StatusCodes.UNAUTHORIZED,
+      });
+    }
+    const created_tag = await meal_service.create_tag(data);
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.CREATED,
+      data: created_tag,
+    });
+  },
+);
+
+meal_router.put(
+  "/tag/:tag_id",
+  auth_middleware,
+  validateRequest(UpdateTagSchema),
+  async (req: AuthRequest, res) => {
+    const user = req.user!;
+    const tag_id = req.params.tag_id as string;
+    const data: UpdateTagInput = req.body;
+
+    if (user.role.toLowerCase() !== "admin") {
+      return sendError({
+        res,
+        statusCode: StatusCodes.UNAUTHORIZED,
+      });
+    }
+    const tag = await meal_service.update_tag(tag_id, data);
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.ACCEPTED,
+      message: "Tag updated Successufully",
+      data: tag,
+    });
+  },
+);
+
+meal_router.delete(
+  "/tag/:tag_id",
+  auth_middleware,
+  async (req: AuthRequest, res) => {
+    const user = req.user!;
+    const tag_id = req.params.tag_id as string;
+
+    if (user.role.toLowerCase() !== "admin") {
+      return sendError({
+        res,
+        statusCode: StatusCodes.UNAUTHORIZED,
+      });
+    }
+    await meal_service.delete_tag(tag_id);
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.ACCEPTED,
+      message: "Tag deleted Successufully",
+    });
+  },
+);
+
 meal_router.get("/:meal_id", async (req, res) => {
   const meal_id = req.params.meal_id;
 
@@ -105,7 +210,7 @@ meal_router.put(
     const meal_id = req.params.meal_id as string;
     const meal_data = req.body as UpdateMealInput;
 
-    const meal = meal_service.update_meal(meal_data, meal_id, user.id);
+    const meal = await meal_service.update_meal(meal_data, meal_id, user.id);
 
     return sendSuccess({
       res,

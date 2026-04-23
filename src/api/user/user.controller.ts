@@ -12,12 +12,16 @@ import * as userDto from "../../models/DTOs/index"  ;
 import * as profileDto from "../../models/DTOs/profile.types"
 import * as settingsDto from "../../models/DTOs/settings.types"
 import * as allergiesDto from "../../models/DTOs/allergies.types"
+import * as preferencesDto from "../../models/DTOs/preferences.types"
+
+
 
 
 import { formatUserProfile } from "./user.helper";
 import { resolveTxt } from "dns";
 import { Severity } from "@prisma/client";
 import { send } from "process";
+import { stat } from "fs";
 
 
 
@@ -163,7 +167,7 @@ export const getAllergies = async (req: AuthRequest, res: Response) => {
             return sendError({
                 res,
                 statusCode: StatusCodes.NOT_FOUND,
-                message: "user not found"
+                message: "no allergies were found"
             })
         }
 
@@ -272,3 +276,118 @@ export const deleteAllergies = async (req: AuthRequest, res: Response) => {
     }
 }
 
+export const getPreferences = async (req: AuthRequest, res: Response) =>{
+    const userId = req.user!.id ;
+    
+
+    try{
+        const preferences = await db.userIngredientPreference.findMany({
+            where : {user_id : userId},
+            select : { ingredient : { select :{id: true , name : true } },
+                        is_disliked : true
+        }
+        
+        
+        })
+
+          if(!preferences){
+            return sendError({
+                res,
+                statusCode: StatusCodes.NOT_FOUND,
+                message: "no preferences were found"
+            })
+        }
+
+
+        return sendSuccess({
+            res,
+            data : preferences,
+            statusCode: StatusCodes.OK
+        })
+    }
+    catch(err){
+        return sendError({
+            res,
+            statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
+            errors: [err as Error]
+        })
+    }
+}
+
+export const addPreferences = async (req: AuthRequest, res: Response) => {
+    const userId = req.user!.id ;
+    const payload : preferencesDto.UpdatePreferenceRequest = req.body 
+
+    try{
+
+
+        const preference = await db.userIngredientPreference.create({
+            data: {
+                user_id : userId,
+                ingredient_id : payload.ingredient_id,
+                is_disliked : payload.is_disliked
+            },
+            select: {ingredient_id : true, 
+                is_disliked: true
+
+            }
+        })
+
+        // console.log(payload.ingredient_id);
+        // console.log(payload.is_disliked);
+
+        return sendSuccess({
+            res,
+            data: preference,
+            statusCode: StatusCodes.OK,
+            message: "Prefrence added successfully."
+        })
+    }
+    catch(err){
+        return sendError({
+            res,
+            statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
+            errors: [err as Error]
+        })
+    }
+}
+
+export const deletePreferences = async (req : AuthRequest, res: Response) => {
+    const userId = req.user!.id  
+    const ingredientId = req.params.ingredient_id
+    
+
+    try{
+         if (!ingredientId || Array.isArray(ingredientId)) {
+      return sendError({
+        res,
+        statusCode: StatusCodes.BAD_REQUEST,
+        message: "Invalid ingredient ID",
+      });
+    }
+
+        const preferences = await db.userIngredientPreference.findUnique({
+            where : {user_id_ingredient_id : {user_id : userId , ingredient_id : ingredientId}}
+        })
+
+        await db.userIngredientPreference.deleteMany({
+            where: {ingredient_id : ingredientId , user_id : userId}
+        })
+
+        return sendSuccess<preferencesDto.RemovePreferenceResponse>({
+            res,
+            statusCode: StatusCodes.OK,
+            message: "Ingredient was successfully removed."
+        })
+
+
+    }
+
+    catch(err){
+        return sendError({
+            res,
+            statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
+            errors: [err as Error]
+        })
+    }
+}

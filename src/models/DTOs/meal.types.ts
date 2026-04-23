@@ -78,3 +78,14 @@ export type CreateMealInput = z.infer<typeof CreateMealSchema>;
 
 export const UpdateMealSchema = MealBaseSchema.partial();
 export type UpdateMealInput = z.infer<typeof UpdateMealSchema>;
+
+const TagBaseSchema = z.object({
+  name: z.string().min(1, "Name is required").max(120),
+  description: z.string().max(500).optional(),
+});
+
+export const CreateTagSchema = TagBaseSchema;
+export type CreateTagInput = z.infer<typeof CreateTagSchema>;
+
+export const UpdateTagSchema = TagBaseSchema.partial();
+export type UpdateTagInput = z.infer<typeof UpdateTagSchema>;

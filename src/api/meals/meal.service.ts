@@ -1,12 +1,13 @@
-import { Role, type MealType, type Prisma } from "@prisma/client";
+import { Prisma, Role, type MealType } from "@prisma/client";
 import { db } from "../../lib/db";
 import { AppError } from "../../errors/app.error";
 import { StatusCodes } from "http-status-codes";
 import type {
   CreateMealInput,
+  CreateTagInput,
   UpdateMealInput,
+  UpdateTagInput,
 } from "../../models/DTOs/meal.types";
-import { app } from "../../app";
 
 export class MealService {
   async get_meal_by_id(meal_id: string) {
@@ -362,5 +363,70 @@ export class MealService {
       },
     });
     return;
+  }
+
+  async get_tag(tag_id: string) {
+    const tag = await db.tag.findUnique({
+      where: { id: tag_id },
+    });
+
+    if (!tag) {
+      throw new AppError(`tag ${tag_id} was not found`, StatusCodes.NOT_FOUND);
+    }
+
+    return tag;
+  }
+
+  async get_tags(page: number = 1, limit: number = 10, search?: string) {
+    const where: Prisma.TagWhereInput = {
+      name: { contains: search, mode: "insensitive" },
+    };
+    const skip = (page - 1) * limit;
+
+    const [tags, total] = await Promise.all([
+      db.tag.findMany({
+        where,
+        take: limit,
+        skip,
+      }),
+
+      db.tag.count({
+        where,
+      }),
+    ]);
+
+    return {
+      tags,
+      meta: {
+        total: total,
+        page: page,
+        limit: limit,
+        total_pages: Math.ceil(total / limit),
+      },
+    };
+  }
+
+  async create_tag(tag: CreateTagInput) {
+    return await db.tag.create({
+      data: {
+        name: tag.name,
+        description: tag.description,
+      },
+    });
+  }
+
+  async update_tag(tag_id: string, update: UpdateTagInput) {
+    return await db.tag.update({
+      where: { id: tag_id },
+      data: update,
+    });
+  }
+
+  async delete_tag(tag_id: string) {
+    return await db.tag.delete({
+      where: {
+        id: tag_id,
+      },
+    });
   }
 }

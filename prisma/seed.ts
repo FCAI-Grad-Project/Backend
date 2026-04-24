@@ -196,6 +196,7 @@ async function main() {
         calories_per_100g: 165,
         base_unit_weight: 150,
         ingredient_type_id: protein.id,
+        created_by: admin.id,
       },
     }),
     prisma.ingredient.upsert({
@@ -209,6 +210,7 @@ async function main() {
         calories_per_100g: 208,
         base_unit_weight: 150,
         ingredient_type_id: protein.id,
+        created_by: admin.id,
       },
     }),
     prisma.ingredient.upsert({
@@ -222,6 +224,7 @@ async function main() {
         calories_per_100g: 155,
         base_unit_weight: 50,
         ingredient_type_id: protein.id,
+        created_by: admin.id,
       },
     }),
     prisma.ingredient.upsert({
@@ -235,6 +238,7 @@ async function main() {
         calories_per_100g: 116,
         base_unit_weight: 100,
         ingredient_type_id: protein.id,
+        created_by: admin.id,
       },
     }),
     prisma.ingredient.upsert({
@@ -248,6 +252,7 @@ async function main() {
         calories_per_100g: 215,
         base_unit_weight: 100,
         ingredient_type_id: protein.id,
+        created_by: admin.id,
       },
     }),
 
@@ -263,6 +268,7 @@ async function main() {
         calories_per_100g: 34,
         base_unit_weight: 90,
         ingredient_type_id: vegetable.id,
+        created_by: admin.id,
       },
     }),
     prisma.ingredient.upsert({
@@ -276,6 +282,7 @@ async function main() {
         calories_per_100g: 23,
         base_unit_weight: 30,
         ingredient_type_id: vegetable.id,
+        created_by: admin.id,
       },
     }),
     prisma.ingredient.upsert({
@@ -289,6 +296,7 @@ async function main() {
         calories_per_100g: 18,
         base_unit_weight: 17,
         ingredient_type_id: vegetable.id,
+        created_by: admin.id,
       },
     }),
     prisma.ingredient.upsert({
@@ -302,6 +310,7 @@ async function main() {
         calories_per_100g: 160,
         base_unit_weight: 150,
         ingredient_type_id: vegetable.id,
+        created_by: admin.id,
       },
     }),
     prisma.ingredient.upsert({
@@ -315,6 +324,7 @@ async function main() {
         calories_per_100g: 86,
         base_unit_weight: 130,
         ingredient_type_id: vegetable.id,
+        created_by: admin.id,
       },
     }),
 
@@ -330,6 +340,7 @@ async function main() {
         calories_per_100g: 89,
         base_unit_weight: 118,
         ingredient_type_id: fruit.id,
+        created_by: admin.id,
       },
     }),
     prisma.ingredient.upsert({
@@ -343,6 +354,7 @@ async function main() {
         calories_per_100g: 57,
         base_unit_weight: 5,
         ingredient_type_id: fruit.id,
+        created_by: admin.id,
       },
     }),
 
@@ -358,6 +370,7 @@ async function main() {
         calories_per_100g: 111,
         base_unit_weight: 195,
         ingredient_type_id: grain.id,
+        created_by: admin.id,
       },
     }),
     prisma.ingredient.upsert({
@@ -371,6 +384,7 @@ async function main() {
         calories_per_100g: 389,
         base_unit_weight: 40,
         ingredient_type_id: grain.id,
+        created_by: admin.id,
       },
     }),
     prisma.ingredient.upsert({
@@ -384,6 +398,7 @@ async function main() {
         calories_per_100g: 247,
         base_unit_weight: 30,
         ingredient_type_id: grain.id,
+        created_by: admin.id,
       },
     }),
     prisma.ingredient.upsert({
@@ -397,6 +412,7 @@ async function main() {
         calories_per_100g: 120,
         base_unit_weight: 185,
         ingredient_type_id: grain.id,
+        created_by: admin.id,
       },
     }),
 
@@ -412,6 +428,7 @@ async function main() {
         calories_per_100g: 59,
         base_unit_weight: 170,
         ingredient_type_id: dairy.id,
+        created_by: admin.id,
       },
     }),
     prisma.ingredient.upsert({
@@ -425,6 +442,7 @@ async function main() {
         calories_per_100g: 402,
         base_unit_weight: 28,
         ingredient_type_id: dairy.id,
+        created_by: admin.id,
       },
     }),
     prisma.ingredient.upsert({
@@ -438,6 +456,7 @@ async function main() {
         calories_per_100g: 61,
         base_unit_weight: 240,
         ingredient_type_id: dairy.id,
+        created_by: admin.id,
       },
     }),
 
@@ -453,6 +472,7 @@ async function main() {
         calories_per_100g: 884,
         base_unit_weight: 14,
         ingredient_type_id: fatOil.id,
+        created_by: admin.id,
       },
     }),
     prisma.ingredient.upsert({
@@ -466,6 +486,7 @@ async function main() {
         calories_per_100g: 579,
         base_unit_weight: 24,
         ingredient_type_id: fatOil.id,
+        created_by: admin.id,
       },
     }),
 
@@ -481,6 +502,7 @@ async function main() {
         calories_per_100g: 149,
         base_unit_weight: 3,
         ingredient_type_id: spice.id,
+        created_by: admin.id,
       },
     }),
   ]);

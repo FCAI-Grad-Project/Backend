@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { db } from "../../lib/db";
 import type {
+  CreateAltIngredientInput,
   CreateIngredientInput,
   UpdateIngredientInput,
 } from "../../models/DTOs/ingredient.types";
@@ -127,6 +128,50 @@ export class IngredientService {
     return res;
   }
 
-  async create_alt_ingredient() {}
-  async delete_ingredient_alt(ing_id: string, alt_ing_id: string) {}
+  async create_alt_ingredient(id: string, alternative_ids: string[]) {
+    const found = await db.ingredient.findMany({
+      where: { id: { in: alternative_ids } },
+      select: { id: true },
+    });
+
+    if (found.length !== alternative_ids.length) {
+      throw new AppError(
+        "One or more ingredient IDs not found",
+        StatusCodes.NOT_FOUND,
+      );
+    }
+    if (alternative_ids.includes(id)) {
+      throw new AppError(
+        "An ingredient cannot be its own alternative",
+        StatusCodes.BAD_REQUEST,
+      );
+    }
+    const pairs = alternative_ids.flatMap((alt_id) => [
+      { ingredient_id: id, alt_ingredient_id: alt_id },
+      { ingredient_id: alt_id, alt_ingredient_id: id },
+    ]);
+
+    return await db.$transaction(
+      pairs.map((pair) =>
+        db.ingredientAlternative.upsert({
+          where: {
+            ingredient_id_alt_ingredient_id: pair, // composite @@id
+          },
+          create: pair,
+          update: {}, // already exists, do nothing
+        }),
+      ),
+    );
+  }
+
+  async delete_ingredient_alt(id: string, alt_id: string) {
+    return await db.$transaction([
+      db.ingredientAlternative.deleteMany({
+        where: { ingredient_id: id, alt_ingredient_id: alt_id },
+      }),
+      db.ingredientAlternative.deleteMany({
+        where: { ingredient_id: alt_id, alt_ingredient_id: id },
+      }),
+    ]);
+  }
 }

@@ -52,3 +52,12 @@ export type CreateIngredientInput = z.infer<typeof CreateIngredientSchema>;
 // update
 export const UpdateIngredientSchema = IngredientBaseSchema.partial();
 export type UpdateIngredientInput = z.infer<typeof UpdateIngredientSchema>;
+
+export const AddAlternativesSchema = z.object({
+  alternative_ids: z
+    .array(z.string().cuid("Invalid ingredient ID"))
+    .min(1, "At least one alternative required")
+    .max(20, "Too many alternatives in one request"),
+});
+
+export type CreateAltIngredientInput = z.infer<typeof AddAlternativesSchema>;

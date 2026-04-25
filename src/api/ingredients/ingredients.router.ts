@@ -14,13 +14,14 @@ import {
   type UpdateMealInput,
 } from "../../models/DTOs/meal.types";
 import {
+  AddAlternativesSchema,
   CreateIngredientSchema,
   UpdateIngredientSchema,
+  type CreateAltIngredientInput,
   type CreateIngredientInput,
   type UpdateIngredientInput,
 } from "../../models/DTOs/ingredient.types";
-import { adminOrCreator } from "../../middleware/authorization.middleware";
-import { db } from "../../lib/db";
+import { onlyAdmin } from "../../middleware/authorization.middleware";
 
 const ing_service = new IngredientService();
 export const ingredients_router: Router = express.Router();
@@ -113,10 +114,29 @@ ingredients_router.get("/:ingredient_id/alternatives", async (req, res) => {
   });
 });
 
-ingredients_router.post("/:ingredient_id/alternatives", async (req, res) => {});
+ingredients_router.post(
+  "/:ingredient_id/alternatives",
+  auth_middleware,
+  onlyAdmin,
+  validateRequest(AddAlternativesSchema),
+  async (req, res) => {
+    const main_ing_id = req.params.ingredient_id as string;
+    const { alternative_ids } = req.body;
+    const result = await ing_service.create_alt_ingredient(
+      main_ing_id,
+      alternative_ids,
+    );
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.CREATED,
+      data: result,
+    });
+  },
+);
 
 ingredients_router.delete(
   "/:ingredient_id/alternatives/:alt_ing_id",
+  onlyAdmin,
   async (req, res) => {
     const ingredient_id = req.params.ingredient_id as string;
     const alt_ing_id = req.params.alt_ing_id as string;

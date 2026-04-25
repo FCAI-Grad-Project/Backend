@@ -10,6 +10,7 @@ import errorHandler from "./middleware/errorHandler.ts";
 import { userRouter } from "./api/user/user.router.ts";
 import { meal_router } from "./api/meals/meal.router.ts";
 import { ingredients_router } from "./api/ingredients/ingredients.router.ts";
+import { goalRouter } from "./api/goals/goal.router.ts";
 
 const app: Express = express();
 
@@ -29,6 +30,7 @@ app.use("/api/auth", auth_router);
 app.use("/api/users", userRouter)
 app.use("/api/meals", meal_router);
 app.use("/api/ingredients", ingredients_router);
+app.use("/api/users", goalRouter)
 
 // Error handlers
 app.use(errorHandler);

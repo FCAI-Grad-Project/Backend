@@ -1,4 +1,4 @@
-import { ActivityLevel, Gender, GoalType } from "@prisma/client";
+import { ActivityLevel, Gender, GoalType, DietaryType, ProgressPace } from "@prisma/client";
 
 // ─────────────────────────────────────────────
 // TYPES
@@ -211,6 +211,140 @@ export function calcWeightLossDays(
  */
 export function calcTEF(total_calories_consumed: number): number {
   return total_calories_consumed * 0.1;
+}
+
+// ─────────────────────────────────────────────
+// 6.5. CALORIC ADJUSTMENT BASED ON GOAL & PACE
+// ─────────────────────────────────────────────
+
+/** Caloric adjustments per progress pace (kcal per day) */
+const CALORIC_ADJUSTMENTS: Record<
+  GoalType,
+  Record<ProgressPace, number>
+> = {
+  [GoalType.LOSE_WEIGHT]: {
+    [ProgressPace.RELAXED]: -300, // ~0.25 kg/week loss
+    [ProgressPace.BALANCED]: -500, // ~0.5 kg/week loss
+    [ProgressPace.AGGRESSIVE]: -750, // ~0.75 kg/week loss
+  },
+  [GoalType.MAINTAIN]: {
+    [ProgressPace.RELAXED]: 0,
+    [ProgressPace.BALANCED]: 0,
+    [ProgressPace.AGGRESSIVE]: 0,
+  },
+  [GoalType.GAIN_MUSCLE]: {
+    [ProgressPace.RELAXED]: 200, // ~0.25 kg/week gain
+    [ProgressPace.BALANCED]: 300, // ~0.3 kg/week gain
+    [ProgressPace.AGGRESSIVE]: 500, // ~0.5 kg/week gain
+  },
+};
+
+/**
+ * Get caloric adjustment based on goal type and progress pace.
+ */
+export function getCalorieAdjustment(
+  goal_type: GoalType,
+  progress_pace: ProgressPace,
+): number {
+  return CALORIC_ADJUSTMENTS[goal_type]?.[progress_pace] ?? 0;
+}
+
+// ─────────────────────────────────────────────
+// 6.6. MACRO DISTRIBUTION BY DIETARY TYPE
+// ─────────────────────────────────────────────
+
+/**
+ * Macro ratios (% of total calories) by dietary type.
+ * Format: { protein%, fat%, carbs% }
+ */
+const MACRO_RATIOS: Record<
+  DietaryType,
+  { protein: number; fat: number; carbs: number }
+> = {
+  [DietaryType.OMNIVORE]: {
+    protein: 30,
+    fat: 30,
+    carbs: 40,
+  },
+  [DietaryType.VEGETARIAN]: {
+    protein: 25, // Lower protein from meat, compensate with legumes
+    fat: 28,
+    carbs: 47,
+  },
+  [DietaryType.VEGAN]: {
+    protein: 22, // Lowest protein (reliance on plant-based)
+    fat: 25,
+    carbs: 53,
+  },
+  [DietaryType.KETO]: {
+    protein: 25,
+    fat: 70, // High fat for ketosis
+    carbs: 5,
+  },
+  [DietaryType.PALEO]: {
+    protein: 35, // Higher protein (meat-focused)
+    fat: 35,
+    carbs: 30, // Lower carbs (no grains)
+  },
+};
+
+/**
+ * Calculate macro targets based on profile, goals, and dietary preferences.
+ *
+ * @param weight_kg Current weight in kg
+ * @param height_cm Height in cm
+ * @param age_years Age in years
+ * @param gender User gender
+ * @param activity_level Activity level
+ * @param goal_type Weight goal (LOSE_WEIGHT, MAINTAIN, GAIN_MUSCLE)
+ * @param progress_pace How fast to reach goal (RELAXED, BALANCED, AGGRESSIVE)
+ * @param dietary_type Dietary preference (affects macro distribution)
+ * @param target_weight Optional target weight (if set, affects base calculation)
+ * @returns MacroGrams with daily targets
+ */
+export function calcDefaultMacroTargets(
+  weight_kg: number,
+  height_cm: number,
+  age_years: number,
+  gender: Gender,
+  activity_level: ActivityLevel,
+  goal_type: GoalType,
+  progress_pace: ProgressPace,
+  dietary_type: DietaryType,
+  target_weight?: number,
+): MacroGrams {
+  // 1. Calculate TDEE
+  const bmr = calcBMR_MifflinStJeor(
+    weight_kg,
+    height_cm,
+    age_years,
+    gender,
+  );
+  const tdee = calcTDEE(bmr, activity_level);
+
+  // 2. Apply caloric adjustment based on goal and pace
+  const calorie_adjustment = getCalorieAdjustment(goal_type, progress_pace);
+  const target_calories = tdee + calorie_adjustment;
+
+  // 3. Get macro ratios for dietary type
+  const ratios = MACRO_RATIOS[dietary_type];
+
+  // 4. Calculate macro grams from calorie targets and ratios
+  const protein_grams = Math.round(
+    (target_calories * ratios.protein) / 100 / KCAL_PER_GRAM.protein,
+  );
+  const fat_grams = Math.round(
+    (target_calories * ratios.fat) / 100 / KCAL_PER_GRAM.fat,
+  );
+  const carb_grams = Math.round(
+    (target_calories * ratios.carbs) / 100 / KCAL_PER_GRAM.carbs,
+  );
+
+  return {
+    protein_grams,
+    carb_grams,
+    fat_grams,
+  };
 }
 
 // ─────────────────────────────────────────────

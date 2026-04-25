@@ -38,7 +38,6 @@ export const auth_middleware = (
     req.user = decoded;
     next();
   } catch {
-    res.status(401).json({ message: "Invalid or expired token" });
     return sendError({
       res,
       statusCode: StatusCodes.UNAUTHORIZED,

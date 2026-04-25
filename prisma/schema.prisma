@@ -101,10 +101,10 @@ model User {
 
   role Role @default(USER)
 
-  profile  UserProfile?
+  profile      UserProfile?
   measurements BodyMeasurement[]
-  settings UserSettings?
-  goals    UserGoals?
+  settings     UserSettings?
+  goals        UserGoals?
 
   sessions        Session[]
   tokens          Token[]
@@ -120,7 +120,8 @@ model User {
   mealReports     MealReport[]
 
   // Meals created by this user
-  created_meals    Meal[]
+  created_meals Meal[]
+  ingredients   Ingredient[]
 
   @@index([email])
 }
@@ -285,6 +286,9 @@ model Ingredient {
   ingredient_type_id String
   // Restrict: don't allow deleting a type that still has ingredients
   type               IngredientType @relation(fields: [ingredient_type_id], references: [id], onDelete: Restrict)
+
+  created_by String?
+  creator    User?   @relation(fields: [created_by], references: [id], onDelete: SetNull)
 
   meals            MealIngredient[]
   daily_logs       DailyLogIngredient[]

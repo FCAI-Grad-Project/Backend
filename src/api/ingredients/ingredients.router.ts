@@ -8,6 +8,19 @@ import {
 import { sendSuccess } from "../../utils/send_response";
 import { StatusCodes } from "http-status-codes";
 import { IngredientService } from "./ingredient.service";
+import { validateRequest } from "../../middleware/validateRequest";
+import {
+  UpdateMealSchema,
+  type UpdateMealInput,
+} from "../../models/DTOs/meal.types";
+import {
+  CreateIngredientSchema,
+  UpdateIngredientSchema,
+  type CreateIngredientInput,
+  type UpdateIngredientInput,
+} from "../../models/DTOs/ingredient.types";
+import { adminOrCreator } from "../../middleware/authorization.middleware";
+import { db } from "../../lib/db";
 
 const ing_service = new IngredientService();
 export const ingredients_router: Router = express.Router();
@@ -27,7 +40,22 @@ ingredients_router.get("/", async (req, res) => {
     data: ingredients,
   });
 });
-ingredients_router.post("/", async (req, res) => {});
+ingredients_router.post(
+  "/",
+  auth_middleware,
+  validateRequest(CreateIngredientSchema),
+  async (req: AuthRequest, res) => {
+    const data: CreateIngredientInput = req.body;
+    const user = req.user!;
+
+    const ingredient = await ing_service.create_ingredient(data, user.id);
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.CREATED,
+      data: ingredient,
+    });
+  },
+);
 
 ingredients_router.get("/:ingredient_id", async (req, res) => {
   const ing_id: string = req.params.ingredient_id;
@@ -39,15 +67,66 @@ ingredients_router.get("/:ingredient_id", async (req, res) => {
   });
 });
 
-ingredients_router.put("/:ingredient_id", async (req, res) => {});
+ingredients_router.put(
+  "/:ingredient_id",
+  auth_middleware,
+  validateRequest(UpdateIngredientSchema),
+  async (req: AuthRequest, res) => {
+    const id = req.params.ingredient_id as string;
+    const data: UpdateIngredientInput = req.body;
 
-ingredients_router.delete("/:ingredient_id", async (req, res) => {});
+    const ingredient = await ing_service.update_ingredient(id, data);
 
-ingredients_router.get("/:ingredient_id/alternatives", async (req, res) => {});
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.ACCEPTED,
+      data: ingredient,
+    });
+  },
+);
+
+ingredients_router.delete(
+  "/:ingredient_id",
+  auth_middleware,
+  async (req: AuthRequest, res) => {
+    const user = req.user!;
+    const id = req.params.ingredient_id as string;
+
+    await ing_service.delete_ingredient(id);
+
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.ACCEPTED,
+      message: `ingredient id: ${id} deleted successfully`,
+    });
+  },
+);
+
+ingredients_router.get("/:ingredient_id/alternatives", async (req, res) => {
+  const ingredient_id = req.params.ingredient_id as string;
+  const alts = await ing_service.get_ingredient_alts(ingredient_id);
+
+  return sendSuccess({
+    res,
+    statusCode: StatusCodes.OK,
+    data: alts,
+  });
+});
 
 ingredients_router.post("/:ingredient_id/alternatives", async (req, res) => {});
 
-ingredients_router.post(
+ingredients_router.delete(
   "/:ingredient_id/alternatives/:alt_ing_id",
-  async (req, res) => {},
+  async (req, res) => {
+    const ingredient_id = req.params.ingredient_id as string;
+    const alt_ing_id = req.params.alt_ing_id as string;
+
+    await ing_service.delete_ingredient_alt(ingredient_id, alt_ing_id);
+
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.ACCEPTED,
+      message: `deleted successfully`,
+    });
+  },
 );

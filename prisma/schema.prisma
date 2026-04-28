@@ -243,7 +243,7 @@ model Meal {
   id          String  @id @default(cuid())
   name        String
   description String?
-  image_url   String?
+  image_key   String?
 
   type MealType
 

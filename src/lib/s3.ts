@@ -1,21 +1,26 @@
-import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import {
+  CreateBucketCommand,
+  GetObjectCommand,
+  HeadBucketCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
 import { PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { env } from "../config/env";
 import { v4 as uuidv4 } from "uuid";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 export const s3 = new S3Client({
-  endpoint: "",
+  endpoint: env.object_storage.endpoint,
   region: "us-east-1", // MinIO ignores this but the SDK requires it
   credentials: {
-    accessKeyId: "",
-    secretAccessKey: "",
+    accessKeyId: env.object_storage.access_key,
+    secretAccessKey: env.object_storage.secret_key,
   },
   forcePathStyle: true, // required for MinIO
 });
 
-export const USER_BUCKET = "";
-export const MEAL_BUCKET = "";
+export const USER_BUCKET = env.object_storage.user_bucket;
+export const MEAL_BUCKET = env.object_storage.meal_bucket;
 
 export async function uploadToStorage(
   userId: string,
@@ -36,6 +41,25 @@ export async function uploadToStorage(
 
   return key;
 }
+
+async function ensureBucketExists(bucketName: string) {
+  try {
+    await s3.send(new HeadBucketCommand({ Bucket: bucketName }));
+  } catch (err: any) {
+    if (err.$metadata?.httpStatusCode === 404) {
+      await s3.send(new CreateBucketCommand({ Bucket: bucketName }));
+      console.log(`Bucket "${bucketName}" created`);
+    } else {
+      throw err;
+    }
+  }
+}
+
+export const init_object_storage = async () => {
+  await ensureBucketExists(USER_BUCKET);
+  await ensureBucketExists(MEAL_BUCKET);
+  console.log("Object storage ready");
+};
 
 export async function getPresignedUrl(
   key: string,

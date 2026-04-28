@@ -5,7 +5,7 @@ import logger from "./utils/logger";
 const server = app.listen(env.server.port, () => {
   const NODE_ENV = env.server.env_type;
   const PORT = env.server.port;
-  const HOST = "localhost";
+  const HOST = env.server.host;
   logger.info(`Server (${NODE_ENV}) running on port http://${HOST}:${PORT}`);
 });
 

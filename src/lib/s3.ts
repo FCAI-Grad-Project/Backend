@@ -1,0 +1,54 @@
+import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
+import { env } from "../config/env";
+import { v4 as uuidv4 } from "uuid";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+
+export const s3 = new S3Client({
+  endpoint: "",
+  region: "us-east-1", // MinIO ignores this but the SDK requires it
+  credentials: {
+    accessKeyId: "",
+    secretAccessKey: "",
+  },
+  forcePathStyle: true, // required for MinIO
+});
+
+export const USER_BUCKET = "";
+export const MEAL_BUCKET = "";
+
+export async function uploadToStorage(
+  userId: string,
+  file: Buffer,
+  mimeType: string,
+  bucket: string,
+): Promise<string> {
+  const key = `photos/${userId}/${uuidv4()}`;
+
+  await s3.send(
+    new PutObjectCommand({
+      Bucket: bucket,
+      Key: key,
+      Body: file,
+      ContentType: mimeType,
+    }),
+  );
+
+  return key;
+}
+
+export async function getPresignedUrl(
+  key: string,
+  bucket: string,
+  expiresInSeconds = 3600,
+): Promise<string> {
+  const command = new GetObjectCommand({ Bucket: bucket, Key: key });
+  return getSignedUrl(s3, command, { expiresIn: expiresInSeconds });
+}
+
+export async function deleteFromStorage(
+  key: string,
+  bucket: string,
+): Promise<void> {
+  await s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
+}

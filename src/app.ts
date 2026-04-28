@@ -11,6 +11,7 @@ import { userRouter } from "./api/user/user.router.ts";
 import { meal_router } from "./api/meals/meal.router.ts";
 import { ingredients_router } from "./api/ingredients/ingredients.router.ts";
 import { goalRouter } from "./api/goals/goal.router.ts";
+import { daily_log } from "./api/dailylog/log.router.ts";
 
 const app: Express = express();
 
@@ -27,10 +28,11 @@ app.use(requestLogger);
 // Routes
 app.use("/api/health-check", health_check_router);
 app.use("/api/auth", auth_router);
-app.use("/api/users", userRouter)
+app.use("/api/users", userRouter);
+app.use("/api/users", goalRouter);
 app.use("/api/meals", meal_router);
 app.use("/api/ingredients", ingredients_router);
-app.use("/api/users", goalRouter)
+app.use("/api/logs", daily_log);
 
 // Error handlers
 app.use(errorHandler);

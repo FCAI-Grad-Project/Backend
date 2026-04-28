@@ -8,6 +8,7 @@ dotenv.config();
 interface Config {
   server: {
     env_type: string;
+    host: string;
     port: number;
     cors_origin: string;
   };
@@ -34,12 +35,12 @@ interface Config {
     host: string;
     port: number;
   };
-  minio: {
-    host: string;
-    port: number;
-    user: string;
-    password: string;
-    bucket: string;
+  object_storage: {
+    endpoint: string;
+    access_key: string;
+    secret_key: string;
+    user_bucket: string;
+    meal_bucket: string;
   };
   auth: {
     jwt_secret: string;
@@ -54,6 +55,7 @@ const envSchema = z.object({
   ENV_TYPE: z
     .enum(["development", "test", "production"])
     .default("development"),
+  HOST: z.string().default("localhost"),
   PORT: z.string().transform(Number).default(3000),
   CORS_ORIGIN: z.string(),
 
@@ -84,12 +86,12 @@ const envSchema = z.object({
   POSTGRES_HOST: z.string().default("localhost"),
   POSTGRES_PORT: z.string().transform(Number).default(5432),
 
-  // MinIO
-  MINIO_ROOT_USER: z.string(),
-  MINIO_ROOT_PASSWORD: z.string(),
-  MINIO_HOST: z.string().default("localhost"),
-  MINIO_API_PORT: z.string().transform(Number).default(9000),
-  MINIO_BUCKET: z.string().default("performa"),
+  // Object Storage
+  OBJECT_STORAGE_URL: z.string(),
+  OBJECT_STORAGE_ACCESS_KEY: z.string(),
+  OBJECT_STORAGE_SECRET_KEY: z.string(),
+  OBJECT_STORAGE_USER_BUCKET: z.string().default("user"),
+  OBJECT_STORAGE_MEAL_BUCKET: z.string().default("meal"),
 
   // Redis
   REDIS_HOST: z.string().default("localhost"),
@@ -101,6 +103,7 @@ const parsed = envSchema.parse(process.env);
 export const env: Config = {
   server: {
     env_type: parsed.ENV_TYPE,
+    host: parsed.HOST,
     port: parsed.PORT,
     cors_origin: parsed.CORS_ORIGIN,
   },
@@ -123,12 +126,12 @@ export const env: Config = {
     password: parsed.POSTGRES_PASSWORD,
     connection_string: parsed.POSTGRES_URL,
   },
-  minio: {
-    host: parsed.MINIO_HOST,
-    port: parsed.MINIO_API_PORT,
-    user: parsed.MINIO_ROOT_USER,
-    password: parsed.MINIO_ROOT_PASSWORD,
-    bucket: parsed.MINIO_BUCKET,
+  object_storage: {
+    endpoint: parsed.OBJECT_STORAGE_URL,
+    access_key: parsed.OBJECT_STORAGE_ACCESS_KEY,
+    secret_key: parsed.OBJECT_STORAGE_SECRET_KEY,
+    user_bucket: parsed.OBJECT_STORAGE_USER_BUCKET,
+    meal_bucket: parsed.OBJECT_STORAGE_MEAL_BUCKET,
   },
   redis: {
     host: parsed.REDIS_HOST,

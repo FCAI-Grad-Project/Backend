@@ -133,4 +133,77 @@ export const updateGoals = async (req: AuthRequest, res: Response) => {
     }
 }
 
+export const recalculateGoals = async (req: AuthRequest, res: Response) => {
+    const userId = req.user!.id;
+
+    try {
+        const userProfile = await db.userProfile.findUnique({
+            where: { user_id: userId }
+        });
+
+        if (!userProfile) {
+            return sendError({
+                res,
+                statusCode: StatusCodes.NOT_FOUND,
+                message: "User profile not found"
+            });
+        }
+
+        const goals = await db.userGoals.findUnique({
+            where: { user_id: userId }
+        });
+
+        if (!goals) {
+            return sendError({
+                res,
+                statusCode: StatusCodes.NOT_FOUND,
+                message: "User goals not found"
+            });
+        }
+
+        const age = deriveAge(userProfile.date_of_birth);
+
+        const recalculatedMacros = calcDefaultMacroTargets(
+            userProfile.weight,
+            userProfile.height,
+            age,
+            userProfile.gender,
+            userProfile.activity_level,
+            goals.goal_type || "MAINTAIN",
+            userProfile.progress_pace,
+            goals.dietary_type || "OMNIVORE"
+        );
+
+        const dailyCalorieTarget = deriveGoalCalorieTarget({
+            daily_protein_target: recalculatedMacros.protein_grams,
+            daily_carb_target: recalculatedMacros.carb_grams,
+            daily_fat_target: recalculatedMacros.fat_grams
+        });
+
+        const updatedGoals = await db.userGoals.update({
+            where: { user_id: userId },
+            data: {
+                daily_protein_target: recalculatedMacros.protein_grams,
+                daily_carb_target: recalculatedMacros.carb_grams,
+                daily_fat_target: recalculatedMacros.fat_grams,
+                daily_calorie_target: dailyCalorieTarget
+            }
+        });
+
+        return sendSuccess<goalDto.RecalculateGoalsResponse>({
+            res,
+            statusCode: StatusCodes.OK,
+            data: { goals: updatedGoals },
+            message: "Goals recalculated successfully"
+        });
+    } catch (err) {
+        return sendError({
+            res,
+            statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
+            errors: [err as Error]
+        });
+    }
+}
+
+
 

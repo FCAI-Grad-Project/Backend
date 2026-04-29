@@ -8,6 +8,24 @@ import type {
   UpdateMealInput,
   UpdateTagInput,
 } from "../../models/DTOs/meal.types";
+import {
+  deleteFromStorage,
+  getPresignedUrl,
+  MEAL_BUCKET,
+  uploadToStorage,
+} from "../../lib/s3";
+
+async function transformMeal(meal: any) {
+  const { image_key, ...rest } = meal;
+  return {
+    ...rest,
+    image_url: image_key ? await getPresignedUrl(image_key, MEAL_BUCKET) : null,
+  };
+}
+
+async function transformMeals(meals: any[]) {
+  return Promise.all(meals.map(transformMeal));
+}
 
 export class MealService {
   async get_meal_by_id(meal_id: string) {
@@ -33,7 +51,7 @@ export class MealService {
       },
     });
 
-    return meal;
+    return await transformMeal(meal);
   }
 
   async get_meals(
@@ -78,7 +96,7 @@ export class MealService {
     ]);
 
     return {
-      meals: meals,
+      meals: await transformMeals(meals),
       meta: {
         total,
         page: Number(page),
@@ -135,7 +153,6 @@ export class MealService {
               return {
                 quantity: ing.quantity,
                 unit: ing.unit,
-                // ✅ Fixed: was using calories_per_100g for protein
                 calories_contribution: record.calories_per_100g * factor,
                 protein_contribution: record.protein_per_100g * factor,
                 carb_contribution: record.carbs_per_100g * factor,
@@ -146,7 +163,6 @@ export class MealService {
           },
         }),
 
-        // ✅ Fixed: MealTag has composite PK, must go through tag relation
         ...(meal.tag_ids?.length && {
           tags: {
             create: meal.tag_ids.map((tag_id) => ({
@@ -222,7 +238,7 @@ export class MealService {
         };
       }
 
-      return tx.meal.update({
+      const updated_meal = tx.meal.update({
         where: { id: meal_id },
         data: {
           ...(meal.name !== undefined && { name: meal.name }),
@@ -254,6 +270,7 @@ export class MealService {
           ...tagUpdate,
         },
       });
+      return await transformMeal(updated_meal);
     });
   }
 
@@ -428,5 +445,69 @@ export class MealService {
         id: tag_id,
       },
     });
+  }
+
+  async upload_meal_image(meal_id: string, user_id: string, file: any) {
+    const meal = await db.meal.findUnique({
+      where: {
+        id: meal_id,
+      },
+    });
+
+    if (!meal) {
+      throw new AppError(`meal ${meal_id} not found`, StatusCodes.NOT_FOUND);
+    }
+
+    if (meal.image_key != null && meal.image_key != undefined) {
+      await deleteFromStorage(meal.image_key, MEAL_BUCKET);
+    }
+    const key = await uploadToStorage(
+      user_id,
+      file!.buffer,
+      file!.mimetype,
+      MEAL_BUCKET,
+    );
+
+    if (!key) {
+      throw new AppError("could not upload image", StatusCodes.BAD_GATEWAY);
+    }
+
+    const updated_meal = await db.meal.update({
+      where: { id: meal_id },
+      data: {
+        image_key: key,
+      },
+    });
+
+    const url = await getPresignedUrl(key, MEAL_BUCKET);
+    return {
+      ...updated_meal,
+      image_url: url,
+    };
+  }
+
+  async delete_meal_image(meal_id: string, user_id: string) {
+    const meal = await db.meal.findUnique({
+      where: {
+        id: meal_id,
+      },
+    });
+    if (!meal) {
+      throw new AppError(`meal: ${meal_id} not found`, StatusCodes.NOT_FOUND);
+    }
+
+    if (meal.image_key != null && meal.image_key != undefined) {
+      await deleteFromStorage(meal.image_key, MEAL_BUCKET);
+    }
+
+    const updated_meal = await db.meal.update({
+      where: {
+        id: meal_id,
+      },
+      data: {
+        image_key: null,
+      },
+    });
+    return updated_meal;
   }
 }

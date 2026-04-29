@@ -17,6 +17,11 @@ import {
   type UpdateTagInput,
 } from "../../models/DTOs/meal.types";
 import { MealService } from "./meal.service";
+import { upload } from "../../middleware/upload.handler";
+import logger from "../../utils/logger";
+import { adminOrCreator } from "../../middleware/authorization.middleware";
+import { db } from "../../lib/db";
+import { getPresignedUrl, MEAL_BUCKET, uploadToStorage } from "../../lib/s3";
 
 const meal_service = new MealService();
 export const meal_router: Router = express.Router();
@@ -54,7 +59,6 @@ meal_router.post(
   async (req: AuthRequest, res) => {
     const user = req.user!;
     const data = req.body;
-
     // check on the user if admin verified if user check his request
     const meal = await meal_service.create_meal(data, user.id);
 
@@ -306,7 +310,7 @@ meal_router.delete(
   auth_middleware,
   async (req: AuthRequest, res) => {
     const user = req.user!;
-    const meal_id = req.params.meal_id;
+    const meal_id = req.params.meal_id as string;
 
     await meal_service.unfavorite(user.id, meal_id);
 
@@ -353,7 +357,7 @@ meal_router.put(
     const users_note = await meal_service.create_note(
       user.id,
       meal_id,
-      note_data.note,
+      note_data.note.trim(),
     );
 
     return sendSuccess({
@@ -369,7 +373,7 @@ meal_router.delete(
   auth_middleware,
   async (req: AuthRequest, res) => {
     const user = req.user!;
-    const meal_id = req.params.meal_id;
+    const meal_id = req.params.meal_id as string;
 
     const notes = await meal_service.delete_notes(user.id, meal_id);
 
@@ -377,6 +381,59 @@ meal_router.delete(
       res,
       statusCode: StatusCodes.OK,
       data: notes,
+    });
+  },
+);
+
+meal_router.post(
+  "/:meal_id/photo",
+  auth_middleware,
+  adminOrCreator(db.meal, "created_by"),
+  upload.single("file"),
+  async (req: AuthRequest, res) => {
+    const user_id = req.user!.id;
+    const meal_id = req.params.meal_id as string;
+    const image = req.file;
+
+    if (!image) {
+      logger.debug(`Note meal image not uploaded`);
+      return sendError({
+        res,
+        statusCode: StatusCodes.BAD_REQUEST,
+        message: "image has not been uploaded",
+      });
+    }
+
+    const meal = await meal_service.upload_meal_image(
+      meal_id,
+      user_id,
+      req.file,
+    );
+
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.CREATED,
+      message: "image uploaded successufully",
+      data: meal,
+    });
+  },
+);
+
+meal_router.delete(
+  "/:meal_id/photo",
+  auth_middleware,
+  adminOrCreator(db.meal, "created_by"),
+  async (req: AuthRequest, res) => {
+    const meal_id = req.params.meal_id as string;
+    const user_id = req.user!.id;
+
+    const meal = await meal_service.delete_meal_image(meal_id, user_id);
+
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.ACCEPTED,
+      message: "image deleted successufully",
+      data: meal,
     });
   },
 );

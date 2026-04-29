@@ -1,11 +1,14 @@
 import { env } from "./config/env";
 import { app } from "./app";
 import logger from "./utils/logger";
+import { init_object_storage } from "./lib/s3";
+
+init_object_storage();
 
 const server = app.listen(env.server.port, () => {
   const NODE_ENV = env.server.env_type;
   const PORT = env.server.port;
-  const HOST = "localhost";
+  const HOST = env.server.host;
   logger.info(`Server (${NODE_ENV}) running on port http://${HOST}:${PORT}`);
 });
 

@@ -4,7 +4,10 @@ import { sendSuccess } from "../../utils/send_response";
 import { StatusCodes } from "http-status-codes";
 import { upload } from "../../middleware/upload.handler";
 import { LogService } from "./log.service";
-import { DailyLogListQuery } from "../../models/DTOs/log.types";
+import {
+  DailyLogListQuery,
+  type DailyLogListQueryType,
+} from "../../models/DTOs/log.types";
 import { validateRequest } from "../../middleware/validateRequest";
 
 const log_service = new LogService();
@@ -16,7 +19,7 @@ daily_log.get(
   validateRequest(DailyLogListQuery, "query"),
   async (req: Request, res) => {
     const user = req.user!;
-    const { page, limit, from, to } = req.query;
+    const { page, limit, from, to } = req.parsed.query as DailyLogListQueryType;
     const logs = await log_service.get_log_from_to(
       user.id,
       page,

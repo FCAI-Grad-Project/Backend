@@ -8,4 +8,8 @@ export const goalRouter: Router = express.Router();
 
 goalRouter.get("/me/goals", auth_middleware, goalController.getGoals);
 goalRouter.put("/me/goals", auth_middleware, goalController.updateGoals);
-goalRouter.post("/me/goals/recalculate", auth_middleware, goalController.recalculateGoals);
+goalRouter.post(
+  "/me/goals/recalculate",
+  auth_middleware,
+  goalController.recalculateGoals,
+);

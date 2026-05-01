@@ -5,13 +5,13 @@ export class LogService {
     user_id: string,
     page: number,
     limit: number,
-    start_date: string,
+    start_date: string | undefined,
     end_date: string | undefined,
   ) {
     const where = {
       user_id,
       date: {
-        gte: new Date(start_date),
+        ...(start_date && { gte: new Date(start_date) }),
         ...(end_date && { lte: new Date(end_date) }),
       },
     };

@@ -1,9 +1,6 @@
-import express, { Router } from "express";
+import express, { type Request, Router } from "express";
 
-import {
-  auth_middleware,
-  type AuthRequest,
-} from "../../middleware/auth.middleware";
+import { auth_middleware } from "../../middleware/auth.middleware";
 
 import { sendSuccess } from "../../utils/send_response";
 import { StatusCodes } from "http-status-codes";
@@ -45,7 +42,7 @@ ingredients_router.post(
   "/",
   auth_middleware,
   validateRequest(CreateIngredientSchema),
-  async (req: AuthRequest, res) => {
+  async (req: Request, res) => {
     const data: CreateIngredientInput = req.body;
     const user = req.user!;
 
@@ -72,7 +69,7 @@ ingredients_router.put(
   "/:ingredient_id",
   auth_middleware,
   validateRequest(UpdateIngredientSchema),
-  async (req: AuthRequest, res) => {
+  async (req: Request, res) => {
     const id = req.params.ingredient_id as string;
     const data: UpdateIngredientInput = req.body;
 
@@ -89,7 +86,7 @@ ingredients_router.put(
 ingredients_router.delete(
   "/:ingredient_id",
   auth_middleware,
-  async (req: AuthRequest, res) => {
+  async (req: Request, res) => {
     const user = req.user!;
     const id = req.params.ingredient_id as string;
 

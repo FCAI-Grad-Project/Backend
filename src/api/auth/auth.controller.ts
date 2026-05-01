@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 import jwt, { type SignOptions } from "jsonwebtoken";
 import crypto from "crypto";
 import { env } from "../../config/env";
-import type { AuthRequest } from "../../middleware/auth.middleware";
+import type { Request } from "../../middleware/auth.middleware";
 import { db } from "../../lib/db";
 import { sendError, sendSuccess } from "../../utils/send_response";
 import { StatusCodes } from "http-status-codes";
@@ -305,7 +305,7 @@ export class AuthController {
   }
 
   // POST /req-email-verification  [protected]
-  async request_email_verify(req: AuthRequest, res: Response) {
+  async request_email_verify(req: Request, res: Response) {
     const user_id = req.user!.id;
 
     const verify_token = crypto.randomBytes(32).toString("hex");
@@ -364,7 +364,7 @@ export class AuthController {
   }
 
   // POST /change-password  [protected]
-  async change_password(req: AuthRequest, res: Response) {
+  async change_password(req: Request, res: Response) {
     const user_id = req.user!.id;
     const { current_password, new_password } = req.body;
 

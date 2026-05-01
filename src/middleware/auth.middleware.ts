@@ -4,16 +4,8 @@ import { sendError } from "../utils/send_response";
 import { StatusCodes } from "http-status-codes";
 import { env } from "../config/env";
 
-export interface AuthRequest extends Request {
-  user?: {
-    id: string;
-    email: string;
-    role: string;
-  };
-}
-
 export const auth_middleware = (
-  req: AuthRequest,
+  req: Request,
   res: Response,
   next: NextFunction,
 ) => {

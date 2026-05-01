@@ -115,7 +115,7 @@ model User {
   notes           MealNote[]
   allergies       UserAllergy[]
   preferences     UserIngredientPreference[]
-  photos          UserPhoto[]
+  log_images      LogImage[]
   mealRatings     MealRating[]
   mealReports     MealReport[]
 
@@ -130,6 +130,7 @@ model UserProfile {
   user_id        String        @id
   user           User          @relation(fields: [user_id], references: [id], onDelete: Cascade)
   name           String
+  image_key      String?
   gender         Gender
   date_of_birth  DateTime
   height         Float // stored in CM
@@ -152,12 +153,13 @@ model BodyMeasurement {
   waist_cm  Float?
 
   // Derived — compute via equations.ts before insert, store for history
-  bmi    Float?
-  rfm    Float?
-  lbm_kg Float?
-  bmr    Float?
-  tdee   Float?
-  ibw_kg Float?
+  bmi       Float?
+  rfm       Float?
+  lbm_kg    Float?
+  bmr       Float?
+  tdee      Float?
+  ibw_kg    Float?
+  dailyLogs DailyLog[]
 
   @@unique([user_id, recorded_at])
   @@index([user_id, recorded_at])
@@ -206,8 +208,12 @@ model DailyLog {
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
+  measurement_id   String?
+  body_measurement BodyMeasurement? @relation(fields: [measurement_id], references: [id])
+
   meals       DailyLogMeal[]
   ingredients DailyLogIngredient[]
+  images      LogImage[]
 
   @@unique([user_id, date])
   @@index([user_id, date])
@@ -220,9 +226,10 @@ model DailyLogMeal {
   meal_type          MealType
   portion_multiplier Float    @default(1.0)
 
-  daily_log DailyLog @relation(fields: [daily_log_id], references: [id], onDelete: Cascade)
+  daily_log  DailyLog @relation(fields: [daily_log_id], references: [id], onDelete: Cascade)
   // SetNull so the log entry is preserved even if the meal is deleted
-  meal      Meal?    @relation(fields: [meal_id], references: [id], onDelete: SetNull)
+  meal       Meal?    @relation(fields: [meal_id], references: [id], onDelete: SetNull)
+  created_at DateTime @default(now())
 }
 
 model DailyLogIngredient {
@@ -235,6 +242,23 @@ model DailyLogIngredient {
   daily_log  DailyLog    @relation(fields: [daily_log_id], references: [id], onDelete: Cascade)
   // SetNull so the log entry is preserved even if the ingredient is deleted
   ingredient Ingredient? @relation(fields: [ingredient_id], references: [id], onDelete: SetNull)
+  created_at DateTime    @default(now())
+}
+
+model LogImage {
+  id      String @id @default(cuid())
+  user_id String
+  user    User   @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  image_key      String
+  ai_meal_info   Json // AI-parsed meal data
+  nutrition_info Json // AI-parsed nutrition data
+
+  matched_meal_id String?
+  meal            Meal?     @relation(fields: [matched_meal_id], references: [id], onDelete: SetNull)
+  created_at      DateTime  @default(now())
+  dailyLog        DailyLog? @relation(fields: [dailyLogId], references: [id])
+  dailyLogId      String?
 }
 
 // --- MEALS & INGREDIENTS ---
@@ -271,6 +295,7 @@ model Meal {
   notes       MealNote[]
   mealRatings MealRating[]
   mealReports MealReport[]
+  logImages   LogImage[]
 }
 
 model Ingredient {
@@ -437,16 +462,6 @@ model AIInteraction {
   created_at   DateTime @default(now())
 }
 
-model UserPhoto {
-  id             String   @id @default(cuid())
-  user_id        String
-  user           User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  photo_url      String
-  meal_info      Json // AI-parsed meal data
-  nutrition_info Json // AI-parsed nutrition data
-  created_at     DateTime @default(now())
-}
-
 model FavoriteMeal {
   user_id    String
   meal_id    String
@@ -507,5 +522,8 @@ model UserIngredientPreference {
   user       User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
   ingredient Ingredient @relation(fields: [ingredient_id], references: [id], onDelete: Cascade)
 
+  @@id([user_id, ingredient_id])
+}
+}
   @@id([user_id, ingredient_id])
 }

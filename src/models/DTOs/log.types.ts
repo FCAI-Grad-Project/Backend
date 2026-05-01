@@ -1,0 +1,256 @@
+import { z } from "zod";
+
+/** YYYY-MM-DD date string, validated and coerced */
+const DateParam = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be in YYYY-MM-DD format")
+  .refine((val) => !isNaN(Date.parse(val)), "Must be a valid calendar date");
+
+const MealType = z.enum(["BREAKFAST", "LUNCH", "DINNER", "SNACK"]);
+
+const PortionMultiplier = z
+  .number({ invalid_type_error: "Portion multiplier must be a number" })
+  .positive("Portion multiplier must be greater than 0")
+  .max(10, "Portion multiplier cannot exceed 10")
+  .default(1.0);
+
+const Cuid = z.string().cuid("Must be a valid ID");
+
+// ─────────────────────────────────────────────
+// ROUTE PARAMS
+// ─────────────────────────────────────────────
+
+/** GET /daily-logs/:date  — and used across all /:date/* routes */
+export const DailyLogDateParam = z.object({
+  date: DateParam,
+});
+
+/** /:date/meals/:entryId */
+export const DailyLogMealEntryParam = z.object({
+  date: DateParam,
+  entryId: Cuid,
+});
+
+/** /:date/ingredients/:entryId */
+export const DailyLogIngredientEntryParam = z.object({
+  date: DateParam,
+  entryId: Cuid,
+});
+
+// ─────────────────────────────────────────────
+// QUERY STRINGS
+// ─────────────────────────────────────────────
+
+/** GET /daily-logs — history list with pagination */
+export const DailyLogListQuery = z
+  .object({
+    page: z
+      .string()
+      .optional()
+      .transform((v) => (v ? parseInt(v, 10) : 1))
+      .pipe(z.number().int().positive()),
+    limit: z
+      .string()
+      .optional()
+      .transform((v) => (v ? parseInt(v, 10) : 10))
+      .pipe(z.number().int().min(1).max(100)),
+    from: DateParam.optional(),
+    to: DateParam.optional(),
+  })
+  .refine(
+    (data) => {
+      if (data.from && data.to) return data.from <= data.to;
+      return true;
+    },
+    {
+      message: "'from' date must be before or equal to 'to' date",
+      path: ["from"],
+    },
+  );
+
+// ─────────────────────────────────────────────
+// LOG BY MEAL
+// ─────────────────────────────────────────────
+
+/**
+ * POST /daily-logs/:date/meals
+ * Add a catalog meal entry to a day's log.
+ */
+export const AddMealEntryBody = z.object({
+  meal_id: Cuid,
+  meal_type: MealType,
+  portion_multiplier: PortionMultiplier,
+});
+
+/**
+ * PATCH /daily-logs/:date/meals/:entryId
+ * Update only the portion or meal_type — meal_id is immutable after creation.
+ */
+export const UpdateMealEntryBody = z
+  .object({
+    meal_type: MealType.optional(),
+    portion_multiplier: z
+      .number()
+      .positive("Portion multiplier must be greater than 0")
+      .max(10, "Portion multiplier cannot exceed 10")
+      .optional(),
+  })
+  .refine((data) => Object.values(data).some((v) => v !== undefined), {
+    message: "At least one field must be provided",
+  });
+
+// ─────────────────────────────────────────────
+// LOG BY INGREDIENT
+// ─────────────────────────────────────────────
+
+/**
+ * Supported units for ingredient logging.
+ * Mirrors UnitConversion table + common countable units.
+ */
+const IngredientUnit = z.enum([
+  "g",
+  "kg",
+  "oz",
+  "lb",
+  "ml",
+  "l",
+  "cup",
+  "tbsp",
+  "tsp",
+  "pcs",
+  "fl_oz",
+]);
+
+/**
+ * POST /daily-logs/:date/ingredients
+ * Log a raw ingredient by quantity and unit.
+ */
+export const AddIngredientEntryBody = z.object({
+  ingredient_id: Cuid,
+  quantity: z
+    .number({ invalid_type_error: "Quantity must be a number" })
+    .positive("Quantity must be greater than 0")
+    .max(10_000, "Quantity seems too large"),
+  unit: IngredientUnit,
+});
+
+/**
+ * PATCH /daily-logs/:date/ingredients/:entryId
+ */
+export const UpdateIngredientEntryBody = z
+  .object({
+    quantity: z
+      .number()
+      .positive("Quantity must be greater than 0")
+      .max(10_000, "Quantity seems too large")
+      .optional(),
+    unit: IngredientUnit.optional(),
+  })
+  .refine((data) => Object.values(data).some((v) => v !== undefined), {
+    message: "At least one field must be provided",
+  });
+
+// ─────────────────────────────────────────────
+// LOG BY IMAGE (AI)
+// ─────────────────────────────────────────────
+
+/**
+ * POST /daily-logs/analyze-image
+ *
+ * Expects multipart/form-data. The image file itself is handled by your
+ * multipart middleware (e.g. multer/busboy). This schema validates the
+ * non-file fields that accompany the upload.
+ */
+export const AnalyzeImageBody = z.object({
+  /**
+   * Optional hint to improve AI accuracy.
+   * e.g. "grilled chicken with rice" or "this is a restaurant dish"
+   */
+  hint: z
+    .string()
+    .trim()
+    .max(200, "Hint must be under 200 characters")
+    .optional(),
+
+  /**
+   * The meal slot the user intends to log this as.
+   * Used to pre-fill the confirmation form.
+   */
+  meal_type: MealType.optional(),
+});
+
+/**
+ * Shape returned by the AI analysis step — used to type the
+ * preview response and as input to the confirm step.
+ * Not a request body; exported for reuse in your service layer.
+ */
+export const AIMealAnalysisResult = z.object({
+  meal_name: z.string(),
+  confidence: z.number().min(0).max(1),
+  estimated_macros: z.object({
+    calories: z.number().nonnegative(),
+    protein_grams: z.number().nonnegative(),
+    carb_grams: z.number().nonnegative(),
+    fat_grams: z.number().nonnegative(),
+    fiber_grams: z.number().nonnegative().optional(),
+  }),
+  serving_size: z.number().positive(),
+  serving_unit: z.string(),
+  ingredients: z
+    .array(
+      z.object({
+        name: z.string(),
+        quantity: z.number().positive(),
+        unit: z.string(),
+        calories: z.number().nonnegative(),
+        protein_grams: z.number().nonnegative(),
+        carb_grams: z.number().nonnegative(),
+        fat_grams: z.number().nonnegative(),
+      }),
+    )
+    .optional(),
+  /** ID of a matching meal in the catalog, if the AI found one */
+  matched_meal_id: z.string().cuid().optional(),
+});
+
+/**
+ * POST /daily-logs/:date/meals/from-image
+ *
+ * Confirm & save an image-analyzed entry. The client sends back the
+ * (possibly edited) AI analysis result plus the photo data for storage.
+ */
+export const ConfirmImageLogBody = z.object({
+  meal_type: MealType,
+  portion_multiplier: PortionMultiplier,
+
+  /**
+   * The raw base64-encoded image (without data URI prefix)
+   * or the object key if you uploaded to S3 in the analyze step.
+   */
+  photo_key: z.string().min(1, "Photo reference is required"),
+
+  /**
+   * The AI analysis output — sent back from the client after
+   * optional user edits. Validated again server-side.
+   */
+  ai_analysis: AIMealAnalysisResult,
+
+  /**
+   * If the AI matched a catalog meal, the user can confirm or reject it.
+   * true  → create DailyLogMeal pointing to matched_meal_id
+   * false → create DailyLogIngredient entries from ai_analysis.ingredients
+   */
+  use_matched_meal: z.boolean().default(false),
+});
+
+export type DateParamType = z.infer<typeof DailyLogDateParam>;
+export type DailyLogListQueryType = z.infer<typeof DailyLogListQuery>;
+export type AddMealEntryBodyType = z.infer<typeof AddMealEntryBody>;
+export type UpdateMealEntryBodyType = z.infer<typeof UpdateMealEntryBody>;
+export type AddIngredientEntryBodyType = z.infer<typeof AddIngredientEntryBody>;
+export type UpdateIngredientEntryBodyType = z.infer<
+  typeof UpdateIngredientEntryBody
+>;
+export type AnalyzeImageBodyType = z.infer<typeof AnalyzeImageBody>;
+export type AIMealAnalysisResultType = z.infer<typeof AIMealAnalysisResult>;
+export type ConfirmImageLogBodyType = z.infer<typeof ConfirmImageLogBody>;

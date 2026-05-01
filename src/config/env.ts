@@ -41,6 +41,7 @@ interface Config {
     secret_key: string;
     user_bucket: string;
     meal_bucket: string;
+    log_bucket: string;
   };
   auth: {
     jwt_secret: string;
@@ -92,6 +93,7 @@ const envSchema = z.object({
   OBJECT_STORAGE_SECRET_KEY: z.string(),
   OBJECT_STORAGE_USER_BUCKET: z.string().default("user"),
   OBJECT_STORAGE_MEAL_BUCKET: z.string().default("meal"),
+  OBJECT_STORAGE_LOG_BUCKET: z.string().default("log"),
 
   // Redis
   REDIS_HOST: z.string().default("localhost"),
@@ -132,6 +134,7 @@ export const env: Config = {
     secret_key: parsed.OBJECT_STORAGE_SECRET_KEY,
     user_bucket: parsed.OBJECT_STORAGE_USER_BUCKET,
     meal_bucket: parsed.OBJECT_STORAGE_MEAL_BUCKET,
+    log_bucket: parsed.OBJECT_STORAGE_LOG_BUCKET,
   },
   redis: {
     host: parsed.REDIS_HOST,

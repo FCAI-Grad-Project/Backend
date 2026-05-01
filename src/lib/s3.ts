@@ -11,7 +11,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 export const s3 = new S3Client({
   endpoint: env.object_storage.endpoint,
-  region: "us-east-1", // MinIO ignores this but the SDK requires it
+  region: "us-east-1",
   credentials: {
     accessKeyId: env.object_storage.access_key,
     secretAccessKey: env.object_storage.secret_key,
@@ -21,6 +21,7 @@ export const s3 = new S3Client({
 
 export const USER_BUCKET = env.object_storage.user_bucket;
 export const MEAL_BUCKET = env.object_storage.meal_bucket;
+export const LOG_BUCKET = env.object_storage.log_bucket;
 
 export async function uploadToStorage(
   userId: string,
@@ -58,6 +59,7 @@ async function ensureBucketExists(bucketName: string) {
 export const init_object_storage = async () => {
   await ensureBucketExists(USER_BUCKET);
   await ensureBucketExists(MEAL_BUCKET);
+  await ensureBucketExists(LOG_BUCKET);
   console.log("Object storage ready");
 };
 

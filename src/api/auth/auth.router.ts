@@ -1,7 +1,7 @@
 import express, { Router } from "express";
 import {
   auth_middleware,
-  type AuthRequest,
+  type Request,
 } from "../../middleware/auth.middleware";
 import { AuthController } from "./auth.controller";
 
@@ -35,7 +35,7 @@ auth_router.post("/reset-password", async (req, res) => {
 auth_router.post(
   "/req-email-verification",
   auth_middleware,
-  async (req: AuthRequest, res) => {
+  async (req: Request, res) => {
     await controller.request_email_verify(req, res);
   },
 );
@@ -43,7 +43,7 @@ auth_router.post(
 auth_router.post(
   "/change-password",
   auth_middleware,
-  async (req: AuthRequest, res) => {
+  async (req: Request, res) => {
     await controller.change_password(req, res);
   },
 );

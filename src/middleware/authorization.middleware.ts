@@ -2,7 +2,6 @@ import type { Request, Response, NextFunction } from "express";
 import { Role } from "@prisma/client";
 import { sendError } from "../utils/send_response";
 import { StatusCodes } from "http-status-codes";
-import type { AuthRequest } from "./auth.middleware";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -19,7 +18,7 @@ type PrismaDelegate = {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function requireAuth(req: AuthRequest, res: Response): boolean {
+function requireAuth(req: Request, res: Response): boolean {
   if (!req.user) {
     sendError({
       res,
@@ -37,7 +36,7 @@ function requireAuth(req: AuthRequest, res: Response): boolean {
  * @example
  * router.post("/meals/:id/approve", onlyAdmin, approveMeal);
  */
-export function onlyAdmin(req: AuthRequest, res: Response, next: NextFunction) {
+export function onlyAdmin(req: Request, res: Response, next: NextFunction) {
   if (!requireAuth(req, res)) return;
 
   if (req.user!.role !== Role.ADMIN) {
@@ -75,7 +74,7 @@ export function adminOrCreator(
   ownerField: string,
   idParam = "id",
 ) {
-  return async (req: AuthRequest, res: Response, next: NextFunction) => {
+  return async (req: Request, res: Response, next: NextFunction) => {
     if (!requireAuth(req, res)) return;
 
     // Admins always pass — no DB hit needed.
@@ -132,7 +131,7 @@ export function adminOrCreator(
  * router.patch("/users/:userId/settings", adminOrSelf("userId"), updateSettings);
  */
 export function adminOrSelf(paramName = "userId") {
-  return async (req: AuthRequest, res: Response, next: NextFunction) => {
+  return async (req: Request, res: Response, next: NextFunction) => {
     if (!requireAuth(req, res)) return;
 
     if (req.user!.role === Role.ADMIN) {

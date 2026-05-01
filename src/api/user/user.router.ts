@@ -1,7 +1,7 @@
 import express, { Router } from "express";
 import {
   auth_middleware,
-  type AuthRequest,
+  type Request,
 } from "../../middleware/auth.middleware";
 import * as userController from "./user.controller";
 import { validateRequest } from "../../middleware/validateRequest";

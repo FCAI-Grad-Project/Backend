@@ -1,9 +1,6 @@
-import express, { Router } from "express";
+import express, { type Request, Router } from "express";
 
-import {
-  auth_middleware,
-  type AuthRequest,
-} from "../../middleware/auth.middleware";
+import { auth_middleware } from "../../middleware/auth.middleware";
 import { sendError, sendSuccess } from "../../utils/send_response";
 import { StatusCodes } from "http-status-codes";
 import { validateRequest } from "../../middleware/validateRequest";
@@ -21,7 +18,6 @@ import { upload } from "../../middleware/upload.handler";
 import logger from "../../utils/logger";
 import { adminOrCreator } from "../../middleware/authorization.middleware";
 import { db } from "../../lib/db";
-import { getPresignedUrl, MEAL_BUCKET, uploadToStorage } from "../../lib/s3";
 
 const meal_service = new MealService();
 export const meal_router: Router = express.Router();
@@ -56,7 +52,7 @@ meal_router.post(
   "/",
   auth_middleware,
   validateRequest(CreateMealSchema),
-  async (req: AuthRequest, res) => {
+  async (req: Request, res) => {
     const user = req.user!;
     const data = req.body;
     // check on the user if admin verified if user check his request
@@ -70,20 +66,16 @@ meal_router.post(
   },
 );
 
-meal_router.get(
-  "/favorites",
-  auth_middleware,
-  async (req: AuthRequest, res) => {
-    const user_id = req.user!.id;
+meal_router.get("/favorites", auth_middleware, async (req: Request, res) => {
+  const user_id = req.user!.id;
 
-    const meals = await meal_service.get_users_fav_meals(user_id);
-    return sendSuccess({
-      res,
-      statusCode: StatusCodes.OK,
-      data: meals,
-    });
-  },
-);
+  const meals = await meal_service.get_users_fav_meals(user_id);
+  return sendSuccess({
+    res,
+    statusCode: StatusCodes.OK,
+    data: meals,
+  });
+});
 
 meal_router.get("/tag", async (req, res) => {
   const {
@@ -120,7 +112,7 @@ meal_router.post(
   "/tag",
   auth_middleware,
   validateRequest(CreateTagSchema),
-  async (req: AuthRequest, res) => {
+  async (req: Request, res) => {
     const user = req.user!;
     const data: CreateTagInput = req.body;
 
@@ -143,7 +135,7 @@ meal_router.put(
   "/tag/:tag_id",
   auth_middleware,
   validateRequest(UpdateTagSchema),
-  async (req: AuthRequest, res) => {
+  async (req: Request, res) => {
     const user = req.user!;
     const tag_id = req.params.tag_id as string;
     const data: UpdateTagInput = req.body;
@@ -167,7 +159,7 @@ meal_router.put(
 meal_router.delete(
   "/tag/:tag_id",
   auth_middleware,
-  async (req: AuthRequest, res) => {
+  async (req: Request, res) => {
     const user = req.user!;
     const tag_id = req.params.tag_id as string;
 
@@ -209,7 +201,7 @@ meal_router.put(
   "/:meal_id",
   auth_middleware,
   validateRequest(UpdateMealSchema),
-  async (req: AuthRequest, res) => {
+  async (req: Request, res) => {
     const user = req.user!;
     const meal_id = req.params.meal_id as string;
     const meal_data = req.body as UpdateMealInput;
@@ -227,7 +219,7 @@ meal_router.put(
 meal_router.put(
   "/:meal_id/approve",
   auth_middleware,
-  async (req: AuthRequest, res) => {
+  async (req: Request, res) => {
     const user = req.user!;
     const meal_id = req.params.meal_id as string;
     const is_approved = req.body.is_approved;
@@ -263,36 +255,32 @@ meal_router.put(
   },
 );
 
-meal_router.delete(
-  "/:meal_id",
-  auth_middleware,
-  async (req: AuthRequest, res) => {
-    const user = req.user!;
-    const meal_id = req.params.meal_id;
+meal_router.delete("/:meal_id", auth_middleware, async (req: Request, res) => {
+  const user = req.user!;
+  const meal_id = req.params.meal_id;
 
-    if (!meal_id || Array.isArray(meal_id)) {
-      return sendError({
-        res,
-        statusCode: StatusCodes.BAD_REQUEST,
-        message: "Invalid meal ID",
-      });
-    }
-
-    // check user
-    await meal_service.delete_meal(user.id, meal_id);
-    return sendSuccess({
+  if (!meal_id || Array.isArray(meal_id)) {
+    return sendError({
       res,
-      statusCode: StatusCodes.ACCEPTED,
-      message: "Meal Deleted Successufully",
+      statusCode: StatusCodes.BAD_REQUEST,
+      message: "Invalid meal ID",
     });
-  },
-);
+  }
+
+  // check user
+  await meal_service.delete_meal(user.id, meal_id);
+  return sendSuccess({
+    res,
+    statusCode: StatusCodes.ACCEPTED,
+    message: "Meal Deleted Successufully",
+  });
+});
 
 // Favorites endpoint
 meal_router.post(
   "/:meal_id/favorites",
   auth_middleware,
-  async (req: AuthRequest, res) => {
+  async (req: Request, res) => {
     const user = req.user!;
     const meal_id = req.params.meal_id as string;
 
@@ -308,7 +296,7 @@ meal_router.post(
 meal_router.delete(
   "/:meal_id/favorites",
   auth_middleware,
-  async (req: AuthRequest, res) => {
+  async (req: Request, res) => {
     const user = req.user!;
     const meal_id = req.params.meal_id as string;
 
@@ -325,7 +313,7 @@ meal_router.delete(
 meal_router.get(
   "/:meal_id/notes",
   auth_middleware,
-  async (req: AuthRequest, res) => {
+  async (req: Request, res) => {
     const user = req.user!;
     const meal_id = req.params.meal_id as string;
 
@@ -342,7 +330,7 @@ meal_router.get(
 meal_router.put(
   "/:meal_id/notes",
   auth_middleware,
-  async (req: AuthRequest, res) => {
+  async (req: Request, res) => {
     const user = req.user!;
     const meal_id = req.params.meal_id as string;
     const note_data = req.body;
@@ -371,7 +359,7 @@ meal_router.put(
 meal_router.delete(
   "/:meal_id/notes",
   auth_middleware,
-  async (req: AuthRequest, res) => {
+  async (req: Request, res) => {
     const user = req.user!;
     const meal_id = req.params.meal_id as string;
 
@@ -390,7 +378,7 @@ meal_router.post(
   auth_middleware,
   adminOrCreator(db.meal, "created_by"),
   upload.single("file"),
-  async (req: AuthRequest, res) => {
+  async (req: Request, res) => {
     const user_id = req.user!.id;
     const meal_id = req.params.meal_id as string;
     const image = req.file;
@@ -423,7 +411,7 @@ meal_router.delete(
   "/:meal_id/photo",
   auth_middleware,
   adminOrCreator(db.meal, "created_by"),
-  async (req: AuthRequest, res) => {
+  async (req: Request, res) => {
     const meal_id = req.params.meal_id as string;
     const user_id = req.user!.id;
 

@@ -32,7 +32,7 @@ export async function uploadToStorage(
   userId: string,
   file: Buffer,
   mimeType: string,
-  bucket: string,
+  bucket: Bucket,
 ): Promise<string> {
   const key = `photos/${userId}/${uuidv4()}`;
 
@@ -79,7 +79,7 @@ export async function getPresignedUrl(
 
 export async function deleteFromStorage(
   key: string,
-  bucket: string,
+  bucket: Bucket,
 ): Promise<void> {
   await s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
 }

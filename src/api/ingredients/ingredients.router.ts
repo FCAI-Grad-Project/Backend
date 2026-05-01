@@ -2,7 +2,7 @@ import express, { type Request, Router } from "express";
 
 import { auth_middleware } from "../../middleware/auth.middleware";
 
-import { sendSuccess } from "../../utils/send_response";
+import { sendError, sendSuccess } from "../../utils/send_response";
 import { StatusCodes } from "http-status-codes";
 import { IngredientService } from "./ingredient.service";
 import { validateRequest } from "../../middleware/validateRequest";
@@ -18,7 +18,13 @@ import {
   type CreateIngredientInput,
   type UpdateIngredientInput,
 } from "../../models/DTOs/ingredient.types";
-import { onlyAdmin } from "../../middleware/authorization.middleware";
+import {
+  adminOrCreator,
+  onlyAdmin,
+} from "../../middleware/authorization.middleware";
+import { db } from "../../lib/db";
+import { upload } from "../../middleware/upload.handler";
+import logger from "../../utils/logger";
 
 const ing_service = new IngredientService();
 export const ingredients_router: Router = express.Router();
@@ -50,6 +56,57 @@ ingredients_router.post(
     return sendSuccess({
       res,
       statusCode: StatusCodes.CREATED,
+      data: ingredient,
+    });
+  },
+);
+ingredients_router.post(
+  "/:id/upload",
+  auth_middleware,
+  adminOrCreator(db.ingredient, "created_by"),
+  upload.single("file"),
+  async (req: Request, res) => {
+    const ingredient_id = req.params.id as string;
+    const user_id = req.user!.id;
+    const image = req.file;
+
+    if (!image) {
+      logger.debug(`Note meal image not uploaded`);
+      return sendError({
+        res,
+        statusCode: StatusCodes.BAD_REQUEST,
+        message: "image has not been uploaded",
+      });
+    }
+
+    const ingredient = await ing_service.upload_ing_image(
+      ingredient_id,
+      user_id,
+      image,
+    );
+
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.CREATED,
+      message: "image has been uploaded successfully",
+      data: ingredient,
+    });
+  },
+);
+
+ingredients_router.delete(
+  "/:id/photo",
+  auth_middleware,
+  adminOrCreator(db.ingredient, "created_by"),
+  async (req: Request, res) => {
+    const ingredient_id = req.params.id as string;
+
+    const ingredient = await ing_service.delete_ing_image(ingredient_id);
+
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.ACCEPTED,
+      message: "image has been deleted successfully",
       data: ingredient,
     });
   },

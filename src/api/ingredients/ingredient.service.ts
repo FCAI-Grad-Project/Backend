@@ -7,6 +7,13 @@ import type {
 } from "../../models/DTOs/ingredient.types";
 import { AppError } from "../../errors/app.error";
 import { StatusCodes } from "http-status-codes";
+import {
+  addImageURL,
+  deleteFromStorage,
+  MEAL_BUCKET,
+  uploadToStorage,
+} from "../../lib/s3";
+import logger from "../../utils/logger";
 
 export class IngredientService {
   async get_ingredient(id: string) {
@@ -14,12 +21,14 @@ export class IngredientService {
       where: { id: id },
       include: { type: true },
     });
+
     if (!ingredient) {
       throw new AppError(
         `ingredient with id: ${id} were not found`,
         StatusCodes.NOT_FOUND,
       );
     }
+    return addImageURL(ingredient, MEAL_BUCKET);
   }
 
   async get_ingredients(
@@ -50,6 +59,7 @@ export class IngredientService {
       }),
       db.ingredient.count({ where }),
     ]);
+
     return {
       ingredients: ingredients,
       meta: {
@@ -85,7 +95,7 @@ export class IngredientService {
   async update_ingredient(id: string, data: UpdateIngredientInput) {
     const { alternative_ids, ...ingredientData } = data;
 
-    return await db.ingredient.update({
+    const ingredient = await db.ingredient.update({
       where: { id },
       data: {
         ...ingredientData,
@@ -105,6 +115,8 @@ export class IngredientService {
         alternatives: { include: { alt_ingredient: true } },
       },
     });
+
+    return addImageURL(ingredient, MEAL_BUCKET);
   }
 
   async delete_ingredient(id: string) {
@@ -173,5 +185,70 @@ export class IngredientService {
         where: { ingredient_id: alt_id, alt_ingredient_id: id },
       }),
     ]);
+  }
+
+  async upload_ing_image(ing_id: string, user_id: string, file: any) {
+    logger.debug(`${ing_id}`);
+    const ingredient = await db.ingredient.findUnique({
+      where: {
+        id: ing_id,
+      },
+    });
+    if (!ingredient) {
+      throw new AppError(
+        `ingredient id: ${ing_id} not found`,
+        StatusCodes.NOT_FOUND,
+      );
+    }
+    if (ingredient.image_key != null && ingredient.image_key != undefined) {
+      await deleteFromStorage(ingredient.image_key, MEAL_BUCKET);
+    }
+    const key = await uploadToStorage(
+      user_id,
+      file!.buffer,
+      file!.mimetype,
+      MEAL_BUCKET,
+    );
+
+    if (!key) {
+      throw new AppError("could not upload image", StatusCodes.BAD_GATEWAY);
+    }
+
+    const update_ingredient = await db.ingredient.update({
+      where: { id: ing_id },
+      data: {
+        image_key: key,
+      },
+    });
+
+    return addImageURL(update_ingredient, MEAL_BUCKET);
+  }
+
+  async delete_ing_image(ing_id: string) {
+    const ingredient = await db.ingredient.findUnique({
+      where: {
+        id: ing_id,
+      },
+    });
+    if (!ingredient) {
+      throw new AppError(
+        `ingredient id: ${ing_id} not found`,
+        StatusCodes.NOT_FOUND,
+      );
+    }
+
+    if (ingredient.image_key != null && ingredient.image_key != undefined) {
+      await deleteFromStorage(ingredient.image_key, MEAL_BUCKET);
+    }
+
+    const update_ingredient = await db.ingredient.update({
+      where: {
+        id: ing_id,
+      },
+      data: {
+        image_key: null,
+      },
+    });
+    return update_ingredient;
   }
 }

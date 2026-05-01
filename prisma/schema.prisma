@@ -299,8 +299,11 @@ model Meal {
 }
 
 model Ingredient {
-  id                String @id @default(cuid())
-  name              String @unique
+  id   String @id @default(cuid())
+  name String @unique
+
+  image_key String?
+
   protein_per_100g  Float
   fat_per_100g      Float
   carbs_per_100g    Float

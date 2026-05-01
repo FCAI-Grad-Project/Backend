@@ -52,6 +52,7 @@ export class LogService {
               },
             },
           },
+          images: true,
         },
       }),
       db.dailyLog.count({ where }),

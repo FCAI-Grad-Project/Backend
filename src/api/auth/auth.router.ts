@@ -1,8 +1,5 @@
-import express, { Router } from "express";
-import {
-  auth_middleware,
-  type Request,
-} from "../../middleware/auth.middleware";
+import express, { type Request, Router } from "express";
+import { auth_middleware } from "../../middleware/auth.middleware";
 import { AuthController } from "./auth.controller";
 
 export const auth_router: Router = express.Router();

@@ -2,7 +2,6 @@ import type { Request, Response } from "express";
 import jwt, { type SignOptions } from "jsonwebtoken";
 import crypto from "crypto";
 import { env } from "../../config/env";
-import type { Request } from "../../middleware/auth.middleware";
 import { db } from "../../lib/db";
 import { sendError, sendSuccess } from "../../utils/send_response";
 import { StatusCodes } from "http-status-codes";

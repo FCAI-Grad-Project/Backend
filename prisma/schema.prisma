@@ -524,6 +524,3 @@ model UserIngredientPreference {
 
   @@id([user_id, ingredient_id])
 }
-}
-  @@id([user_id, ingredient_id])
-}

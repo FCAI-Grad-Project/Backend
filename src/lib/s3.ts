@@ -23,6 +23,11 @@ export const USER_BUCKET = env.object_storage.user_bucket;
 export const MEAL_BUCKET = env.object_storage.meal_bucket;
 export const LOG_BUCKET = env.object_storage.log_bucket;
 
+export type Bucket =
+  | typeof USER_BUCKET
+  | typeof MEAL_BUCKET
+  | typeof LOG_BUCKET;
+
 export async function uploadToStorage(
   userId: string,
   file: Buffer,
@@ -65,7 +70,7 @@ export const init_object_storage = async () => {
 
 export async function getPresignedUrl(
   key: string,
-  bucket: string,
+  bucket: Bucket,
   expiresInSeconds = 3600,
 ): Promise<string> {
   const command = new GetObjectCommand({ Bucket: bucket, Key: key });
@@ -77,4 +82,12 @@ export async function deleteFromStorage(
   bucket: string,
 ): Promise<void> {
   await s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
+}
+
+export async function addImageURL(model: any, bucket: Bucket) {
+  const { image_key, ...rest } = model;
+  return {
+    ...rest,
+    image_url: image_key ? await getPresignedUrl(image_key, bucket) : null,
+  };
 }

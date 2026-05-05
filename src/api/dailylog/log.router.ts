@@ -5,6 +5,7 @@ import { StatusCodes } from "http-status-codes";
 import { upload } from "../../middleware/upload.handler";
 import { LogService } from "./log.service";
 import {
+  DailyLogDateParam,
   DailyLogListQuery,
   type DailyLogListQueryType,
 } from "../../models/DTOs/log.types";
@@ -55,16 +56,21 @@ daily_log.post(
   async (req: Request, res) => {},
 );
 
-daily_log.get("/:date", auth_middleware, async (req: Request, res) => {
-  const user = req.user!;
-  const { date } = req.params;
+daily_log.get(
+  "/:date",
+  auth_middleware,
+  validateRequest(DailyLogDateParam, "params"),
+  async (req: Request, res) => {
+    const user = req.user!;
+    const { date } = req.parsed.params;
 
-  const log = await log_service.get_log(user.id, date);
-  return sendSuccess({
-    res,
-    statusCode: StatusCodes.OK,
-    data: log,
-  });
-});
+    const log = await log_service.get_log(user.id, date);
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.OK,
+      data: log,
+    });
+  },
+);
 
 daily_log.put("/:date", auth_middleware, async (req: Request, res) => {});

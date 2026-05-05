@@ -413,9 +413,8 @@ meal_router.delete(
   adminOrCreator(db.meal, "created_by"),
   async (req: Request, res) => {
     const meal_id = req.params.meal_id as string;
-    const user_id = req.user!.id;
 
-    const meal = await meal_service.delete_meal_image(meal_id, user_id);
+    const meal = await meal_service.delete_meal_image(meal_id);
 
     return sendSuccess({
       res,

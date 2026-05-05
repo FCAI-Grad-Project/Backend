@@ -1,7 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { db } from "../../lib/db";
 import type {
-  CreateAltIngredientInput,
   CreateIngredientInput,
   UpdateIngredientInput,
 } from "../../models/DTOs/ingredient.types";
@@ -59,9 +58,11 @@ export class IngredientService {
       }),
       db.ingredient.count({ where }),
     ]);
-
+    const ingredients_with_image = await Promise.all(
+      ingredients.map((ingredient) => addImageURL(ingredient, MEAL_BUCKET)),
+    );
     return {
-      ingredients: ingredients,
+      ingredients: ingredients_with_image,
       meta: {
         total,
         page: Number(page),
@@ -120,11 +121,13 @@ export class IngredientService {
   }
 
   async delete_ingredient(id: string) {
-    const res = await db.ingredient.delete({
+    const ingredient = await db.ingredient.delete({
       where: { id: id },
     });
-
-    return res;
+    if (ingredient.image_key) {
+      await deleteFromStorage(ingredient.image_key, MEAL_BUCKET);
+    }
+    return ingredient;
   }
 
   async get_ingredient_alts(id: string) {

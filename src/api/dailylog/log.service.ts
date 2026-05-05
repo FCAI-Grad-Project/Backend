@@ -1,4 +1,7 @@
+import { StatusCodes } from "http-status-codes";
+import { AppError } from "../../errors/app.error";
 import { db } from "../../lib/db";
+import logger from "../../utils/logger";
 
 export class LogService {
   async get_log_from_to(
@@ -57,7 +60,6 @@ export class LogService {
       }),
       db.dailyLog.count({ where }),
     ]);
-
     return {
       data: logs,
       meta: {
@@ -67,5 +69,67 @@ export class LogService {
         total_pages: Math.ceil(total / limit),
       },
     };
+  }
+
+  async get_log(user_id: string, date: string) {
+    logger.debug(`user_id: ${user_id}\ndate: ${date}`);
+    const log = await db.dailyLog.findUnique({
+      where: {
+        user_id_date: {
+          user_id: user_id,
+          date: new Date(date),
+        },
+      },
+      include: {
+        meals: {
+          include: {
+            meal: {
+              select: {
+                id: true,
+                name: true,
+                image_key: true,
+                type: true,
+                protein_grams: true,
+                carb_grams: true,
+                fat_grams: true,
+                serving_size: true,
+                serving_unit: true,
+                estimated_time_to_prepare_min: true,
+              },
+            },
+          },
+        },
+        ingredients: {
+          include: {
+            ingredient: {
+              select: {
+                id: true,
+                name: true,
+                protein_per_100g: true,
+                carbs_per_100g: true,
+                fat_per_100g: true,
+                calories_per_100g: true,
+                fiber_per_100g: true,
+              },
+            },
+          },
+        },
+        images: true,
+        body_measurement: {
+          select: {
+            weight_kg: true,
+            bmi: true,
+            tdee: true,
+          },
+        },
+      },
+    });
+    if (!log) {
+      throw new AppError(
+        `no log for user ${user_id} with date ${date}`,
+        StatusCodes.NOT_FOUND,
+      );
+    }
+    return log;
   }
 }

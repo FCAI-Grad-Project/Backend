@@ -305,6 +305,9 @@ export class MealService {
     if (user!.role !== Role.ADMIN && meal.created_by !== user!.id) {
       throw new AppError("Unauthorized", StatusCodes.UNAUTHORIZED);
     }
+    if (meal.image_key) {
+      await deleteFromStorage(meal.image_key, MEAL_BUCKET);
+    }
     await db.meal.delete({ where: { id: meal_id } });
     return;
   }
@@ -486,7 +489,7 @@ export class MealService {
     };
   }
 
-  async delete_meal_image(meal_id: string, user_id: string) {
+  async delete_meal_image(meal_id: string) {
     const meal = await db.meal.findUnique({
       where: {
         id: meal_id,

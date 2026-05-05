@@ -7,14 +7,9 @@ import { StatusCodes } from "http-status-codes";
 import { IngredientService } from "./ingredient.service";
 import { validateRequest } from "../../middleware/validateRequest";
 import {
-  UpdateMealSchema,
-  type UpdateMealInput,
-} from "../../models/DTOs/meal.types";
-import {
   AddAlternativesSchema,
   CreateIngredientSchema,
   UpdateIngredientSchema,
-  type CreateAltIngredientInput,
   type CreateIngredientInput,
   type UpdateIngredientInput,
 } from "../../models/DTOs/ingredient.types";
@@ -125,6 +120,7 @@ ingredients_router.get("/:ingredient_id", async (req, res) => {
 ingredients_router.put(
   "/:ingredient_id",
   auth_middleware,
+  adminOrCreator(db.ingredient, "created_by"),
   validateRequest(UpdateIngredientSchema),
   async (req: Request, res) => {
     const id = req.params.ingredient_id as string;
@@ -143,16 +139,18 @@ ingredients_router.put(
 ingredients_router.delete(
   "/:ingredient_id",
   auth_middleware,
+  adminOrCreator(db.ingredient, "created_by"),
   async (req: Request, res) => {
-    const user = req.user!;
     const id = req.params.ingredient_id as string;
-
-    await ing_service.delete_ingredient(id);
+    const result = await ing_service.delete_ingredient(id);
 
     return sendSuccess({
       res,
       statusCode: StatusCodes.ACCEPTED,
       message: `ingredient id: ${id} deleted successfully`,
+      data: {
+        result,
+      },
     });
   },
 );

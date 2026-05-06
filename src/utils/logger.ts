@@ -4,7 +4,7 @@ import pino from "pino";
 const isDev = env.server.env_type !== "production";
 
 const logger = pino({
-  level: "debug",
+  level: isDev ? "debug" : "info",
   ...(isDev && {
     transport: {
       target: "pino-pretty",

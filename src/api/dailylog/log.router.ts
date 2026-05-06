@@ -1,12 +1,17 @@
 import express, { type Request, Router } from "express";
 import { auth_middleware } from "../../middleware/auth.middleware";
-import { sendSuccess } from "../../utils/send_response";
+import { sendError, sendSuccess } from "../../utils/send_response";
 import { StatusCodes } from "http-status-codes";
-import { upload } from "../../middleware/upload.handler";
 import { LogService } from "./log.service";
 import {
+  AddIngredientEntryBody,
+  AddMealEntryBody,
   DailyLogDateParam,
+  DailyLogIngredientEntryParam,
   DailyLogListQuery,
+  DailyLogMealEntryParam,
+  UpdateIngredientEntryBody,
+  UpdateMealEntryBody,
   type DailyLogListQueryType,
 } from "../../models/DTOs/log.types";
 import { validateRequest } from "../../middleware/validateRequest";
@@ -36,26 +41,6 @@ daily_log.get(
   },
 );
 
-daily_log.post("/:date", auth_middleware, async (req: Request, res) => {
-  const user = req.user!;
-  const date = req.params.date;
-  const data = req.body;
-
-  const log = await log_service.create_log(user.id, date);
-  return sendSuccess({
-    res,
-    statusCode: StatusCodes.OK,
-    data: log,
-  });
-});
-
-daily_log.post(
-  "/:date/photo",
-  auth_middleware,
-  upload.single("file"),
-  async (req: Request, res) => {},
-);
-
 daily_log.get(
   "/:date",
   auth_middleware,
@@ -73,4 +58,192 @@ daily_log.get(
   },
 );
 
-daily_log.put("/:date", auth_middleware, async (req: Request, res) => {});
+daily_log.post(
+  "/:date/meals",
+  auth_middleware,
+  validateRequest(DailyLogDateParam, "params"),
+  validateRequest(AddMealEntryBody),
+  async (req: Request, res) => {
+    const user_id = req.user!.id;
+    const { date } = req.parsed.params as any;
+    const meal_entry = req.body;
+
+    const result = await log_service.add_meal_to_log(user_id, date, meal_entry);
+
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.ACCEPTED,
+      data: result,
+    });
+  },
+);
+
+daily_log.put(
+  "/:date/meals/:entryId",
+  auth_middleware,
+  validateRequest(DailyLogMealEntryParam, "params"),
+  validateRequest(UpdateMealEntryBody, "body"),
+  async (req: Request, res) => {
+    const user_id = req.user!.id;
+    const { date, entryId } = req.parsed.params;
+    const meal_entry = req.body;
+
+    const result = await log_service.edit_meal_log(
+      user_id,
+      date,
+      entryId,
+      meal_entry,
+    );
+
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.ACCEPTED,
+      data: result,
+    });
+  },
+);
+
+daily_log.delete(
+  "/:date/meals/:entryId",
+  auth_middleware,
+  validateRequest(DailyLogMealEntryParam, "params"),
+  async (req: Request, res) => {
+    const user_id = req.user!.id;
+    const { date, entryId } = req.parsed.params;
+    const result = await log_service.delete_meal_log(user_id, date, entryId);
+
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.ACCEPTED,
+      data: result,
+    });
+  },
+);
+
+daily_log.post(
+  "/:date/ingredients",
+  auth_middleware,
+  validateRequest(DailyLogDateParam, "params"),
+  validateRequest(AddIngredientEntryBody, "body"),
+  async (req: Request, res) => {
+    const user_id = req.user!.id;
+    const { date } = req.parsed.params as any;
+    const ingredient_entry = req.body;
+
+    const result = await log_service.add_ingredient_to_log(
+      user_id,
+      date,
+      ingredient_entry,
+    );
+
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.ACCEPTED,
+      data: result,
+    });
+  },
+);
+
+daily_log.put(
+  "/:date/ingredients/:entryId",
+  auth_middleware,
+  validateRequest(DailyLogIngredientEntryParam, "params"),
+  validateRequest(UpdateIngredientEntryBody, "body"),
+  async (req: Request, res) => {
+    const user_id = req.user!.id;
+    const { date, entryId } = req.parsed.params;
+    const ingredient_entry = req.body;
+
+    const result = await log_service.edit_ingredient_log(
+      user_id,
+      date,
+      entryId,
+      ingredient_entry,
+    );
+
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.ACCEPTED,
+      data: result,
+    });
+  },
+);
+
+daily_log.delete(
+  "/:date/ingredients/:entryId",
+  auth_middleware,
+  validateRequest(DailyLogIngredientEntryParam, "params"),
+  async (req: Request, res) => {
+    const user_id = req.user!.id;
+    const { date, entryId } = req.parsed.params;
+    const result = await log_service.delete_ingredient_log(
+      user_id,
+      date,
+      entryId,
+    );
+
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.ACCEPTED,
+      data: result,
+    });
+  },
+);
+
+daily_log.post("/:date/photo", auth_middleware, async (req: Request, res) => {
+  return sendError({
+    res,
+    statusCode: StatusCodes.BAD_GATEWAY,
+    message: "WIP: NOT IMPLEMENTED YET",
+  });
+});
+
+daily_log.put(
+  "/:date/photo/:entryId",
+  auth_middleware,
+  async (req: Request, res) => {
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_GATEWAY,
+      message: "WIP: NOT IMPLEMENTED YET",
+    });
+  },
+);
+
+daily_log.delete(
+  "/:date/photo/:entryId",
+  auth_middleware,
+  async (req: Request, res) => {
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_GATEWAY,
+      message: "WIP: NOT IMPLEMENTED YET",
+    });
+  },
+);
+
+daily_log.post("/:date/body", auth_middleware, async (req: Request, res) => {});
+
+daily_log.put(
+  "/:date/body/:entryId",
+  auth_middleware,
+  async (req: Request, res) => {
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_GATEWAY,
+      message: "WIP: NOT IMPLEMENTED YET",
+    });
+  },
+);
+
+daily_log.delete(
+  "/:date/body/:entryId",
+  auth_middleware,
+  async (req: Request, res) => {
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_GATEWAY,
+      message: "WIP: NOT IMPLEMENTED YET",
+    });
+  },
+);

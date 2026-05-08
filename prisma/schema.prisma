@@ -127,14 +127,17 @@ model User {
 }
 
 model UserProfile {
-  user_id        String        @id
-  user           User          @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  name           String
-  image_key      String?
-  gender         Gender
-  date_of_birth  DateTime
-  height         Float // stored in CM
-  weight         Float // stored in KG
+  user_id       String   @id
+  user          User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  name          String
+  image_key     String?
+  gender        Gender
+  date_of_birth DateTime
+
+  height   Float // stored in CM
+  weight   Float // stored in KG
+  waist_cm Float? // stored in CM
+
   activity_level ActivityLevel
   progress_pace  ProgressPace
   cooking_skill  CookingSkill?

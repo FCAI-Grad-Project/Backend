@@ -4,15 +4,19 @@ import { sendError, sendSuccess } from "../../utils/send_response";
 import { StatusCodes } from "http-status-codes";
 import { LogService } from "./log.service";
 import {
+  AddBodyMeasurementsSchema,
   AddIngredientEntryBody,
   AddMealEntryBody,
+  DailyLogBodyEntryParam,
   DailyLogDateParam,
   DailyLogIngredientEntryParam,
   DailyLogListQuery,
   DailyLogMealEntryParam,
   UpdateIngredientEntryBody,
   UpdateMealEntryBody,
+  type AddBodyMeasurementsType,
   type DailyLogListQueryType,
+  type DateParamType,
 } from "../../models/DTOs/log.types";
 import { validateRequest } from "../../middleware/validateRequest";
 
@@ -176,6 +180,7 @@ daily_log.delete(
   async (req: Request, res) => {
     const user_id = req.user!.id;
     const { date, entryId } = req.parsed.params;
+
     const result = await log_service.delete_ingredient_log(
       user_id,
       date,
@@ -222,11 +227,39 @@ daily_log.delete(
   },
 );
 
-daily_log.post("/:date/body", auth_middleware, async (req: Request, res) => {});
+daily_log.post(
+  "/:date/body",
+  auth_middleware,
+  validateRequest(DailyLogDateParam, "params"),
+  validateRequest(AddBodyMeasurementsSchema, "body"),
+  async (req: Request, res) => {
+    // const user_id = req.user!.id;
+    // const { date } = req.parsed.params as DateParamType;
+    // const body_measurment = req.body as AddBodyMeasurementsType;
+    //
+    // const result = log_service.add_body_measurment(
+    //   user_id,
+    //   date,
+    //   body_measurment,
+    // );
+    //
+    // return sendSuccess({
+    //   res,
+    //   statusCode: StatusCodes.ACCEPTED,
+    //   data: null,
+    // });
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_GATEWAY,
+      message: "WIP: NOT IMPLEMENTED YET",
+    });
+  },
+);
 
 daily_log.put(
   "/:date/body/:entryId",
   auth_middleware,
+  validateRequest(DailyLogBodyEntryParam, "params"),
   async (req: Request, res) => {
     return sendError({
       res,

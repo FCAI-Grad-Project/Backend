@@ -3,13 +3,14 @@ import { AppError } from "../../errors/app.error";
 import { db } from "../../lib/db";
 import logger from "../../utils/logger";
 import type {
+  AddBodyMeasurementsType,
   AddIngredientEntryBodyType,
   AddMealEntryBodyType,
+  UpdateBodyMeasurementsType,
   UpdateIngredientEntryBodyType,
   UpdateMealEntryBodyType,
 } from "../../models/DTOs/log.types";
 import { calcCaloriesFromMacros } from "../../utils/equations";
-import { fa } from "zod/locales";
 
 const LOG_SELECTS = {
   meals: {
@@ -504,4 +505,28 @@ export class LogService {
       db.dailyLogIngredient.delete({ where: { id: ingredient_log_id } }),
     ]);
   }
+  async add_body_measurment(
+    user_id: string,
+    date: string,
+    body: AddBodyMeasurementsType,
+  ) {
+    /*
+     * calculate bmi, bmr, tdee .....
+     * create the body measurment entry
+     * link it with the daily log
+     */
+  }
+
+  async edit_body_measurment(
+    user_id: string,
+    date: string,
+    entryId: string,
+    body: UpdateBodyMeasurementsType,
+  ) {}
+
+  async delete_body_measurment(
+    user_id: string,
+    date: string,
+    entryId: string,
+  ) {}
 }

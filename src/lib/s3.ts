@@ -8,6 +8,7 @@ import { PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { env } from "../config/env";
 import { v4 as uuidv4 } from "uuid";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import logger from "../utils/logger";
 
 export const s3 = new S3Client({
   endpoint: env.object_storage.endpoint,
@@ -52,20 +53,40 @@ async function ensureBucketExists(bucketName: string) {
   try {
     await s3.send(new HeadBucketCommand({ Bucket: bucketName }));
   } catch (err: any) {
+    const code = err.code || err.name;
+
+    // Storage server unreachable
+    if (
+      code === "ECONNREFUSED" ||
+      code === "ENOTFOUND" ||
+      code === "TimeoutError"
+    ) {
+      throw new Error(
+        `Cannot connect to object storage server. Is S3/Object-Storage server running? (${code})`,
+      );
+    }
+
+    // Bucket does not exist
     if (err.$metadata?.httpStatusCode === 404) {
       await s3.send(new CreateBucketCommand({ Bucket: bucketName }));
-      console.log(`Bucket "${bucketName}" created`);
-    } else {
-      throw err;
+      logger.info(`Object-Storage: Bucket "${bucketName}" created`);
+      return;
     }
+
+    throw err;
   }
 }
 
 export const init_object_storage = async () => {
-  await ensureBucketExists(USER_BUCKET);
-  await ensureBucketExists(MEAL_BUCKET);
-  await ensureBucketExists(LOG_BUCKET);
-  console.log("Object storage ready");
+  try {
+    await ensureBucketExists(USER_BUCKET);
+    await ensureBucketExists(MEAL_BUCKET);
+    await ensureBucketExists(LOG_BUCKET);
+    logger.info(`Object-Storage: Ready`);
+  } catch (err: any) {
+    logger.error(`Object-Storage: Failed to initialize`);
+    logger.error(err.message);
+  }
 };
 
 export async function getPresignedUrl(

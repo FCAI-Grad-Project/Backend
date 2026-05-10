@@ -1,5 +1,5 @@
 import { StatusCodes } from "http-status-codes";
-import { AppError } from "../../errors/app.error";
+import { AppError, NotFoundError } from "../../errors/app.error";
 import { db } from "../../lib/db";
 import logger from "../../utils/logger";
 import type {
@@ -10,7 +10,11 @@ import type {
   UpdateIngredientEntryBodyType,
   UpdateMealEntryBodyType,
 } from "../../models/DTOs/log.types";
-import { calcCaloriesFromMacros } from "../../utils/equations";
+import {
+  calcCaloriesFromMacros,
+  computeBodyMeasurements,
+  deriveAge,
+} from "../../utils/equations";
 
 const LOG_SELECTS = {
   meals: {
@@ -107,10 +111,7 @@ export class LogService {
       include: LOG_SELECTS,
     });
     if (!log) {
-      throw new AppError(
-        `no log for user ${user_id} with date ${date}`,
-        StatusCodes.NOT_FOUND,
-      );
+      throw new NotFoundError(`no log for user ${user_id} with date ${date}`);
     }
     return log;
   }
@@ -132,7 +133,7 @@ export class LogService {
     });
 
     if (!meal) {
-      throw new AppError("Meal not found", StatusCodes.NOT_FOUND);
+      throw new NotFoundError("Meal not found");
     }
 
     const p = meal_entry.portion_multiplier;
@@ -201,7 +202,7 @@ export class LogService {
     });
 
     if (!existing) {
-      throw new AppError("Meal log entry not found", StatusCodes.NOT_FOUND);
+      throw new NotFoundError("Meal log entry not found");
     }
 
     if (existing.daily_log.user_id !== user_id) {
@@ -267,7 +268,7 @@ export class LogService {
     });
 
     if (!existing) {
-      throw new AppError("Meal log entry not found", StatusCodes.NOT_FOUND);
+      throw new NotFoundError("Meal log entry not found");
     }
 
     if (existing.daily_log.user_id !== user_id) {
@@ -322,7 +323,7 @@ export class LogService {
     });
 
     if (!ingredient) {
-      throw new AppError("Ingredient not found", StatusCodes.NOT_FOUND);
+      throw new NotFoundError("Ingredient not found");
     }
 
     // Convert quantity to grams for macro calculation
@@ -393,10 +394,7 @@ export class LogService {
     });
 
     if (!existing) {
-      throw new AppError(
-        "Ingredient log entry not found",
-        StatusCodes.NOT_FOUND,
-      );
+      throw new NotFoundError("Ingredient log entry not found");
     }
 
     if (existing.daily_log.user_id !== user_id) {
@@ -465,10 +463,7 @@ export class LogService {
     });
 
     if (!existing) {
-      throw new AppError(
-        "Ingredient log entry not found",
-        StatusCodes.NOT_FOUND,
-      );
+      throw new NotFoundError("Ingredient log entry not found");
     }
 
     if (existing.daily_log.user_id !== user_id) {
@@ -505,28 +500,145 @@ export class LogService {
       db.dailyLogIngredient.delete({ where: { id: ingredient_log_id } }),
     ]);
   }
-  async add_body_measurment(
+
+  async add_body_measurement(
     user_id: string,
     date: string,
     body: AddBodyMeasurementsType,
   ) {
-    /*
-     * calculate bmi, bmr, tdee .....
-     * create the body measurment entry
-     * link it with the daily log
-     */
+    const recorded_at = body.recorded_at
+      ? new Date(body.recorded_at)
+      : new Date(date); // use the log date if the client didn't send one
+
+    const profile = await db.userProfile.findUnique({
+      where: { user_id },
+    });
+
+    if (!profile) {
+      throw new NotFoundError(`user ${user_id} has no profile`);
+    }
+
+    // Pull the user's current height if not provided in the request
+    // (height is optional in the schema — fall back to the profile value)
+    let height_cm = body.height_cm;
+    if (!height_cm) {
+      height_cm = profile.height ?? undefined;
+    }
+
+    let waist_cm = body.waist_cm;
+    if (!waist_cm) {
+      waist_cm = profile.waist_cm ?? undefined;
+    }
+
+    // Compute derived fields (see equations.ts in your codebase)
+    const derived = computeBodyMeasurements({
+      weight_kg: body.weight_kg,
+      height_cm: height_cm,
+      age_years: deriveAge(profile.date_of_birth),
+      gender: profile.gender,
+      activity_level: profile.activity_level,
+      waist_cm: waist_cm,
+    });
+
+    // Upsert the measurement (one per user per date)
+    const measurement = await db.bodyMeasurement.upsert({
+      where: {
+        user_id_recorded_at: { user_id, recorded_at },
+      },
+      update: {
+        weight_kg: body.weight_kg,
+        height_cm: height_cm ?? 0,
+        waist_cm: body.waist_cm,
+        ...derived,
+      },
+      create: {
+        user_id,
+        recorded_at,
+        weight_kg: body.weight_kg,
+        height_cm: height_cm,
+        waist_cm: waist_cm,
+        ...derived,
+      },
+    });
+
+    // Link the measurement to today's DailyLog (upsert the log first so it
+    // exists even if the user hasn't logged any food yet today)
+    await db.dailyLog.upsert({
+      where: { user_id_date: { user_id, date: new Date(date) } },
+      update: { measurement_id: measurement.id },
+      create: {
+        user_id,
+        date: new Date(date),
+        measurement_id: measurement.id,
+      },
+    });
+
+    return measurement;
   }
 
-  async edit_body_measurment(
+  async edit_body_measurement(
     user_id: string,
-    date: string,
-    entryId: string,
+    entryId: string, // BodyMeasurement.id
     body: UpdateBodyMeasurementsType,
-  ) {}
+  ) {
+    // Verify the measurement belongs to this user
+    const existing = await db.bodyMeasurement.findFirst({
+      where: { id: entryId, user_id },
+    });
 
-  async delete_body_measurment(
-    user_id: string,
-    date: string,
-    entryId: string,
-  ) {}
+    if (!existing) {
+      throw new NotFoundError("Body measurement not found");
+    }
+
+    const profile = await db.userProfile.findUnique({
+      where: { user_id: user_id },
+    });
+
+    if (!profile) {
+      throw new NotFoundError("Body measurement not found");
+    }
+
+    // Recompute derived fields with the merged values
+    const weight_kg = body.weight_kg ?? existing.weight_kg;
+    const height_cm = body.height_cm ?? existing.height_cm;
+    const waist_cm = body.waist_cm ?? existing.waist_cm;
+
+    const derived = computeBodyMeasurements({
+      weight_kg: body.weight_kg!,
+      height_cm: height_cm,
+      age_years: deriveAge(profile.date_of_birth),
+      gender: profile.gender,
+      activity_level: profile.activity_level,
+      waist_cm: waist_cm!,
+    });
+
+    return db.bodyMeasurement.update({
+      where: { id: entryId },
+      data: {
+        weight_kg,
+        height_cm,
+        waist_cm,
+        ...derived,
+      },
+    });
+  }
+
+  async delete_body_measurement(user_id: string, entryId: string) {
+    // Verify ownership
+    const existing = await db.bodyMeasurement.findFirst({
+      where: { id: entryId, user_id },
+    });
+
+    if (!existing) {
+      throw new NotFoundError("Body measurement not found");
+    }
+
+    // Unlink from the DailyLog before deleting so the FK reference is cleared
+    await db.dailyLog.updateMany({
+      where: { user_id, measurement_id: entryId },
+      data: { measurement_id: null },
+    });
+
+    await db.bodyMeasurement.delete({ where: { id: entryId } });
+  }
 }

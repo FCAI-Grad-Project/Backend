@@ -1,4 +1,10 @@
-import { ActivityLevel, Gender, GoalType, DietaryType, ProgressPace } from "@prisma/client";
+import {
+  ActivityLevel,
+  Gender,
+  GoalType,
+  DietaryType,
+  ProgressPace,
+} from "@prisma/client";
 
 // ─────────────────────────────────────────────
 // TYPES
@@ -218,10 +224,7 @@ export function calcTEF(total_calories_consumed: number): number {
 // ─────────────────────────────────────────────
 
 /** Caloric adjustments per progress pace (kcal per day) */
-const CALORIC_ADJUSTMENTS: Record<
-  GoalType,
-  Record<ProgressPace, number>
-> = {
+const CALORIC_ADJUSTMENTS: Record<GoalType, Record<ProgressPace, number>> = {
   [GoalType.LOSE_WEIGHT]: {
     [ProgressPace.RELAXED]: -300, // ~0.25 kg/week loss
     [ProgressPace.BALANCED]: -500, // ~0.5 kg/week loss
@@ -314,12 +317,7 @@ export function calcDefaultMacroTargets(
   target_weight?: number,
 ): MacroGrams {
   // 1. Calculate TDEE
-  const bmr = calcBMR_MifflinStJeor(
-    weight_kg,
-    height_cm,
-    age_years,
-    gender,
-  );
+  const bmr = calcBMR_MifflinStJeor(weight_kg, height_cm, age_years, gender);
   const tdee = calcTDEE(bmr, activity_level);
 
   // 2. Apply caloric adjustment based on goal and pace
@@ -461,4 +459,63 @@ export function deriveAge(date_of_birth: Date): number {
     age--;
   }
   return age;
+}
+
+// Body Measurements
+
+export interface BodyMeasurementInput {
+  weight_kg: number;
+  height_cm: number;
+  age_years: number;
+  gender: Gender;
+  activity_level: ActivityLevel;
+  waist_cm?: number; // required for RFM, LBM
+}
+
+export interface BodyMeasurementResult {
+  // Always computed
+  bmi: number;
+  bmr: number;
+  tdee: number;
+  ibw_kg: number;
+
+  // Requires waist_cm
+  rfm: number | null;
+  lbm_kg: number | null;
+}
+
+export function computeBodyMeasurements({
+  weight_kg,
+  height_cm,
+  age_years,
+  gender,
+  activity_level,
+  waist_cm,
+}: BodyMeasurementInput): BodyMeasurementResult {
+  const bmi = calcBMI(weight_kg, height_cm);
+
+  const bmr = calcBMR_MifflinStJeor(weight_kg, height_cm, age_years, gender);
+
+  const tdee = calcTDEE(bmr, activity_level);
+
+  const ibw_kg = calcIBW(height_cm, gender);
+
+  // Requires waist_cm
+
+  let rfm: number | null = null;
+  let lbm_kg: number | null = null;
+
+  if (waist_cm != null) {
+    rfm = calcRFM(height_cm, waist_cm, gender);
+    lbm_kg = calcLBM(weight_kg, rfm);
+  }
+
+  return {
+    bmi,
+    rfm,
+    lbm_kg,
+    bmr,
+    tdee,
+    ibw_kg,
+  };
 }

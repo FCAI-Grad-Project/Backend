@@ -4,9 +4,9 @@ import { sendError, sendSuccess } from "../../utils/send_response";
 import { StatusCodes } from "http-status-codes";
 import { LogService } from "./log.service";
 import {
-  AddBodyMeasurementsSchema,
   AddIngredientEntryBody,
   AddMealEntryBody,
+  BodyMeasurementsSchema,
   DailyLogBodyEntryParam,
   DailyLogDateParam,
   DailyLogIngredientEntryParam,
@@ -17,6 +17,7 @@ import {
   type AddBodyMeasurementsType,
   type DailyLogListQueryType,
   type DateParamType,
+  type UpdateBodyMeasurementsType,
 } from "../../models/DTOs/log.types";
 import { validateRequest } from "../../middleware/validateRequest";
 
@@ -231,27 +232,22 @@ daily_log.post(
   "/:date/body",
   auth_middleware,
   validateRequest(DailyLogDateParam, "params"),
-  validateRequest(AddBodyMeasurementsSchema, "body"),
+  validateRequest(BodyMeasurementsSchema, "body"),
   async (req: Request, res) => {
-    // const user_id = req.user!.id;
-    // const { date } = req.parsed.params as DateParamType;
-    // const body_measurment = req.body as AddBodyMeasurementsType;
-    //
-    // const result = log_service.add_body_measurment(
-    //   user_id,
-    //   date,
-    //   body_measurment,
-    // );
-    //
-    // return sendSuccess({
-    //   res,
-    //   statusCode: StatusCodes.ACCEPTED,
-    //   data: null,
-    // });
-    return sendError({
+    const user_id = req.user!.id;
+    const { date } = req.parsed.params as DateParamType;
+    const body_measurment = req.body as AddBodyMeasurementsType;
+
+    const result = await log_service.add_body_measurement(
+      user_id,
+      date,
+      body_measurment,
+    );
+
+    return sendSuccess({
       res,
-      statusCode: StatusCodes.BAD_GATEWAY,
-      message: "WIP: NOT IMPLEMENTED YET",
+      statusCode: StatusCodes.ACCEPTED,
+      data: result,
     });
   },
 );
@@ -260,11 +256,22 @@ daily_log.put(
   "/:date/body/:entryId",
   auth_middleware,
   validateRequest(DailyLogBodyEntryParam, "params"),
+  validateRequest(BodyMeasurementsSchema, "body"),
   async (req: Request, res) => {
-    return sendError({
+    const user_id = req.user!.id;
+    const { date, entryId } = req.parsed.params;
+    const body = req.body as UpdateBodyMeasurementsType;
+
+    const result = await log_service.edit_body_measurement(
+      user_id,
+      entryId,
+      body,
+    );
+
+    return sendSuccess({
       res,
-      statusCode: StatusCodes.BAD_GATEWAY,
-      message: "WIP: NOT IMPLEMENTED YET",
+      statusCode: StatusCodes.OK,
+      data: result,
     });
   },
 );
@@ -272,11 +279,17 @@ daily_log.put(
 daily_log.delete(
   "/:date/body/:entryId",
   auth_middleware,
+  validateRequest(DailyLogBodyEntryParam, "params"),
   async (req: Request, res) => {
-    return sendError({
+    const user_id = req.user!.id;
+    const { date, entryId } = req.parsed.params;
+
+    await log_service.delete_body_measurement(user_id, entryId);
+
+    return sendSuccess({
       res,
-      statusCode: StatusCodes.BAD_GATEWAY,
-      message: "WIP: NOT IMPLEMENTED YET",
+      statusCode: StatusCodes.OK,
+      data: null,
     });
   },
 );

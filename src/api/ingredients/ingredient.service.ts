@@ -68,6 +68,8 @@ export class IngredientService {
         page: Number(page),
         limit: Number(limit),
         total_pages: Math.ceil(total / Number(limit)),
+        has_next: page * limit < total,
+        has_prev: page > 1,
       },
     };
   }

@@ -47,6 +47,29 @@ daily_log.get(
 );
 
 daily_log.get(
+  "/body",
+  auth_middleware,
+  validateRequest(DailyLogListQuery, "query"),
+  async (req: Request, res) => {
+    const user = req.user!;
+    const { page, limit, from, to } = req.parsed.query as DailyLogListQueryType;
+
+    const measurements = await log_service.get_measurements_from_to(
+      user.id,
+      page,
+      limit,
+      from,
+      to,
+    );
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.OK,
+      data: measurements,
+    });
+  },
+);
+
+daily_log.get(
   "/:date",
   auth_middleware,
   validateRequest(DailyLogDateParam, "params"),
@@ -289,7 +312,6 @@ daily_log.delete(
     return sendSuccess({
       res,
       statusCode: StatusCodes.OK,
-      data: null,
     });
   },
 );

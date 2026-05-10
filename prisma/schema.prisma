@@ -195,11 +195,10 @@ model UserGoals {
 // --- LOGGING & TRACKING ---
 
 model DailyLog {
-  id             String   @id @default(cuid())
-  user_id        String
-  user           User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  date           DateTime @db.Date
-  current_weight Float? // Optional daily weight tracking
+  id      String   @id @default(cuid())
+  user_id String
+  user    User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  date    DateTime @db.Date
 
   // Cached nutrition totals — recalculate from relations when entries change
   total_calories Float  @default(0)

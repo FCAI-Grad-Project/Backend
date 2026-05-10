@@ -15,6 +15,7 @@ import {
   computeBodyMeasurements,
   deriveAge,
 } from "../../utils/equations";
+import type { Prisma } from "@prisma/client";
 
 const LOG_SELECTS = {
   meals: {
@@ -95,6 +96,8 @@ export class LogService {
         page,
         limit,
         total_pages: Math.ceil(total / limit),
+        has_next: page * limit < total,
+        has_prev: page > 1,
       },
     };
   }
@@ -501,6 +504,49 @@ export class LogService {
     ]);
   }
 
+  async get_measurements_from_to(
+    user_id: string,
+    page: number,
+    limit: number,
+    start_date: string | undefined,
+    end_date: string | undefined,
+  ) {
+    const where: Prisma.BodyMeasurementWhereInput = {
+      user_id,
+      ...(start_date || end_date
+        ? {
+            recorded_at: {
+              ...(start_date ? { gte: new Date(start_date) } : {}),
+              ...(end_date ? { lte: new Date(end_date) } : {}),
+            },
+          }
+        : {}),
+    };
+
+    const [data, total] = await Promise.all([
+      db.bodyMeasurement.findMany({
+        where,
+        select: { weight_kg: true, height_cm: true, waist_cm: true },
+        orderBy: { recorded_at: "desc" },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      db.bodyMeasurement.count({ where }),
+    ]);
+
+    return {
+      data,
+      meta: {
+        total,
+        page,
+        limit,
+        total_pages: Math.ceil(total / limit),
+        has_next: page * limit < total,
+        has_prev: page > 1,
+      },
+    };
+  }
+
   async add_body_measurement(
     user_id: string,
     date: string,
@@ -573,6 +619,7 @@ export class LogService {
       },
     });
 
+    // TODO: link or update the profiles data in all of body measurement methods
     return measurement;
   }
 

@@ -554,138 +554,189 @@ export class LogService {
   ) {
     const recorded_at = body.recorded_at
       ? new Date(body.recorded_at)
-      : new Date(date); // use the log date if the client didn't send one
+      : new Date(date);
 
     const profile = await db.userProfile.findUnique({
       where: { user_id },
     });
-
     if (!profile) {
       throw new NotFoundError(`user ${user_id} has no profile`);
     }
 
-    // Pull the user's current height if not provided in the request
-    // (height is optional in the schema — fall back to the profile value)
-    let height_cm = body.height_cm;
-    if (!height_cm) {
-      height_cm = profile.height ?? undefined;
-    }
+    let height_cm = body.height_cm ?? profile.height ?? undefined;
+    let waist_cm = body.waist_cm ?? profile.waist_cm ?? undefined;
 
-    let waist_cm = body.waist_cm;
-    if (!waist_cm) {
-      waist_cm = profile.waist_cm ?? undefined;
-    }
-
-    // Compute derived fields (see equations.ts in your codebase)
     const derived = computeBodyMeasurements({
       weight_kg: body.weight_kg,
-      height_cm: height_cm,
+      height_cm,
       age_years: deriveAge(profile.date_of_birth),
       gender: profile.gender,
       activity_level: profile.activity_level,
-      waist_cm: waist_cm,
+      waist_cm,
     });
 
-    // Upsert the measurement (one per user per date)
-    const measurement = await db.bodyMeasurement.upsert({
-      where: {
-        user_id_recorded_at: { user_id, recorded_at },
-      },
-      update: {
-        weight_kg: body.weight_kg,
-        height_cm: height_cm ?? 0,
-        waist_cm: body.waist_cm,
-        ...derived,
-      },
-      create: {
-        user_id,
-        recorded_at,
-        weight_kg: body.weight_kg,
-        height_cm: height_cm,
-        waist_cm: waist_cm,
-        ...derived,
-      },
+    // Check most-recent BEFORE the transaction so we don't hold the
+    // read inside the write transaction longer than needed
+    const latest = await db.bodyMeasurement.findFirst({
+      where: { user_id },
+      orderBy: { recorded_at: "desc" },
+      select: { recorded_at: true },
     });
 
-    // Link the measurement to today's DailyLog (upsert the log first so it
-    // exists even if the user hasn't logged any food yet today)
-    await db.dailyLog.upsert({
-      where: { user_id_date: { user_id, date: new Date(date) } },
-      update: { measurement_id: measurement.id },
-      create: {
-        user_id,
-        date: new Date(date),
-        measurement_id: measurement.id,
-      },
+    const is_most_recent =
+      !latest || recorded_at >= new Date(latest.recorded_at);
+
+    const measurement = await db.$transaction(async (tx) => {
+      const measurement = await tx.bodyMeasurement.upsert({
+        where: { user_id_recorded_at: { user_id, recorded_at } },
+        update: {
+          weight_kg: body.weight_kg,
+          height_cm: height_cm ?? 0,
+          waist_cm: body.waist_cm,
+          ...derived,
+        },
+        create: {
+          user_id,
+          recorded_at,
+          weight_kg: body.weight_kg,
+          height_cm,
+          waist_cm,
+          ...derived,
+        },
+      });
+
+      await tx.dailyLog.upsert({
+        where: { user_id_date: { user_id, date: new Date(date) } },
+        update: { measurement_id: measurement.id },
+        create: {
+          user_id,
+          date: new Date(date),
+          measurement_id: measurement.id,
+        },
+      });
+
+      if (is_most_recent) {
+        await tx.userProfile.update({
+          where: { user_id },
+          data: {
+            weight: body.weight_kg,
+            height: height_cm,
+            waist_cm,
+          },
+        });
+      }
+
+      return measurement;
     });
 
-    // TODO: link or update the profiles data in all of body measurement methods
     return measurement;
   }
 
   async edit_body_measurement(
     user_id: string,
-    entryId: string, // BodyMeasurement.id
+    entryId: string,
     body: UpdateBodyMeasurementsType,
   ) {
-    // Verify the measurement belongs to this user
-    const existing = await db.bodyMeasurement.findFirst({
-      where: { id: entryId, user_id },
-    });
+    const [existing, profile] = await Promise.all([
+      db.bodyMeasurement.findFirst({ where: { id: entryId, user_id } }),
+      db.userProfile.findUnique({ where: { user_id } }),
+    ]);
+    if (!existing) throw new NotFoundError("Body measurement not found");
+    if (!profile) throw new NotFoundError("Profile not found");
 
-    if (!existing) {
-      throw new NotFoundError("Body measurement not found");
-    }
-
-    const profile = await db.userProfile.findUnique({
-      where: { user_id: user_id },
-    });
-
-    if (!profile) {
-      throw new NotFoundError("Body measurement not found");
-    }
-
-    // Recompute derived fields with the merged values
+    // Merge incoming fields with existing values
     const weight_kg = body.weight_kg ?? existing.weight_kg;
     const height_cm = body.height_cm ?? existing.height_cm;
-    const waist_cm = body.waist_cm ?? existing.waist_cm;
+    const waist_cm = body.waist_cm ?? existing.waist_cm ?? undefined;
 
     const derived = computeBodyMeasurements({
-      weight_kg: body.weight_kg!,
-      height_cm: height_cm,
+      weight_kg,
+      height_cm,
       age_years: deriveAge(profile.date_of_birth),
       gender: profile.gender,
       activity_level: profile.activity_level,
-      waist_cm: waist_cm!,
+      waist_cm,
     });
 
-    return db.bodyMeasurement.update({
-      where: { id: entryId },
-      data: {
-        weight_kg,
-        height_cm,
-        waist_cm,
-        ...derived,
-      },
+    // Check if this entry is the most recent (excluding itself is not needed
+    // here — recorded_at isn't changing, so we compare against all others)
+    const latest = await db.bodyMeasurement.findFirst({
+      where: { user_id },
+      orderBy: { recorded_at: "desc" },
+      select: { id: true, recorded_at: true },
+    });
+
+    const is_most_recent = latest?.id === entryId;
+
+    return db.$transaction(async (tx) => {
+      const measurement = await tx.bodyMeasurement.update({
+        where: { id: entryId },
+        data: { weight_kg, height_cm, waist_cm, ...derived },
+      });
+
+      if (is_most_recent) {
+        await tx.userProfile.update({
+          where: { user_id },
+          data: {
+            weight: weight_kg,
+            height: height_cm,
+            waist_cm,
+          },
+        });
+      }
+
+      return measurement;
     });
   }
 
   async delete_body_measurement(user_id: string, entryId: string) {
-    // Verify ownership
-    const existing = await db.bodyMeasurement.findFirst({
-      where: { id: entryId, user_id },
+    const [existing, profile] = await Promise.all([
+      db.bodyMeasurement.findFirst({ where: { id: entryId, user_id } }),
+      db.userProfile.findUnique({ where: { user_id } }),
+    ]);
+    if (!existing) throw new NotFoundError("Body measurement not found");
+    if (!profile) throw new NotFoundError("Profile not found");
+
+    // Find the most recent entry overall so we know if deletion requires
+    // a profile re-sync, and find the new latest to sync to if so
+    const [mostRecent, newLatest] = await Promise.all([
+      db.bodyMeasurement.findFirst({
+        where: { user_id },
+        orderBy: { recorded_at: "desc" },
+        select: { id: true },
+      }),
+      db.bodyMeasurement.findFirst({
+        where: { user_id, NOT: { id: entryId } },
+        orderBy: { recorded_at: "desc" },
+      }),
+    ]);
+
+    const is_most_recent = mostRecent?.id === entryId;
+
+    await db.$transaction(async (tx) => {
+      // Unlink from DailyLog before deleting to clear the FK
+      await tx.dailyLog.updateMany({
+        where: { user_id, measurement_id: entryId },
+        data: { measurement_id: null },
+      });
+
+      await tx.bodyMeasurement.delete({ where: { id: entryId } });
+
+      if (is_most_recent) {
+        if (newLatest) {
+          // Roll the profile back to what the previous measurement recorded
+          await tx.userProfile.update({
+            where: { user_id },
+            data: {
+              weight: newLatest.weight_kg,
+              height: newLatest.height_cm,
+              waist_cm: newLatest.waist_cm ?? undefined,
+            },
+          });
+        }
+        // If newLatest is null the user has no measurements left —
+        // leave the profile as-is rather than nulling everything out
+      }
     });
-
-    if (!existing) {
-      throw new NotFoundError("Body measurement not found");
-    }
-
-    // Unlink from the DailyLog before deleting so the FK reference is cleared
-    await db.dailyLog.updateMany({
-      where: { user_id, measurement_id: entryId },
-      data: { measurement_id: null },
-    });
-
-    await db.bodyMeasurement.delete({ where: { id: entryId } });
   }
 }

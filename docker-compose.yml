@@ -12,7 +12,7 @@ services:
       - .:/app
       - /app/node_modules
     depends_on:
-      db:
+      postgres:
         condition: service_healthy
   postgres:
     image: postgres:16

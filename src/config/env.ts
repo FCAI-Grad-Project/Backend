@@ -7,7 +7,7 @@ dotenv.config();
 
 interface Config {
   server: {
-    env_type: string;
+    env_type: "production" | "testing" | "development";
     host: string;
     port: number;
     cors_origin: string;
@@ -17,11 +17,10 @@ interface Config {
     window_ms: number;
   };
   mail: {
-    host: string;
-    is_secure: boolean;
-    user: string;
-    pass: string;
-    from: string;
+    api_key: string | undefined;
+    is_sandbox: boolean | undefined;
+    inbox_id: number | undefined;
+    from: string | undefined;
   };
   pg_db: {
     host: string;
@@ -54,7 +53,7 @@ interface Config {
 const envSchema = z.object({
   // server
   ENV_TYPE: z
-    .enum(["development", "test", "production"])
+    .enum(["development", "testing", "production"])
     .default("development"),
   HOST: z.string().default("localhost"),
   PORT: z.string().transform(Number).default(3000),
@@ -71,11 +70,9 @@ const envSchema = z.object({
   REFRESH_EXPIRES_IN: z.string().transform(Number).default(604800000),
 
   // MAIL
-  SMTP_HOST: z.string(),
-  IS_SMTP_SECURE: z.string().transform(Boolean).default(false),
-  MAIL_AUTH_USER: z.string(),
-  MAIL_AUTH_PASS: z.string(),
-  FROM_EMAIL: z.string(),
+  MAIL_API_KEY: z.string().optional(),
+  MAIL_INBOX_ID: z.string().transform(Number).optional(),
+  MAIL_FROM: z.string().optional(),
 
   // connection strings
   POSTGRES_URL: z.string(),
@@ -114,11 +111,11 @@ export const env: Config = {
     window_ms: parsed.COMMON_RATE_LIMIT_WINDOW_MS,
   },
   mail: {
-    host: parsed.SMTP_HOST,
-    is_secure: parsed.IS_SMTP_SECURE,
-    user: parsed.MAIL_AUTH_USER,
-    pass: parsed.MAIL_AUTH_PASS,
-    from: parsed.FROM_EMAIL,
+    api_key: parsed.MAIL_API_KEY,
+    is_sandbox:
+      parsed.ENV_TYPE === "testing" || parsed.ENV_TYPE === "development",
+    inbox_id: parsed.MAIL_INBOX_ID,
+    from: parsed.MAIL_FROM,
   },
   pg_db: {
     host: parsed.POSTGRES_HOST,

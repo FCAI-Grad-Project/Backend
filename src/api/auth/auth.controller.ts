@@ -7,6 +7,9 @@ import { sendError, sendSuccess } from "../../utils/send_response";
 import { StatusCodes } from "http-status-codes";
 import logger from "../../utils/logger";
 import { Role } from "@prisma/client";
+import { sendEmail } from "../../lib/mail/mail.ts";
+import { verify_token_template } from "../../lib/mail/templates/verify_email";
+import { reset_password_token_template } from "../../lib/mail/templates/reset_password.ts";
 
 const generate_access_token = (payload: {
   id: string;
@@ -251,8 +254,14 @@ export class AuthController {
       },
     });
 
-    // TODO: send reset_token via email (plug in your mail service here)
     logger.debug(`[DEV] Password reset token for ${email}: ${reset_token}`);
+    if (env.server.env_type === "production") {
+      await sendEmail({
+        to: user.email,
+        subject: "Email Verification",
+        html: reset_password_token_template(reset_token),
+      });
+    }
     return sendSuccess({
       res,
       statusCode: StatusCodes.OK,
@@ -319,8 +328,15 @@ export class AuthController {
       },
     });
 
-    // TODO: send verify_token via email
     logger.debug(`[DEV] Email verification token: ${verify_token}`);
+
+    if (env.server.env_type === "production") {
+      await sendEmail({
+        to: req.user!.email,
+        subject: "Email Verification",
+        html: verify_token_template(verify_token),
+      });
+    }
 
     return sendSuccess({
       res,

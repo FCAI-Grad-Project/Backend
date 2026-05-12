@@ -47,7 +47,7 @@ The backend is a Bun + Express app backed by Postgres, Redis, and MinIO. In deve
 
 Copy the dev environment file and fill in your values:
 ```bash
-cp .env.sample .env.dev
+cp .env.sample .env
 ```
 
 Key variables to set:

@@ -954,7 +954,6 @@ async function main() {
     create: {
       user_id: testUser.id,
       date: today,
-      current_weight: 62,
       total_calories: 670,
       total_protein: 46,
       total_carbs: 66,

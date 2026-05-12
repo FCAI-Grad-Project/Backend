@@ -1,29 +1,35 @@
-FROM oven/bun:latest
+# ---------- Base ----------
+FROM oven/bun:1 AS base
 
 WORKDIR /app
 
-# Install OpenSSL (required by Prisma engine)
-RUN apt-get update -y && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && \
+  apt-get install -y openssl curl && \
+  rm -rf /var/lib/apt/lists/*
 
-# Copy package files first for better layer caching
+# ---------- Dependencies ----------
+FROM base AS deps
+
 COPY package.json bun.lockb* ./
 
-# Install all dependencies (including devDependencies for Prisma CLI)
-RUN bun install
+RUN bun install --frozen-lockfile
 
-# Copy Prisma schema before generating client
+# ---------- Build ----------
+FROM deps AS build
+
 COPY prisma ./prisma
 
-# Generate Prisma client
-RUN bunx prisma generate --schema=prisma/schema.prisma
+RUN bunx prisma generate
 
-# Copy the rest of the source
 COPY . .
 
-# Expose the dev server port (adjust if your server uses a different port)
+# ---------- Production ----------
+FROM base AS production
+
+ENV NODE_ENV=production
+
+COPY --from=build /app /app
+
 EXPOSE 3000
 
-# On container start: migrate → seed → run dev server
-CMD bunx prisma migrate deploy --schema=prisma/schema.prisma \
-  && bunx prisma db seed \
-  && bun --watch src/server.ts
+CMD ["sh", "-c", "bunx prisma migrate deploy && bunx prisma db seed && bun src/server.ts"]

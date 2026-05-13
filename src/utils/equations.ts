@@ -261,30 +261,30 @@ const MACRO_RATIOS: Record<
   DietaryType,
   { protein: number; fat: number; carbs: number }
 > = {
-  [DietaryType.OMNIVORE]: {
-    protein: 30,
-    fat: 30,
+  [DietaryType.MEDITERRANEAN]: {
+    protein: 25, // Moderate protein from fish, legumes, and poultry
+    fat: 35, // Higher fat from olive oil and nuts
     carbs: 40,
   },
-  [DietaryType.VEGETARIAN]: {
-    protein: 25, // Lower protein from meat, compensate with legumes
-    fat: 28,
-    carbs: 47,
+  [DietaryType.BALANCED]: {
+    protein: 30, // Standard balanced distribution
+    fat: 30,
+    carbs: 40,
   },
   [DietaryType.VEGAN]: {
     protein: 22, // Lowest protein (reliance on plant-based)
     fat: 25,
     carbs: 53,
   },
+  [DietaryType.PESCATARIAN]: {
+    protein: 28, // Higher protein from fish and seafood
+    fat: 30,
+    carbs: 42,
+  },
   [DietaryType.KETO]: {
     protein: 25,
     fat: 70, // High fat for ketosis
     carbs: 5,
-  },
-  [DietaryType.PALEO]: {
-    protein: 35, // Higher protein (meat-focused)
-    fat: 35,
-    carbs: 30, // Lower carbs (no grains)
   },
 };
 

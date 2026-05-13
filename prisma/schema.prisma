@@ -36,11 +36,11 @@ enum GoalType {
 }
 
 enum DietaryType {
-  OMNIVORE
-  VEGETARIAN
+  MEDITERRANEAN
+  BALANCED
   VEGAN
+  PESCATARIAN
   KETO
-  PALEO
 }
 
 enum MealType {

@@ -177,7 +177,7 @@ export const recalculateGoals = async (req: Request, res: Response) => {
       userProfile.activity_level,
       goals.goal_type || "MAINTAIN",
       userProfile.progress_pace,
-      goals.dietary_type || "OMNIVORE",
+      goals.dietary_type || "BALANCED",
     );
 
     const dailyCalorieTarget = deriveGoalCalorieTarget({

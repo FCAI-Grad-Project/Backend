@@ -12,7 +12,7 @@ datasource db {
 
 enum AccountStatus {
   ACTIVE
-  PENDING
+  PENDING_VERIFICATION
   SUSPENDED
 }
 
@@ -95,7 +95,7 @@ model User {
   id              String        @id @default(cuid())
   email           String        @unique
   hashed_password String
-  account_status  AccountStatus @default(ACTIVE)
+  account_status  AccountStatus @default(PENDING_VERIFICATION)
   created_at      DateTime      @default(now())
   updated_at      DateTime      @updatedAt
 
@@ -150,7 +150,7 @@ model BodyMeasurement {
   user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
   recorded_at DateTime @db.Date
 
-  // Raw inputs (snapshot from UserProfile at time of recording)
+  // Raw inputs
   weight_kg Float
   height_cm Float
   waist_cm  Float?
@@ -195,11 +195,10 @@ model UserGoals {
 // --- LOGGING & TRACKING ---
 
 model DailyLog {
-  id             String   @id @default(cuid())
-  user_id        String
-  user           User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  date           DateTime @db.Date
-  current_weight Float? // Optional daily weight tracking
+  id      String   @id @default(cuid())
+  user_id String
+  user    User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  date    DateTime @db.Date
 
   // Cached nutrition totals — recalculate from relations when entries change
   total_calories Float  @default(0)
@@ -212,7 +211,7 @@ model DailyLog {
   updated_at DateTime @updatedAt
 
   measurement_id   String?
-  body_measurement BodyMeasurement? @relation(fields: [measurement_id], references: [id])
+  body_measurement BodyMeasurement? @relation(fields: [measurement_id], references: [id], onDelete: SetNull)
 
   meals       DailyLogMeal[]
   ingredients DailyLogIngredient[]

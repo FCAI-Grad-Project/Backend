@@ -1,5 +1,5 @@
 import { StatusCodes } from "http-status-codes";
-import { AppError } from "../../errors/app.error";
+import { AppError, NotFoundError } from "../../errors/app.error";
 import { db } from "../../lib/db";
 import logger from "../../utils/logger";
 import type {
@@ -10,7 +10,12 @@ import type {
   UpdateIngredientEntryBodyType,
   UpdateMealEntryBodyType,
 } from "../../models/DTOs/log.types";
-import { calcCaloriesFromMacros } from "../../utils/equations";
+import {
+  calcCaloriesFromMacros,
+  computeBodyMeasurements,
+  deriveAge,
+} from "../../utils/equations";
+import type { Prisma } from "@prisma/client";
 
 const LOG_SELECTS = {
   meals: {
@@ -91,6 +96,8 @@ export class LogService {
         page,
         limit,
         total_pages: Math.ceil(total / limit),
+        has_next: page * limit < total,
+        has_prev: page > 1,
       },
     };
   }
@@ -107,10 +114,7 @@ export class LogService {
       include: LOG_SELECTS,
     });
     if (!log) {
-      throw new AppError(
-        `no log for user ${user_id} with date ${date}`,
-        StatusCodes.NOT_FOUND,
-      );
+      throw new NotFoundError(`no log for user ${user_id} with date ${date}`);
     }
     return log;
   }
@@ -132,7 +136,7 @@ export class LogService {
     });
 
     if (!meal) {
-      throw new AppError("Meal not found", StatusCodes.NOT_FOUND);
+      throw new NotFoundError("Meal not found");
     }
 
     const p = meal_entry.portion_multiplier;
@@ -201,7 +205,7 @@ export class LogService {
     });
 
     if (!existing) {
-      throw new AppError("Meal log entry not found", StatusCodes.NOT_FOUND);
+      throw new NotFoundError("Meal log entry not found");
     }
 
     if (existing.daily_log.user_id !== user_id) {
@@ -267,7 +271,7 @@ export class LogService {
     });
 
     if (!existing) {
-      throw new AppError("Meal log entry not found", StatusCodes.NOT_FOUND);
+      throw new NotFoundError("Meal log entry not found");
     }
 
     if (existing.daily_log.user_id !== user_id) {
@@ -322,7 +326,7 @@ export class LogService {
     });
 
     if (!ingredient) {
-      throw new AppError("Ingredient not found", StatusCodes.NOT_FOUND);
+      throw new NotFoundError("Ingredient not found");
     }
 
     // Convert quantity to grams for macro calculation
@@ -393,10 +397,7 @@ export class LogService {
     });
 
     if (!existing) {
-      throw new AppError(
-        "Ingredient log entry not found",
-        StatusCodes.NOT_FOUND,
-      );
+      throw new NotFoundError("Ingredient log entry not found");
     }
 
     if (existing.daily_log.user_id !== user_id) {
@@ -465,10 +466,7 @@ export class LogService {
     });
 
     if (!existing) {
-      throw new AppError(
-        "Ingredient log entry not found",
-        StatusCodes.NOT_FOUND,
-      );
+      throw new NotFoundError("Ingredient log entry not found");
     }
 
     if (existing.daily_log.user_id !== user_id) {
@@ -505,28 +503,240 @@ export class LogService {
       db.dailyLogIngredient.delete({ where: { id: ingredient_log_id } }),
     ]);
   }
-  async add_body_measurment(
+
+  async get_measurements_from_to(
+    user_id: string,
+    page: number,
+    limit: number,
+    start_date: string | undefined,
+    end_date: string | undefined,
+  ) {
+    const where: Prisma.BodyMeasurementWhereInput = {
+      user_id,
+      ...(start_date || end_date
+        ? {
+            recorded_at: {
+              ...(start_date ? { gte: new Date(start_date) } : {}),
+              ...(end_date ? { lte: new Date(end_date) } : {}),
+            },
+          }
+        : {}),
+    };
+
+    const [data, total] = await Promise.all([
+      db.bodyMeasurement.findMany({
+        where,
+        select: { weight_kg: true, height_cm: true, waist_cm: true },
+        orderBy: { recorded_at: "desc" },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      db.bodyMeasurement.count({ where }),
+    ]);
+
+    return {
+      data,
+      meta: {
+        total,
+        page,
+        limit,
+        total_pages: Math.ceil(total / limit),
+        has_next: page * limit < total,
+        has_prev: page > 1,
+      },
+    };
+  }
+
+  async add_body_measurement(
     user_id: string,
     date: string,
     body: AddBodyMeasurementsType,
   ) {
-    /*
-     * calculate bmi, bmr, tdee .....
-     * create the body measurment entry
-     * link it with the daily log
-     */
+    const recorded_at = body.recorded_at
+      ? new Date(body.recorded_at)
+      : new Date(date);
+
+    const profile = await db.userProfile.findUnique({
+      where: { user_id },
+    });
+    if (!profile) {
+      throw new NotFoundError(`user ${user_id} has no profile`);
+    }
+
+    let height_cm = body.height_cm ?? profile.height ?? undefined;
+    let waist_cm = body.waist_cm ?? profile.waist_cm ?? undefined;
+
+    const derived = computeBodyMeasurements({
+      weight_kg: body.weight_kg,
+      height_cm,
+      age_years: deriveAge(profile.date_of_birth),
+      gender: profile.gender,
+      activity_level: profile.activity_level,
+      waist_cm,
+    });
+
+    // Check most-recent BEFORE the transaction so we don't hold the
+    // read inside the write transaction longer than needed
+    const latest = await db.bodyMeasurement.findFirst({
+      where: { user_id },
+      orderBy: { recorded_at: "desc" },
+      select: { recorded_at: true },
+    });
+
+    const is_most_recent =
+      !latest || recorded_at >= new Date(latest.recorded_at);
+
+    const measurement = await db.$transaction(async (tx) => {
+      const measurement = await tx.bodyMeasurement.upsert({
+        where: { user_id_recorded_at: { user_id, recorded_at } },
+        update: {
+          weight_kg: body.weight_kg,
+          height_cm: height_cm ?? 0,
+          waist_cm: body.waist_cm,
+          ...derived,
+        },
+        create: {
+          user_id,
+          recorded_at,
+          weight_kg: body.weight_kg,
+          height_cm,
+          waist_cm,
+          ...derived,
+        },
+      });
+
+      await tx.dailyLog.upsert({
+        where: { user_id_date: { user_id, date: new Date(date) } },
+        update: { measurement_id: measurement.id },
+        create: {
+          user_id,
+          date: new Date(date),
+          measurement_id: measurement.id,
+        },
+      });
+
+      if (is_most_recent) {
+        await tx.userProfile.update({
+          where: { user_id },
+          data: {
+            weight: body.weight_kg,
+            height: height_cm,
+            waist_cm,
+          },
+        });
+      }
+
+      return measurement;
+    });
+
+    return measurement;
   }
 
-  async edit_body_measurment(
+  async edit_body_measurement(
     user_id: string,
-    date: string,
     entryId: string,
     body: UpdateBodyMeasurementsType,
-  ) {}
+  ) {
+    const [existing, profile] = await Promise.all([
+      db.bodyMeasurement.findFirst({ where: { id: entryId, user_id } }),
+      db.userProfile.findUnique({ where: { user_id } }),
+    ]);
+    if (!existing) throw new NotFoundError("Body measurement not found");
+    if (!profile) throw new NotFoundError("Profile not found");
 
-  async delete_body_measurment(
-    user_id: string,
-    date: string,
-    entryId: string,
-  ) {}
+    // Merge incoming fields with existing values
+    const weight_kg = body.weight_kg ?? existing.weight_kg;
+    const height_cm = body.height_cm ?? existing.height_cm;
+    const waist_cm = body.waist_cm ?? existing.waist_cm ?? undefined;
+
+    const derived = computeBodyMeasurements({
+      weight_kg,
+      height_cm,
+      age_years: deriveAge(profile.date_of_birth),
+      gender: profile.gender,
+      activity_level: profile.activity_level,
+      waist_cm,
+    });
+
+    // Check if this entry is the most recent (excluding itself is not needed
+    // here — recorded_at isn't changing, so we compare against all others)
+    const latest = await db.bodyMeasurement.findFirst({
+      where: { user_id },
+      orderBy: { recorded_at: "desc" },
+      select: { id: true, recorded_at: true },
+    });
+
+    const is_most_recent = latest?.id === entryId;
+
+    return db.$transaction(async (tx) => {
+      const measurement = await tx.bodyMeasurement.update({
+        where: { id: entryId },
+        data: { weight_kg, height_cm, waist_cm, ...derived },
+      });
+
+      if (is_most_recent) {
+        await tx.userProfile.update({
+          where: { user_id },
+          data: {
+            weight: weight_kg,
+            height: height_cm,
+            waist_cm,
+          },
+        });
+      }
+
+      return measurement;
+    });
+  }
+
+  async delete_body_measurement(user_id: string, entryId: string) {
+    const [existing, profile] = await Promise.all([
+      db.bodyMeasurement.findFirst({ where: { id: entryId, user_id } }),
+      db.userProfile.findUnique({ where: { user_id } }),
+    ]);
+    if (!existing) throw new NotFoundError("Body measurement not found");
+    if (!profile) throw new NotFoundError("Profile not found");
+
+    // Find the most recent entry overall so we know if deletion requires
+    // a profile re-sync, and find the new latest to sync to if so
+    const [mostRecent, newLatest] = await Promise.all([
+      db.bodyMeasurement.findFirst({
+        where: { user_id },
+        orderBy: { recorded_at: "desc" },
+        select: { id: true },
+      }),
+      db.bodyMeasurement.findFirst({
+        where: { user_id, NOT: { id: entryId } },
+        orderBy: { recorded_at: "desc" },
+      }),
+    ]);
+
+    const is_most_recent = mostRecent?.id === entryId;
+
+    await db.$transaction(async (tx) => {
+      // Unlink from DailyLog before deleting to clear the FK
+      await tx.dailyLog.updateMany({
+        where: { user_id, measurement_id: entryId },
+        data: { measurement_id: null },
+      });
+
+      await tx.bodyMeasurement.delete({ where: { id: entryId } });
+
+      if (is_most_recent) {
+        if (newLatest) {
+          // Roll the profile back to what the previous measurement recorded
+          await tx.userProfile.update({
+            where: { user_id },
+            data: {
+              weight: newLatest.weight_kg,
+              height: newLatest.height_cm,
+              waist_cm: newLatest.waist_cm ?? undefined,
+            },
+          });
+        }
+        // If newLatest is null the user has no measurements left —
+        // leave the profile as-is rather than nulling everything out
+      }
+    });
+  }
 }

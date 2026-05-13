@@ -1,4 +1,3 @@
-import { HighlightSpanKind } from "typescript";
 import { z } from "zod";
 
 /** YYYY-MM-DD date string, validated and coerced */
@@ -254,7 +253,7 @@ export const ConfirmImageLogBody = z.object({
 // LOG Body Measurements
 // ─────────────────────────────────────────────
 
-export const AddBodyMeasurementsSchema = z.object({
+export const BodyMeasurementsSchema = z.object({
   weight_kg: z.number().positive("Weight must be a positive number"),
   height_cm: z.number().positive("Height must be a positive number").optional(),
   waist_cm: z.number().positive("Waist must be a positive number").optional(),
@@ -265,6 +264,8 @@ export const AddBodyMeasurementsSchema = z.object({
     .optional()
     .describe("Date of measurement (defaults to today)"),
 });
+
+export const UpdateBodyMeasurementsScema = BodyMeasurementsSchema.partial();
 
 export type DateParamType = z.infer<typeof DailyLogDateParam>;
 export type DailyLogListQueryType = z.infer<typeof DailyLogListQuery>;
@@ -277,7 +278,7 @@ export type UpdateIngredientEntryBodyType = z.infer<
 export type AnalyzeImageBodyType = z.infer<typeof AnalyzeImageBody>;
 export type AIMealAnalysisResultType = z.infer<typeof AIMealAnalysisResult>;
 export type ConfirmImageLogBodyType = z.infer<typeof ConfirmImageLogBody>;
-export type AddBodyMeasurementsType = z.infer<typeof AddBodyMeasurementsSchema>;
+export type AddBodyMeasurementsType = z.infer<typeof BodyMeasurementsSchema>;
 export type UpdateBodyMeasurementsType = z.infer<
-  typeof AddBodyMeasurementsSchema
+  typeof UpdateBodyMeasurementsScema
 >;

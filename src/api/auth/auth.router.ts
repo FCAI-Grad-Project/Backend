@@ -29,13 +29,13 @@ auth_router.post("/reset-password", async (req, res) => {
   await controller.reset_password(req, res);
 });
 
-auth_router.post(
-  "/req-email-verification",
-  auth_middleware,
-  async (req: Request, res) => {
-    await controller.request_email_verify(req, res);
-  },
-);
+auth_router.post("/req-email-verification", async (req: Request, res) => {
+  await controller.request_email_verify(req, res);
+});
+
+auth_router.post("/verify-email/", async (req, res) => {
+  await controller.verify_email(req, res);
+});
 
 auth_router.post(
   "/change-password",
@@ -44,7 +44,3 @@ auth_router.post(
     await controller.change_password(req, res);
   },
 );
-
-auth_router.post("/verify-email/", async (req, res) => {
-  await controller.verify_email(req, res);
-});

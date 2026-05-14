@@ -193,7 +193,6 @@ export class IngredientService {
   }
 
   async upload_ing_image(ing_id: string, user_id: string, file: any) {
-    logger.debug(`${ing_id}`);
     const ingredient = await db.ingredient.findUnique({
       where: {
         id: ing_id,

@@ -85,7 +85,7 @@ export const init_object_storage = async () => {
     logger.info(`Object-Storage: Ready`);
   } catch (err: any) {
     logger.error(`Object-Storage: Failed to initialize`);
-    logger.error(err.message);
+    throw err;
   }
 };
 

@@ -18,6 +18,7 @@ import { upload } from "../../middleware/upload.handler";
 import logger from "../../utils/logger";
 import { adminOrCreator } from "../../middleware/authorization.middleware";
 import { db } from "../../lib/db";
+import { Role } from "@prisma/client";
 
 const meal_service = new MealService();
 export const meal_router: Router = express.Router();
@@ -236,11 +237,11 @@ meal_router.put(
       });
     }
 
-    if (user.role.toLowerCase() !== "admin") {
+    if (user.role !== Role.ADMIN) {
       return sendError({
         res,
         statusCode: StatusCodes.UNAUTHORIZED,
-        message: `${meal_id} approved Successufully`,
+        message: `${meal_id} approved Successufully`, // TODO: edit this message
       });
     }
 

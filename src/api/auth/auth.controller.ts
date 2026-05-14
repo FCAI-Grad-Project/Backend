@@ -9,6 +9,7 @@ import logger from "../../utils/logger";
 import { sendEmail } from "../../lib/mail/mail.ts";
 import { verify_token_template } from "../../lib/mail/templates/verify_email";
 import { reset_password_token_template } from "../../lib/mail/templates/reset_password.ts";
+import { AccountStatus } from "@prisma/client";
 
 const generate_access_token = (payload: {
   id: string;
@@ -48,7 +49,7 @@ export class AuthController {
       });
     }
 
-    if (user.account_status === "SUSPENDED") {
+    if (user.account_status === AccountStatus.SUSPENDED) {
       return sendError({
         res,
         statusCode: StatusCodes.FORBIDDEN,
@@ -56,7 +57,7 @@ export class AuthController {
       });
     }
 
-    if (user.account_status === "PENDING_VERIFICATION") {
+    if (user.account_status === AccountStatus.PENDING_VERIFICATION) {
       return sendError({
         res,
         statusCode: StatusCodes.FORBIDDEN,
@@ -131,7 +132,7 @@ export class AuthController {
       data: {
         email,
         hashed_password,
-        account_status: "PENDING_VERIFICATION",
+        account_status: AccountStatus.PENDING_VERIFICATION,
       },
     });
 
@@ -147,9 +148,11 @@ export class AuthController {
       },
     });
 
-    logger.debug(
-      `[DEV] Email verification token for ${email}: ${verify_token}`,
-    );
+    if (env.server.env_type === "development") {
+      logger.debug(
+        `[DEV] Email verification token for ${email}: ${verify_token}`,
+      );
+    }
     if (env.server.env_type === "production") {
       await sendEmail({
         to: user.email,
@@ -193,7 +196,7 @@ export class AuthController {
       });
     }
 
-    if (session.user.account_status !== "ACTIVE") {
+    if (session.user.account_status !== AccountStatus.ACTIVE) {
       return sendError({
         statusCode: StatusCodes.FORBIDDEN,
         res,
@@ -325,7 +328,9 @@ export class AuthController {
       },
     });
 
-    logger.debug(`[DEV] Password reset token for ${email}: ${reset_token}`);
+    if (env.server.env_type === "development") {
+      logger.debug(`[DEV] Password reset token for ${email}: ${reset_token}`);
+    }
     if (env.server.env_type === "production") {
       await sendEmail({
         to: user.email,
@@ -399,7 +404,7 @@ export class AuthController {
 
     // Always 200 to prevent enumeration
     const user = await db.user.findUnique({ where: { email } });
-    if (!user || user.account_status !== "PENDING") {
+    if (!user || user.account_status !== AccountStatus.PENDING_VERIFICATION) {
       return sendSuccess({
         res,
         statusCode: StatusCodes.OK,
@@ -441,9 +446,11 @@ export class AuthController {
       },
     });
 
-    logger.debug(
-      `[DEV] Resent verification token for ${email}: ${verify_token}`,
-    );
+    if (env.server.env_type === "development") {
+      logger.debug(
+        `[DEV] Resent verification token for ${email}: ${verify_token}`,
+      );
+    }
     if (env.server.env_type === "production") {
       await sendEmail({
         to: user.email,
@@ -491,7 +498,7 @@ export class AuthController {
       }),
       db.user.update({
         where: { id: record.user_id },
-        data: { account_status: "ACTIVE" },
+        data: { account_status: AccountStatus.ACTIVE },
       }),
     ]);
 

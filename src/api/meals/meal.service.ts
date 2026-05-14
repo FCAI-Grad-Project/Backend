@@ -187,7 +187,7 @@ export class MealService {
     const isAdmin = user?.role === "ADMIN";
 
     // Handle ingredient updates inside a transaction to keep contributions in sync
-    return db.$transaction(async (tx) => {
+    return await db.$transaction(async (tx) => {
       // Resolve new ingredient contributions if provided
       let ingredientUpdate = {};
       if (meal.ingredients !== undefined) {
@@ -240,7 +240,7 @@ export class MealService {
         };
       }
 
-      const updated_meal = tx.meal.update({
+      const updated_meal = await tx.meal.update({
         where: { id: meal_id },
         data: {
           ...(meal.name !== undefined && { name: meal.name }),

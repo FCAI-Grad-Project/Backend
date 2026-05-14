@@ -103,7 +103,6 @@ export class LogService {
   }
 
   async get_log(user_id: string, date: string) {
-    logger.debug(`user_id: ${user_id}\ndate: ${date}`);
     const log = await db.dailyLog.findUnique({
       where: {
         user_id_date: {

@@ -188,6 +188,7 @@ ingredients_router.post(
 
 ingredients_router.delete(
   "/:ingredient_id/alternatives/:alt_ing_id",
+  auth_middleware,
   onlyAdmin,
   async (req, res) => {
     const ingredient_id = req.params.ingredient_id as string;

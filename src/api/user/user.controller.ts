@@ -15,7 +15,7 @@ import { formatUserProfile } from "./user.helper";
 import { Severity } from "@prisma/client";
 
 export const getUser = async (req: Request, res: Response) => {
-  const userId = req.user?.id;
+  const userId = req.user!.id;
   // console.log(userId);
 
   try {

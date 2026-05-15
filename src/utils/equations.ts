@@ -6,6 +6,13 @@ import {
   ProgressPace,
 } from "@prisma/client";
 
+// Mirrors the BodyType enum in schema.prisma — replace with Prisma import after migration
+export enum BodyType {
+  LEAN = "LEAN",
+  AVERAGE = "AVERAGE",
+  OVERWEIGHT = "OVERWEIGHT",
+}
+
 // ─────────────────────────────────────────────
 // TYPES
 // ─────────────────────────────────────────────
@@ -518,4 +525,97 @@ export function computeBodyMeasurements({
     tdee,
     ibw_kg,
   };
+}
+
+// ─────────────────────────────────────────────
+// BMR METHOD SELECTION
+// ─────────────────────────────────────────────
+
+/**
+ * Estimated body fat % from body type when waist_cm is unavailable.
+ * Used as a fallback to enable Cunningham BMR without a tape measure.
+ */
+const BODY_TYPE_FAT_ESTIMATE: Record<BodyType, Record<Gender, number>> = {
+  [BodyType.LEAN]:       { [Gender.MALE]: 12, [Gender.FEMALE]: 20 },
+  [BodyType.AVERAGE]:    { [Gender.MALE]: 20, [Gender.FEMALE]: 28 },
+  [BodyType.OVERWEIGHT]: { [Gender.MALE]: 30, [Gender.FEMALE]: 38 },
+};
+
+/**
+ * Selects the best available BMR and returns it alongside the TDEE.
+ *
+ * Priority:
+ *   1. waist_cm provided  → RFM → LBM → Cunningham (most accurate)
+ *   2. body_type provided → estimated body fat → LBM → Cunningham
+ *   3. Neither            → Mifflin-St Jeor (formula fallback)
+ */
+export function selectBMR(
+  weight_kg: number,
+  height_cm: number,
+  age_years: number,
+  gender: Gender,
+  activity_level: ActivityLevel,
+  waist_cm?: number | null,
+  body_type?: BodyType | null,
+): { bmr: number; tdee: number; lbm_kg: number | null } {
+  let bmr: number;
+  let lbm_kg: number | null = null;
+
+  if (waist_cm != null) {
+    const rfm = calcRFM(height_cm, waist_cm, gender);
+    lbm_kg = calcLBM(weight_kg, rfm);
+    bmr = calcBMR_Cunningham(lbm_kg);
+  } else if (body_type != null) {
+    const fat_pct = BODY_TYPE_FAT_ESTIMATE[body_type][gender];
+    lbm_kg = calcLBM(weight_kg, fat_pct);
+    bmr = calcBMR_Cunningham(lbm_kg);
+  } else {
+    bmr = calcBMR_MifflinStJeor(weight_kg, height_cm, age_years, gender);
+  }
+
+  return { bmr, tdee: calcTDEE(bmr, activity_level), lbm_kg };
+}
+
+// ─────────────────────────────────────────────
+// ADAPTATION HELPERS
+// ─────────────────────────────────────────────
+
+/**
+ * Calculates how confident we are in the current calorie target (0–100).
+ * Grows with total days logged and streak length.
+ */
+export function calcAdaptationConfidence(
+  total_logged_days: number,
+  streak_days: number,
+): number {
+  const base = Math.min(70, (total_logged_days / 30) * 70);
+  const streak_bonus = Math.min(30, (streak_days / 14) * 30);
+  return Math.round(base + streak_bonus);
+}
+
+/**
+ * Back-calculates actual TDEE from logged calories and weight change.
+ * actual_TDEE = avg_daily_calories + (weight_change_kg × 7700 / days)
+ * Positive weight_change = gained weight; negative = lost weight.
+ */
+export function calcActualTDEE(
+  avg_daily_calories: number,
+  weight_change_kg: number,
+  days: number,
+): number {
+  return avg_daily_calories + (weight_change_kg * 7700) / days;
+}
+
+/**
+ * Detects a weight plateau: weight variance < threshold over the window.
+ * Returns true if the user's weight has not meaningfully changed.
+ */
+export function detectPlateau(
+  weights: number[],
+  threshold_kg: number = 0.5,
+): boolean {
+  if (weights.length < 7) return false;
+  const min = Math.min(...weights);
+  const max = Math.max(...weights);
+  return max - min < threshold_kg;
 }

@@ -89,6 +89,12 @@ enum Role {
   USER
 }
 
+enum BodyType {
+  LEAN
+  AVERAGE
+  OVERWEIGHT
+}
+
 // --- USER MANAGEMENT ---
 
 model User {
@@ -141,6 +147,7 @@ model UserProfile {
   activity_level ActivityLevel
   progress_pace  ProgressPace
   cooking_skill  CookingSkill?
+  body_type      BodyType?
   time_zone      String
 }
 
@@ -183,13 +190,22 @@ model UserGoals {
   daily_protein_target Float
   daily_carb_target    Float
   daily_fat_target     Float
-  // Derived daily calorie target = protein*4 + carb*4 + fat*9
-  // Can be stored for convenience:
   daily_calorie_target Float?
   goal_type            GoalType?
   target_weight        Float?
   dietary_type         DietaryType?
-  updated_at           DateTime     @updatedAt
+
+  // Adaptive TDEE — learned maintenance calories, separate from goal-adjusted target
+  tdee_estimate         Float?
+  // 0–100: how personalized the current target is (0 = formula only, 100 = fully adapted)
+  adaptation_confidence Float        @default(0)
+  last_adapted_at       DateTime?
+  // Cumulative kcal correction applied across all adaptations
+  adaptation_offset     Float?
+  // Set when weight has been stagnant for 2–3 weeks despite consistent logging
+  plateau_detected_at   DateTime?
+
+  updated_at DateTime @updatedAt
 }
 
 // --- LOGGING & TRACKING ---
@@ -206,6 +222,10 @@ model DailyLog {
   total_fat      Float  @default(0)
   total_protein  Float  @default(0)
   total_fiber    Float? @default(0)
+
+  // Health section — logged by user each day
+  current_weight Float?
+  water_ml       Float?
 
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt

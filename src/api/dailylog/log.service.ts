@@ -16,6 +16,7 @@ import {
   deriveAge,
 } from "../../utils/equations";
 import type { Prisma } from "@prisma/client";
+import { maybe_adapt_goals } from "../goals/adaptation.service";
 
 const LOG_SELECTS = {
   meals: {
@@ -182,6 +183,9 @@ export class LogService {
         select: LOG_SELECTS.meals.select,
       }),
     ]);
+
+    // Fire-and-forget — never block the response for adaptation
+    maybe_adapt_goals(user_id).catch(() => {});
 
     return entry;
   }
@@ -369,6 +373,8 @@ export class LogService {
         select: LOG_SELECTS.ingredients.select,
       }),
     ]);
+
+    maybe_adapt_goals(user_id).catch(() => {});
 
     return entry;
   }
@@ -627,6 +633,8 @@ export class LogService {
 
       return measurement;
     });
+
+    maybe_adapt_goals(user_id).catch(() => {});
 
     return measurement;
   }

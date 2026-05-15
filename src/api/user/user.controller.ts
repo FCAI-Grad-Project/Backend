@@ -49,7 +49,7 @@ export const getUser = async (req: Request, res: Response) => {
 };
 
 export const updateProfile = async (req: Request, res: Response) => {
-  const userId = req.user?.id;
+  const userId = req.user!.id;
   const payload: profileDto.UpdateProfileRequest = req.body;
 
   try {
@@ -104,7 +104,7 @@ export const updateProfile = async (req: Request, res: Response) => {
 };
 
 export const getSettings = async (req: Request, res: Response) => {
-  const userId = req.user?.id;
+  const userId = req.user!.id;
 
   try {
     const settings = await db.userSettings.findUnique({
@@ -135,7 +135,7 @@ export const getSettings = async (req: Request, res: Response) => {
 };
 
 export const getAllergies = async (req: Request, res: Response) => {
-  const userId = req.user?.id;
+  const userId = req.user!.id;
 
   try {
     const allergies = await db.userAllergy.findMany({

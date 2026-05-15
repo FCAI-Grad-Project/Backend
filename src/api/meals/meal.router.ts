@@ -120,7 +120,7 @@ meal_router.post(
     if (user.role.toLowerCase() !== "admin") {
       return sendError({
         res,
-        statusCode: StatusCodes.UNAUTHORIZED,
+        statusCode: StatusCodes.FORBIDDEN,
       });
     }
     const created_tag = await meal_service.create_tag(data);
@@ -141,10 +141,10 @@ meal_router.put(
     const tag_id = req.params.tag_id as string;
     const data: UpdateTagInput = req.body;
 
-    if (user.role.toLowerCase() !== "admin") {
+    if (user.role === Role.ADMIN) {
       return sendError({
         res,
-        statusCode: StatusCodes.UNAUTHORIZED,
+        statusCode: StatusCodes.FORBIDDEN,
       });
     }
     const tag = await meal_service.update_tag(tag_id, data);
@@ -164,10 +164,10 @@ meal_router.delete(
     const user = req.user!;
     const tag_id = req.params.tag_id as string;
 
-    if (user.role.toLowerCase() !== "admin") {
+    if (user.role !== Role.ADMIN) {
       return sendError({
         res,
-        statusCode: StatusCodes.UNAUTHORIZED,
+        statusCode: StatusCodes.FORBIDDEN,
       });
     }
     await meal_service.delete_tag(tag_id);
@@ -240,8 +240,8 @@ meal_router.put(
     if (user.role !== Role.ADMIN) {
       return sendError({
         res,
-        statusCode: StatusCodes.UNAUTHORIZED,
-        message: `${meal_id} approved Successufully`, // TODO: edit this message
+        statusCode: StatusCodes.FORBIDDEN,
+        message: `only an admin can approve please contact an admin`,
       });
     }
 

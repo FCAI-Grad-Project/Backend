@@ -32,7 +32,42 @@ meal_router.get("/", async (req, res) => {
     search,
     type,
     tag,
+    ingredients,
+    min_coverage = "0",
   } = req.query as Record<string, string>;
+
+  if (ingredients) {
+    const ingredient_list = ingredients
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    if (ingredient_list.length === 0) {
+      return sendError({
+        res,
+        statusCode: StatusCodes.BAD_REQUEST,
+        message: "ingredients must be a non-empty comma-separated list",
+      });
+    }
+
+    const min_coverage_num = parseFloat(min_coverage);
+    if (isNaN(min_coverage_num) || min_coverage_num < 0 || min_coverage_num > 1) {
+      return sendError({
+        res,
+        statusCode: StatusCodes.BAD_REQUEST,
+        message: "min_coverage must be a number between 0 and 1",
+      });
+    }
+
+    const result = await meal_service.search_meals_by_ingredients(
+      ingredient_list,
+      Number(page),
+      Number(limit),
+      min_coverage_num,
+    );
+
+    return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+  }
 
   const meals_page = await meal_service.get_meals(
     Number(page),

@@ -218,19 +218,27 @@ export class AuthController {
     const new_refresh_token = generate_refresh_token();
     const expires_at = new Date(Date.now() + env.auth.refresh_expires_in);
 
-    await db.$transaction([
-      db.session.update({
-        where: { id: session.id },
-        data: { used_at: new Date() }, // mark consumed
-      }),
-      db.session.create({
-        data: {
-          user_id: session.user_id,
-          refresh_token: new_refresh_token,
-          expires_at,
-        },
-      }),
-    ]);
+    const consumed = await db.session.updateMany({
+      where: { id: session.id, used_at: null },
+      data: { used_at: new Date() },
+    });
+
+    if (consumed.count === 0) {
+      await db.session.deleteMany({ where: { user_id: session.user_id } });
+      return sendError({
+        res,
+        statusCode: StatusCodes.UNAUTHORIZED,
+        message: "Token reuse detected. All sessions invalidated",
+      });
+    }
+
+    await db.session.create({
+      data: {
+        user_id: session.user_id,
+        refresh_token: new_refresh_token,
+        expires_at,
+      },
+    });
 
     const access_token = generate_access_token({
       id: session.user.id,

@@ -1,0 +1,673 @@
+import { AccountStatus, Prisma, Role } from "@prisma/client";
+import { db } from "../../lib/db";
+import { AppError } from "../../errors/app.error";
+import { StatusCodes } from "http-status-codes";
+
+export class AdminService {
+  // ─── Users ────────────────────────────────────────────────────────────────
+
+  async get_users(
+    page: number = 1,
+    limit: number = 10,
+    search?: string,
+    role?: string,
+    status?: string,
+  ) {
+    const skip = (page - 1) * limit;
+    const where: Prisma.UserWhereInput = {
+      ...(search && {
+        OR: [
+          { email: { contains: search, mode: "insensitive" } },
+          { profile: { name: { contains: search, mode: "insensitive" } } },
+        ],
+      }),
+      ...(role && { role: role as Role }),
+      ...(status && { account_status: status as AccountStatus }),
+    };
+
+    const [users, total] = await Promise.all([
+      db.user.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { created_at: "desc" },
+        select: {
+          id: true,
+          email: true,
+          role: true,
+          account_status: true,
+          created_at: true,
+          updated_at: true,
+          profile: {
+            select: {
+              name: true,
+              gender: true,
+              date_of_birth: true,
+            },
+          },
+          _count: {
+            select: {
+              created_meals: true,
+              daily_logs: true,
+            },
+          },
+        },
+      }),
+      db.user.count({ where }),
+    ]);
+
+    return {
+      users,
+      meta: {
+        total,
+        page,
+        limit,
+        total_pages: Math.ceil(total / limit),
+        has_next: page * limit < total,
+        has_prev: page > 1,
+      },
+    };
+  }
+
+  async get_user_by_id(user_id: string) {
+    const user = await db.user.findUnique({
+      where: { id: user_id },
+      select: {
+        id: true,
+        email: true,
+        role: true,
+        account_status: true,
+        created_at: true,
+        updated_at: true,
+        profile: true,
+        goals: true,
+        settings: true,
+        _count: {
+          select: {
+            created_meals: true,
+            daily_logs: true,
+            sessions: true,
+            favorites: true,
+          },
+        },
+      },
+    });
+
+    if (!user) {
+      throw new AppError(`User ${user_id} not found`, StatusCodes.NOT_FOUND);
+    }
+
+    return user;
+  }
+
+  async update_user_status(user_id: string, status: AccountStatus) {
+    const user = await db.user.findUnique({ where: { id: user_id } });
+    if (!user) {
+      throw new AppError(`User ${user_id} not found`, StatusCodes.NOT_FOUND);
+    }
+
+    return db.user.update({
+      where: { id: user_id },
+      data: { account_status: status },
+      select: {
+        id: true,
+        email: true,
+        role: true,
+        account_status: true,
+        updated_at: true,
+      },
+    });
+  }
+
+  async update_user_role(admin_id: string, user_id: string, role: Role) {
+    if (admin_id === user_id) {
+      throw new AppError(
+        "Cannot change your own role",
+        StatusCodes.BAD_REQUEST,
+      );
+    }
+
+    const user = await db.user.findUnique({ where: { id: user_id } });
+    if (!user) {
+      throw new AppError(`User ${user_id} not found`, StatusCodes.NOT_FOUND);
+    }
+
+    return db.user.update({
+      where: { id: user_id },
+      data: { role },
+      select: {
+        id: true,
+        email: true,
+        role: true,
+        account_status: true,
+        updated_at: true,
+      },
+    });
+  }
+
+  async delete_user(admin_id: string, user_id: string) {
+    if (admin_id === user_id) {
+      throw new AppError(
+        "Cannot delete your own account via admin endpoint",
+        StatusCodes.BAD_REQUEST,
+      );
+    }
+
+    const user = await db.user.findUnique({ where: { id: user_id } });
+    if (!user) {
+      throw new AppError(`User ${user_id} not found`, StatusCodes.NOT_FOUND);
+    }
+
+    await db.user.delete({ where: { id: user_id } });
+  }
+
+  // ─── Meals ────────────────────────────────────────────────────────────────
+
+  async get_all_meals(
+    page: number = 1,
+    limit: number = 10,
+    search?: string,
+    type?: string,
+    is_approved?: boolean,
+    is_public?: boolean,
+  ) {
+    const skip = (page - 1) * limit;
+    const where: Prisma.MealWhereInput = {
+      ...(search && {
+        name: { contains: search, mode: "insensitive" },
+      }),
+      ...(type && { type: type as Prisma.EnumMealTypeFilter }),
+      ...(is_approved !== undefined && { is_approved }),
+      ...(is_public !== undefined && { is_public }),
+    };
+
+    const [meals, total] = await Promise.all([
+      db.meal.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { created_at: "desc" },
+        include: {
+          tags: { include: { tag: true } },
+          creator: { select: { id: true, email: true, role: true } },
+          _count: {
+            select: {
+              favorites: true,
+              mealRatings: true,
+              mealReports: true,
+            },
+          },
+        },
+      }),
+      db.meal.count({ where }),
+    ]);
+
+    return {
+      meals,
+      meta: {
+        total,
+        page,
+        limit,
+        total_pages: Math.ceil(total / limit),
+        has_next: page * limit < total,
+        has_prev: page > 1,
+      },
+    };
+  }
+
+  async get_pending_meals(page: number = 1, limit: number = 10) {
+    const skip = (page - 1) * limit;
+    const where: Prisma.MealWhereInput = { is_approved: false };
+
+    const [meals, total] = await Promise.all([
+      db.meal.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { created_at: "asc" },
+        include: {
+          tags: { include: { tag: true } },
+          ingredients: { include: { ingredient: true } },
+          creator: { select: { id: true, email: true, role: true } },
+        },
+      }),
+      db.meal.count({ where }),
+    ]);
+
+    return {
+      meals,
+      meta: {
+        total,
+        page,
+        limit,
+        total_pages: Math.ceil(total / limit),
+        has_next: page * limit < total,
+        has_prev: page > 1,
+      },
+    };
+  }
+
+  async approve_meal(meal_id: string, is_approved: boolean) {
+    const meal = await db.meal.findUnique({ where: { id: meal_id } });
+    if (!meal) {
+      throw new AppError(`Meal ${meal_id} not found`, StatusCodes.NOT_FOUND);
+    }
+
+    return db.meal.update({
+      where: { id: meal_id },
+      data: { is_approved },
+      select: {
+        id: true,
+        name: true,
+        is_approved: true,
+        is_public: true,
+        updated_at: true,
+      },
+    });
+  }
+
+  // ─── Meal Reports ─────────────────────────────────────────────────────────
+
+  async get_meal_reports(
+    page: number = 1,
+    limit: number = 10,
+    meal_id?: string,
+  ) {
+    const skip = (page - 1) * limit;
+    const where: Prisma.MealReportWhereInput = {
+      ...(meal_id && { meal_id }),
+    };
+
+    const [reports, total] = await Promise.all([
+      db.mealReport.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { created_at: "desc" },
+        include: {
+          meal: { select: { id: true, name: true } },
+          user: { select: { id: true, email: true } },
+        },
+      }),
+      db.mealReport.count({ where }),
+    ]);
+
+    return {
+      reports,
+      meta: {
+        total,
+        page,
+        limit,
+        total_pages: Math.ceil(total / limit),
+        has_next: page * limit < total,
+        has_prev: page > 1,
+      },
+    };
+  }
+
+  // ─── User Sessions ────────────────────────────────────────────────────────
+
+  async get_user_sessions(user_id: string) {
+    const user = await db.user.findUnique({ where: { id: user_id } });
+    if (!user) {
+      throw new AppError(`User ${user_id} not found`, StatusCodes.NOT_FOUND);
+    }
+
+    return db.session.findMany({
+      where: { user_id },
+      select: {
+        id: true,
+        expires_at: true,
+        used_at: true,
+        created_at: true,
+      },
+      orderBy: { created_at: "desc" },
+    });
+  }
+
+  async revoke_user_sessions(user_id: string) {
+    const user = await db.user.findUnique({ where: { id: user_id } });
+    if (!user) {
+      throw new AppError(`User ${user_id} not found`, StatusCodes.NOT_FOUND);
+    }
+
+    const { count } = await db.session.deleteMany({ where: { user_id } });
+    return { revoked: count };
+  }
+
+  // ─── Ingredient Types ─────────────────────────────────────────────────────
+
+  async get_ingredient_types(
+    page: number = 1,
+    limit: number = 10,
+    search?: string,
+  ) {
+    const skip = (page - 1) * limit;
+    const where: Prisma.IngredientTypeWhereInput = {
+      ...(search && { name: { contains: search, mode: "insensitive" } }),
+    };
+
+    const [types, total] = await Promise.all([
+      db.ingredientType.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { name: "asc" },
+        include: { _count: { select: { ingredients: true } } },
+      }),
+      db.ingredientType.count({ where }),
+    ]);
+
+    return {
+      types,
+      meta: {
+        total,
+        page,
+        limit,
+        total_pages: Math.ceil(total / limit),
+        has_next: page * limit < total,
+        has_prev: page > 1,
+      },
+    };
+  }
+
+  async create_ingredient_type(name: string, description?: string) {
+    return db.ingredientType.create({ data: { name, description } });
+  }
+
+  async update_ingredient_type(
+    id: string,
+    name?: string,
+    description?: string,
+  ) {
+    const type = await db.ingredientType.findUnique({ where: { id } });
+    if (!type) {
+      throw new AppError(
+        `Ingredient type ${id} not found`,
+        StatusCodes.NOT_FOUND,
+      );
+    }
+
+    return db.ingredientType.update({
+      where: { id },
+      data: {
+        ...(name !== undefined && { name }),
+        ...(description !== undefined && { description }),
+      },
+    });
+  }
+
+  async delete_ingredient_type(id: string) {
+    const type = await db.ingredientType.findUnique({
+      where: { id },
+      include: { _count: { select: { ingredients: true } } },
+    });
+    if (!type) {
+      throw new AppError(
+        `Ingredient type ${id} not found`,
+        StatusCodes.NOT_FOUND,
+      );
+    }
+    if (type._count.ingredients > 0) {
+      throw new AppError(
+        `Cannot delete: ${type._count.ingredients} ingredient(s) still use this type`,
+        StatusCodes.CONFLICT,
+      );
+    }
+
+    await db.ingredientType.delete({ where: { id } });
+  }
+
+  // ─── Allergies Catalog ────────────────────────────────────────────────────
+
+  async get_allergies(
+    page: number = 1,
+    limit: number = 10,
+    search?: string,
+  ) {
+    const skip = (page - 1) * limit;
+    const where: Prisma.AllergyWhereInput = {
+      ...(search && { name: { contains: search, mode: "insensitive" } }),
+    };
+
+    const [allergies, total] = await Promise.all([
+      db.allergy.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { name: "asc" },
+        include: { _count: { select: { users: true } } },
+      }),
+      db.allergy.count({ where }),
+    ]);
+
+    return {
+      allergies,
+      meta: {
+        total,
+        page,
+        limit,
+        total_pages: Math.ceil(total / limit),
+        has_next: page * limit < total,
+        has_prev: page > 1,
+      },
+    };
+  }
+
+  async create_allergy(name: string, description?: string) {
+    return db.allergy.create({ data: { name, description } });
+  }
+
+  async update_allergy(id: string, name?: string, description?: string) {
+    const allergy = await db.allergy.findUnique({ where: { id } });
+    if (!allergy) {
+      throw new AppError(`Allergy ${id} not found`, StatusCodes.NOT_FOUND);
+    }
+
+    return db.allergy.update({
+      where: { id },
+      data: {
+        ...(name !== undefined && { name }),
+        ...(description !== undefined && { description }),
+      },
+    });
+  }
+
+  async delete_allergy(id: string) {
+    const allergy = await db.allergy.findUnique({ where: { id } });
+    if (!allergy) {
+      throw new AppError(`Allergy ${id} not found`, StatusCodes.NOT_FOUND);
+    }
+
+    await db.allergy.delete({ where: { id } });
+  }
+
+  // ─── Unit Conversions ─────────────────────────────────────────────────────
+
+  async get_unit_conversions(
+    page: number = 1,
+    limit: number = 10,
+    from_unit?: string,
+    to_unit?: string,
+  ) {
+    const skip = (page - 1) * limit;
+    const where: Prisma.UnitConversionWhereInput = {
+      ...(from_unit && {
+        from_unit: { contains: from_unit, mode: "insensitive" },
+      }),
+      ...(to_unit && {
+        to_unit: { contains: to_unit, mode: "insensitive" },
+      }),
+    };
+
+    const [conversions, total] = await Promise.all([
+      db.unitConversion.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: [{ from_unit: "asc" }, { to_unit: "asc" }],
+      }),
+      db.unitConversion.count({ where }),
+    ]);
+
+    return {
+      conversions,
+      meta: {
+        total,
+        page,
+        limit,
+        total_pages: Math.ceil(total / limit),
+        has_next: page * limit < total,
+        has_prev: page > 1,
+      },
+    };
+  }
+
+  async create_unit_conversion(
+    from_unit: string,
+    to_unit: string,
+    conversion_factor: number,
+  ) {
+    return db.unitConversion.create({
+      data: { from_unit, to_unit, conversion_factor },
+    });
+  }
+
+  async update_unit_conversion(id: string, conversion_factor: number) {
+    const conversion = await db.unitConversion.findUnique({ where: { id } });
+    if (!conversion) {
+      throw new AppError(
+        `Unit conversion ${id} not found`,
+        StatusCodes.NOT_FOUND,
+      );
+    }
+
+    return db.unitConversion.update({
+      where: { id },
+      data: { conversion_factor },
+    });
+  }
+
+  async delete_unit_conversion(id: string) {
+    const conversion = await db.unitConversion.findUnique({ where: { id } });
+    if (!conversion) {
+      throw new AppError(
+        `Unit conversion ${id} not found`,
+        StatusCodes.NOT_FOUND,
+      );
+    }
+
+    await db.unitConversion.delete({ where: { id } });
+  }
+
+  // ─── Reports ──────────────────────────────────────────────────────────────
+
+  async dismiss_report(user_id: string, meal_id: string) {
+    const report = await db.mealReport.findUnique({
+      where: { user_id_meal_id: { user_id, meal_id } },
+    });
+    if (!report) {
+      throw new AppError("Report not found", StatusCodes.NOT_FOUND);
+    }
+
+    await db.mealReport.delete({
+      where: { user_id_meal_id: { user_id, meal_id } },
+    });
+  }
+
+  // ─── AI Interactions ──────────────────────────────────────────────────────
+
+  async get_ai_interactions(
+    page: number = 1,
+    limit: number = 10,
+    user_id?: string,
+  ) {
+    const skip = (page - 1) * limit;
+    const where: Prisma.AIInteractionWhereInput = {
+      ...(user_id && { user_id }),
+    };
+
+    const [interactions, total] = await Promise.all([
+      db.aIInteraction.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { created_at: "desc" },
+        include: {
+          user: { select: { id: true, email: true } },
+        },
+      }),
+      db.aIInteraction.count({ where }),
+    ]);
+
+    return {
+      interactions,
+      meta: {
+        total,
+        page,
+        limit,
+        total_pages: Math.ceil(total / limit),
+        has_next: page * limit < total,
+        has_prev: page > 1,
+      },
+    };
+  }
+
+  // ─── Stats ────────────────────────────────────────────────────────────────
+
+  async get_stats() {
+    const [
+      total_users,
+      active_users,
+      suspended_users,
+      pending_verification_users,
+      total_meals,
+      approved_meals,
+      pending_meals,
+      total_ingredients,
+      total_reports,
+      users_created_last_7d,
+      meals_created_last_7d,
+    ] = await Promise.all([
+      db.user.count(),
+      db.user.count({ where: { account_status: AccountStatus.ACTIVE } }),
+      db.user.count({ where: { account_status: AccountStatus.SUSPENDED } }),
+      db.user.count({
+        where: { account_status: AccountStatus.PENDING_VERIFICATION },
+      }),
+      db.meal.count(),
+      db.meal.count({ where: { is_approved: true } }),
+      db.meal.count({ where: { is_approved: false } }),
+      db.ingredient.count(),
+      db.mealReport.count(),
+      db.user.count({
+        where: { created_at: { gte: new Date(Date.now() - 7 * 86400_000) } },
+      }),
+      db.meal.count({
+        where: { created_at: { gte: new Date(Date.now() - 7 * 86400_000) } },
+      }),
+    ]);
+
+    return {
+      users: {
+        total: total_users,
+        active: active_users,
+        suspended: suspended_users,
+        pending_verification: pending_verification_users,
+        new_last_7d: users_created_last_7d,
+      },
+      meals: {
+        total: total_meals,
+        approved: approved_meals,
+        pending: pending_meals,
+        new_last_7d: meals_created_last_7d,
+      },
+      ingredients: {
+        total: total_ingredients,
+      },
+      reports: {
+        total: total_reports,
+      },
+    };
+  }
+}

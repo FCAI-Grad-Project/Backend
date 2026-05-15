@@ -108,6 +108,83 @@ export class MealService {
     };
   }
 
+  async search_meals_by_ingredients(
+    ingredients: string[],
+    page: number = 1,
+    limit: number = 10,
+    min_coverage: number = 0,
+  ) {
+    const skip = (page - 1) * limit;
+    const patterns = ingredients.map((i) => `%${i}%`);
+
+    // For each meal, compute how many of its ingredients match any of the
+    // provided terms (ILIKE partial match). Coverage = matched / total.
+    const ranked = await db.$queryRaw<
+      Array<{
+        meal_id: string;
+        coverage_ratio: number;
+        matched: number;
+        total: number;
+      }>
+    >`
+      WITH matched_ingredients AS (
+        SELECT
+          mi.meal_id,
+          CASE WHEN i.name ILIKE ANY(ARRAY[${Prisma.join(patterns)}]) THEN 1 ELSE 0 END AS is_matched
+        FROM "MealIngredient" mi
+        JOIN "Ingredient" i ON mi.ingredient_id = i.id
+      ),
+      meal_coverage AS (
+        SELECT
+          m.id          AS meal_id,
+          m.created_at,
+          SUM(mi2.is_matched)::float                                     AS matched,
+          COUNT(*)::float                                                 AS total,
+          SUM(mi2.is_matched)::float / NULLIF(COUNT(*)::float, 0)       AS coverage_ratio
+        FROM "Meal" m
+        JOIN matched_ingredients mi2 ON m.id = mi2.meal_id
+        WHERE m.is_public = true
+        GROUP BY m.id, m.created_at
+        HAVING SUM(mi2.is_matched)::float / NULLIF(COUNT(*)::float, 0) >= ${min_coverage}
+      )
+      SELECT meal_id, matched, total, coverage_ratio
+      FROM meal_coverage
+      ORDER BY coverage_ratio DESC, created_at DESC
+    `;
+
+    const total = ranked.length;
+    const pageIds = ranked.slice(skip, skip + limit).map((r) => r.meal_id);
+    const coverageMap = new Map(
+      ranked.map((r) => [r.meal_id, r.coverage_ratio]),
+    );
+
+    const meals = await db.meal.findMany({
+      where: { id: { in: pageIds } },
+      include: {
+        tags: { include: { tag: true } },
+        ingredients: { include: { ingredient: true } },
+        _count: { select: { favorites: true, mealRatings: true } },
+      },
+    });
+
+    // Re-sort to match coverage ranking order (findMany doesn't preserve IN order)
+    const sorted = pageIds
+      .map((id) => meals.find((m) => m.id === id)!)
+      .map((meal) => ({ ...meal, coverage_ratio: coverageMap.get(meal.id) }));
+
+    return {
+      meals: await transformMeals(sorted),
+      meta: {
+        total,
+        page,
+        limit,
+        total_pages: Math.ceil(total / limit),
+        has_next: page * limit < total,
+        has_prev: page > 1,
+      },
+    };
+  }
+
   async create_meal(meal: CreateMealInput, user_id: string) {
     const user = await db.user.findUnique({ where: { id: user_id } });
     if (!user) throw new AppError("User not found", StatusCodes.NOT_FOUND);
@@ -179,12 +256,13 @@ export class MealService {
   async update_meal(meal: UpdateMealInput, meal_id: string, user_id: string) {
     const existing = await db.meal.findUnique({ where: { id: meal_id } });
     if (!existing) throw new AppError("Meal not found", StatusCodes.NOT_FOUND);
-    if (existing.created_by !== user_id) {
-      throw new AppError("Forbidden", StatusCodes.FORBIDDEN);
-    }
 
     const user = await db.user.findUnique({ where: { id: user_id } });
-    const isAdmin = user?.role === "ADMIN";
+    const isAdmin = user?.role === Role.ADMIN;
+
+    if (user!.role !== Role.ADMIN && existing.created_by !== user_id) {
+      throw new AppError("Forbidden", StatusCodes.FORBIDDEN);
+    }
 
     // Handle ingredient updates inside a transaction to keep contributions in sync
     return await db.$transaction(async (tx) => {
@@ -313,6 +391,7 @@ export class MealService {
     await db.meal.delete({ where: { id: meal_id } });
     return;
   }
+
   async get_users_fav_meals(user_id: string) {
     const user = await db.user.findUnique({
       where: { id: user_id },
@@ -341,7 +420,7 @@ export class MealService {
     });
     return fav;
   }
-  //
+
   async unfavorite(user_id: string, meal_id: string) {
     await db.favoriteMeal.delete({
       where: {

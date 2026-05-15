@@ -87,15 +87,15 @@ export const dietaryTypeSchema = z.enum([
 export const setupProfileSchema = z.object({
   name: z.string().min(1).max(255),
   gender: genderSchema,
-  date_of_birth: z.string().datetime(),
+  date_of_birth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Expected date format YYYY-MM-DD"),
   height: z.number().positive(),
   weight: z.number().positive(),
-  waist_cm: z.number().positive().optional(),
+  waist_cm: z.number().positive().nullish(),
   activity_level: activityLevelSchema,
   progress_pace: progressPaceSchema,
   cooking_skill: cookingSkillSchema.optional(),
   time_zone: z.string().min(1).max(100),
-  body_type: bodyTypeSchema.optional(),
+  body_type: bodyTypeSchema.nullish(),
 
   goal_type: goalTypeSchema,
   dietary_type: dietaryTypeSchema,

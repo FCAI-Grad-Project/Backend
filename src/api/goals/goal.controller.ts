@@ -11,7 +11,6 @@ import {
   deriveAge,
   selectBMR,
   getCalorieAdjustment,
-  BodyType,
 } from "../../utils/equations";
 import { MACRO_RATIOS_PUBLIC } from "./goal.helper";
 import { days_until_next_adaptation } from "./adaptation.service";
@@ -45,8 +44,6 @@ async function recalc_macros_for_user(
       age,
       profile.gender,
       profile.activity_level,
-      profile.waist_cm,
-      (profile as any).body_type as BodyType | null,
     ).tdee;
 
   const ratios = MACRO_RATIOS_PUBLIC[dietary_type];
@@ -92,12 +89,17 @@ export const setupProfile = async (req: Request, res: Response) => {
       age,
       payload.gender as any,
       payload.activity_level as any,
-      payload.waist_cm,
-      payload.body_type as BodyType | undefined,
     );
 
     const dietary_type = payload.dietary_type as DietaryType;
-    const goal_type    = payload.goal_type as GoalType;
+    const goal_type: GoalType =
+      payload.target_weight != null
+        ? payload.target_weight < payload.weight
+          ? GoalType.LOSE_WEIGHT
+          : payload.target_weight > payload.weight
+            ? GoalType.GAIN_MUSCLE
+            : GoalType.MAINTAIN
+        : payload.goal_type as GoalType;
     const progress_pace = payload.progress_pace as any;
 
     const ratios = MACRO_RATIOS_PUBLIC[dietary_type];
@@ -122,11 +124,11 @@ export const setupProfile = async (req: Request, res: Response) => {
           date_of_birth,
           height: payload.height,
           weight: payload.weight,
-          waist_cm: payload.waist_cm,
+          waist_cm: payload.waist_cm ?? undefined,
           activity_level: payload.activity_level as any,
           progress_pace,
           cooking_skill: payload.cooking_skill as any,
-          body_type: payload.body_type as any,
+          body_type: (payload.body_type ?? undefined) as any,
           time_zone: payload.time_zone,
         },
       }),
@@ -242,39 +244,29 @@ export const updateGoals = async (req: Request, res: Response) => {
       return sendError({ res, statusCode: StatusCodes.NOT_FOUND, message: "User profile not found" });
     }
 
-    // Target weight validation
-    const goalType     = payload.goal_type ?? goals.goal_type;
-    const targetWeight = payload.target_weight ?? goals.target_weight;
+    // Auto-derive goal_type from target_weight when provided
+    const derivedGoalType: GoalType | null =
+      payload.target_weight != null
+        ? payload.target_weight < userProfile.weight
+          ? GoalType.LOSE_WEIGHT
+          : payload.target_weight > userProfile.weight
+            ? GoalType.GAIN_MUSCLE
+            : GoalType.MAINTAIN
+        : null;
 
-    if (targetWeight != null) {
-      if (goalType === "LOSE_WEIGHT" && targetWeight >= userProfile.weight) {
-        return sendError({
-          res,
-          statusCode: StatusCodes.BAD_REQUEST,
-          message: "Target weight must be less than current weight.",
-        });
-      }
-      if (goalType === "GAIN_MUSCLE" && targetWeight <= userProfile.weight) {
-        return sendError({
-          res,
-          statusCode: StatusCodes.BAD_REQUEST,
-          message: "Target weight must be greater than current weight.",
-        });
-      }
-    }
+    const resolvedGoalType = derivedGoalType ?? (payload.goal_type as GoalType | undefined) ?? (goals.goal_type as GoalType);
 
     const goal_or_diet_changed =
-      payload.goal_type !== undefined || payload.dietary_type !== undefined;
+      resolvedGoalType !== goals.goal_type || payload.dietary_type !== undefined;
 
     let macro_update: Record<string, any> = {};
 
     if (goal_or_diet_changed) {
       // Auto-recalculate macros, preserving learned TDEE
-      const new_goal_type    = (payload.goal_type    ?? goals.goal_type)    as GoalType;
       const new_dietary_type = (payload.dietary_type ?? goals.dietary_type) as DietaryType;
 
-      if (new_goal_type && new_dietary_type) {
-        const recalc = await recalc_macros_for_user(userId, new_goal_type, new_dietary_type);
+      if (resolvedGoalType && new_dietary_type) {
+        const recalc = await recalc_macros_for_user(userId, resolvedGoalType, new_dietary_type);
         if (recalc) macro_update = recalc;
       }
     } else if (
@@ -297,7 +289,7 @@ export const updateGoals = async (req: Request, res: Response) => {
     const updatedGoals = await db.userGoals.update({
       where: { user_id: userId },
       data: {
-        ...(payload.goal_type      !== undefined && { goal_type:      payload.goal_type as GoalType }),
+        ...(resolvedGoalType !== goals.goal_type && { goal_type: resolvedGoalType }),
         ...(payload.target_weight  !== undefined && { target_weight:  payload.target_weight }),
         ...(payload.dietary_type   !== undefined && { dietary_type:   payload.dietary_type as unknown as DietaryType }),
         ...macro_update,

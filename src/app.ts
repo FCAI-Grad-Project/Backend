@@ -20,7 +20,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cors({ origin: env.server.cors_origin, credentials: true }));
 app.use(helmet());
-app.use(rateLimiter);
+//app.use(rateLimiter);
 
 // Request logging
 app.use(requestLogger);

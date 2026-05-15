@@ -531,49 +531,15 @@ export function computeBodyMeasurements({
 // BMR METHOD SELECTION
 // ─────────────────────────────────────────────
 
-/**
- * Estimated body fat % from body type when waist_cm is unavailable.
- * Used as a fallback to enable Cunningham BMR without a tape measure.
- */
-const BODY_TYPE_FAT_ESTIMATE: Record<BodyType, Record<Gender, number>> = {
-  [BodyType.LEAN]:       { [Gender.MALE]: 12, [Gender.FEMALE]: 20 },
-  [BodyType.AVERAGE]:    { [Gender.MALE]: 20, [Gender.FEMALE]: 28 },
-  [BodyType.OVERWEIGHT]: { [Gender.MALE]: 30, [Gender.FEMALE]: 38 },
-};
-
-/**
- * Selects the best available BMR and returns it alongside the TDEE.
- *
- * Priority:
- *   1. waist_cm provided  → RFM → LBM → Cunningham (most accurate)
- *   2. body_type provided → estimated body fat → LBM → Cunningham
- *   3. Neither            → Mifflin-St Jeor (formula fallback)
- */
 export function selectBMR(
   weight_kg: number,
   height_cm: number,
   age_years: number,
   gender: Gender,
   activity_level: ActivityLevel,
-  waist_cm?: number | null,
-  body_type?: BodyType | null,
-): { bmr: number; tdee: number; lbm_kg: number | null } {
-  let bmr: number;
-  let lbm_kg: number | null = null;
-
-  if (waist_cm != null) {
-    const rfm = calcRFM(height_cm, waist_cm, gender);
-    lbm_kg = calcLBM(weight_kg, rfm);
-    bmr = calcBMR_Cunningham(lbm_kg);
-  } else if (body_type != null) {
-    const fat_pct = BODY_TYPE_FAT_ESTIMATE[body_type][gender];
-    lbm_kg = calcLBM(weight_kg, fat_pct);
-    bmr = calcBMR_Cunningham(lbm_kg);
-  } else {
-    bmr = calcBMR_MifflinStJeor(weight_kg, height_cm, age_years, gender);
-  }
-
-  return { bmr, tdee: calcTDEE(bmr, activity_level), lbm_kg };
+): { bmr: number; tdee: number } {
+  const bmr = calcBMR_MifflinStJeor(weight_kg, height_cm, age_years, gender);
+  return { bmr, tdee: calcTDEE(bmr, activity_level) };
 }
 
 // ─────────────────────────────────────────────

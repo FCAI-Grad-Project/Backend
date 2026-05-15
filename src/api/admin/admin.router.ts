@@ -1,0 +1,440 @@
+import express, { type Request, type Router } from "express";
+import { onlyAdmin } from "../../middleware/authorization.middleware";
+import { auth_middleware } from "../../middleware/auth.middleware";
+import { sendError, sendSuccess } from "../../utils/send_response";
+import { StatusCodes } from "http-status-codes";
+import { AccountStatus, Role } from "@prisma/client";
+import { AdminService } from "./admin.service";
+
+export const admin_router: Router = express.Router();
+
+const admin_service = new AdminService();
+
+admin_router.use(auth_middleware);
+admin_router.use(onlyAdmin);
+
+// ─── Stats ─────────────────────────────────────────────────────────────────
+
+admin_router.get("/stats", async (_req, res) => {
+  const stats = await admin_service.get_stats();
+  return sendSuccess({ res, statusCode: StatusCodes.OK, data: stats });
+});
+
+// ─── Users ─────────────────────────────────────────────────────────────────
+
+admin_router.get("/users", async (req, res) => {
+  const {
+    page = "1",
+    limit = "10",
+    search,
+    role,
+    status,
+  } = req.query as Record<string, string>;
+
+  if (role && !Object.values(Role).includes(role as Role)) {
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_REQUEST,
+      message: `Invalid role. Must be one of: ${Object.values(Role).join(", ")}`,
+    });
+  }
+
+  if (
+    status &&
+    !Object.values(AccountStatus).includes(status as AccountStatus)
+  ) {
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_REQUEST,
+      message: `Invalid status. Must be one of: ${Object.values(AccountStatus).join(", ")}`,
+    });
+  }
+
+  const result = await admin_service.get_users(
+    Number(page),
+    Number(limit),
+    search,
+    role,
+    status,
+  );
+
+  return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+});
+
+admin_router.get("/users/:user_id", async (req, res) => {
+  const user_id = req.params.user_id;
+  const user = await admin_service.get_user_by_id(user_id);
+  return sendSuccess({ res, statusCode: StatusCodes.OK, data: user });
+});
+
+admin_router.patch("/users/:user_id/status", async (req: Request, res) => {
+  const user_id = req.params.user_id;
+  const { status } = req.body;
+
+  if (
+    !status ||
+    !Object.values(AccountStatus).includes(status as AccountStatus)
+  ) {
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_REQUEST,
+      message: `status is required and must be one of: ${Object.values(AccountStatus).join(", ")}`,
+    });
+  }
+
+  const user = await admin_service.update_user_status(
+    user_id,
+    status as AccountStatus,
+  );
+
+  return sendSuccess({
+    res,
+    statusCode: StatusCodes.OK,
+    data: user,
+    message: `User status updated to ${status}`,
+  });
+});
+
+admin_router.patch("/users/:user_id/role", async (req: Request, res) => {
+  const admin_id = req.user!.id;
+  const user_id = req.params.user_id;
+  const { role } = req.body;
+
+  if (!role || !Object.values(Role).includes(role as Role)) {
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_REQUEST,
+      message: `role is required and must be one of: ${Object.values(Role).join(", ")}`,
+    });
+  }
+
+  const user = await admin_service.update_user_role(
+    admin_id,
+    user_id,
+    role as Role,
+  );
+
+  return sendSuccess({
+    res,
+    statusCode: StatusCodes.OK,
+    data: user,
+    message: `User role updated to ${role}`,
+  });
+});
+
+admin_router.delete("/users/:user_id", async (req: Request, res) => {
+  const admin_id = req.user!.id;
+  const user_id = req.params.user_id;
+
+  await admin_service.delete_user(admin_id, user_id);
+
+  return sendSuccess({
+    res,
+    statusCode: StatusCodes.OK,
+    message: "User deleted successfully",
+  });
+});
+
+admin_router.get("/users/:user_id/sessions", async (req, res) => {
+  const user_id = req.params.user_id;
+  const sessions = await admin_service.get_user_sessions(user_id);
+  return sendSuccess({ res, statusCode: StatusCodes.OK, data: sessions });
+});
+
+admin_router.delete("/users/:user_id/sessions", async (req, res) => {
+  const user_id = req.params.user_id;
+  const result = await admin_service.revoke_user_sessions(user_id);
+  return sendSuccess({
+    res,
+    statusCode: StatusCodes.OK,
+    data: result,
+    message: `Revoked ${result.revoked} session(s)`,
+  });
+});
+
+// ─── Meals ─────────────────────────────────────────────────────────────────
+
+admin_router.get("/meals", async (req, res) => {
+  const {
+    page = "1",
+    limit = "10",
+    search,
+    type,
+    is_approved,
+    is_public,
+  } = req.query as Record<string, string>;
+
+  const result = await admin_service.get_all_meals(
+    Number(page),
+    Number(limit),
+    search,
+    type,
+    is_approved !== undefined ? is_approved === "true" : undefined,
+    is_public !== undefined ? is_public === "true" : undefined,
+  );
+
+  return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+});
+
+admin_router.get("/meals/pending", async (req, res) => {
+  const { page = "1", limit = "10" } = req.query as Record<string, string>;
+
+  const result = await admin_service.get_pending_meals(
+    Number(page),
+    Number(limit),
+  );
+
+  return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+});
+
+admin_router.patch("/meals/:meal_id/approve", async (req, res) => {
+  const meal_id = req.params.meal_id;
+  const { is_approved } = req.body;
+
+  if (is_approved === undefined || typeof is_approved !== "boolean") {
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_REQUEST,
+      message: "is_approved (boolean) is required",
+    });
+  }
+
+  const meal = await admin_service.approve_meal(meal_id, is_approved);
+
+  return sendSuccess({
+    res,
+    statusCode: StatusCodes.OK,
+    data: meal,
+    message: `Meal ${is_approved ? "approved" : "rejected"}`,
+  });
+});
+
+// ─── Ingredient Types ──────────────────────────────────────────────────────
+
+admin_router.get("/ingredient-types", async (req, res) => {
+  const {
+    page = "1",
+    limit = "10",
+    search,
+  } = req.query as Record<string, string>;
+
+  const result = await admin_service.get_ingredient_types(
+    Number(page),
+    Number(limit),
+    search,
+  );
+  return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+});
+
+admin_router.post("/ingredient-types", async (req, res) => {
+  const { name, description } = req.body;
+
+  if (!name || typeof name !== "string" || name.trim() === "") {
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_REQUEST,
+      message: "name is required",
+    });
+  }
+
+  const type = await admin_service.create_ingredient_type(
+    name.trim(),
+    description,
+  );
+  return sendSuccess({ res, statusCode: StatusCodes.CREATED, data: type });
+});
+
+admin_router.patch("/ingredient-types/:id", async (req, res) => {
+  const { id } = req.params;
+  const { name, description } = req.body;
+
+  const type = await admin_service.update_ingredient_type(
+    id,
+    name,
+    description,
+  );
+  return sendSuccess({ res, statusCode: StatusCodes.OK, data: type });
+});
+
+admin_router.delete("/ingredient-types/:id", async (req, res) => {
+  const { id } = req.params;
+  await admin_service.delete_ingredient_type(id);
+  return sendSuccess({
+    res,
+    statusCode: StatusCodes.OK,
+    message: "Ingredient type deleted",
+  });
+});
+
+// ─── Allergies Catalog ─────────────────────────────────────────────────────
+
+admin_router.get("/allergies", async (req, res) => {
+  const {
+    page = "1",
+    limit = "10",
+    search,
+  } = req.query as Record<string, string>;
+
+  const result = await admin_service.get_allergies(
+    Number(page),
+    Number(limit),
+    search,
+  );
+  return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+});
+
+admin_router.post("/allergies", async (req, res) => {
+  const { name, description } = req.body;
+
+  if (!name || typeof name !== "string" || name.trim() === "") {
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_REQUEST,
+      message: "name is required",
+    });
+  }
+
+  const allergy = await admin_service.create_allergy(name.trim(), description);
+  return sendSuccess({ res, statusCode: StatusCodes.CREATED, data: allergy });
+});
+
+admin_router.patch("/allergies/:id", async (req, res) => {
+  const { id } = req.params;
+  const { name, description } = req.body;
+
+  const allergy = await admin_service.update_allergy(id, name, description);
+  return sendSuccess({ res, statusCode: StatusCodes.OK, data: allergy });
+});
+
+admin_router.delete("/allergies/:id", async (req, res) => {
+  const { id } = req.params;
+  await admin_service.delete_allergy(id);
+  return sendSuccess({
+    res,
+    statusCode: StatusCodes.OK,
+    message: "Allergy deleted",
+  });
+});
+
+// ─── Unit Conversions ──────────────────────────────────────────────────────
+
+admin_router.get("/unit-conversions", async (req, res) => {
+  const {
+    page = "1",
+    limit = "10",
+    from_unit,
+    to_unit,
+  } = req.query as Record<string, string>;
+
+  const result = await admin_service.get_unit_conversions(
+    Number(page),
+    Number(limit),
+    from_unit,
+    to_unit,
+  );
+  return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+});
+
+admin_router.post("/unit-conversions", async (req, res) => {
+  const { from_unit, to_unit, conversion_factor } = req.body;
+
+  if (!from_unit || !to_unit) {
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_REQUEST,
+      message: "from_unit and to_unit are required",
+    });
+  }
+  if (typeof conversion_factor !== "number" || conversion_factor <= 0) {
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_REQUEST,
+      message: "conversion_factor must be a positive number",
+    });
+  }
+
+  const conversion = await admin_service.create_unit_conversion(
+    from_unit,
+    to_unit,
+    conversion_factor,
+  );
+  return sendSuccess({
+    res,
+    statusCode: StatusCodes.CREATED,
+    data: conversion,
+  });
+});
+
+admin_router.patch("/unit-conversions/:id", async (req, res) => {
+  const { id } = req.params;
+  const { conversion_factor } = req.body;
+
+  if (typeof conversion_factor !== "number" || conversion_factor <= 0) {
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_REQUEST,
+      message: "conversion_factor must be a positive number",
+    });
+  }
+
+  const conversion = await admin_service.update_unit_conversion(
+    id,
+    conversion_factor,
+  );
+  return sendSuccess({ res, statusCode: StatusCodes.OK, data: conversion });
+});
+
+admin_router.delete("/unit-conversions/:id", async (req, res) => {
+  const { id } = req.params;
+  await admin_service.delete_unit_conversion(id);
+  return sendSuccess({
+    res,
+    statusCode: StatusCodes.OK,
+    message: "Unit conversion deleted",
+  });
+});
+
+// ─── Reports ───────────────────────────────────────────────────────────────
+
+admin_router.get("/reports", async (req, res) => {
+  const {
+    page = "1",
+    limit = "10",
+    meal_id,
+  } = req.query as Record<string, string>;
+
+  const result = await admin_service.get_meal_reports(
+    Number(page),
+    Number(limit),
+    meal_id,
+  );
+
+  return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+});
+
+admin_router.delete("/reports/:user_id/:meal_id", async (req, res) => {
+  const { user_id, meal_id } = req.params;
+  await admin_service.dismiss_report(user_id, meal_id);
+  return sendSuccess({
+    res,
+    statusCode: StatusCodes.OK,
+    message: "Report dismissed",
+  });
+});
+
+// ─── AI Interactions ───────────────────────────────────────────────────────
+
+admin_router.get("/ai-interactions", async (req, res) => {
+  const {
+    page = "1",
+    limit = "10",
+    user_id,
+  } = req.query as Record<string, string>;
+
+  const result = await admin_service.get_ai_interactions(
+    Number(page),
+    Number(limit),
+    user_id,
+  );
+  return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+});

@@ -12,7 +12,14 @@ import { verify_token_template } from "../../lib/mail/templates/verify_email";
 import { reset_password_token_template } from "../../lib/mail/templates/reset_password.ts";
 import { AccountStatus } from "@prisma/client";
 
-const google_client = new OAuth2Client(env.google.client_id);
+const get_google_client = (() => {
+  let client: OAuth2Client | null = null;
+  return () => {
+    if (!env.google) return null;
+    if (!client) client = new OAuth2Client(env.google.client_id);
+    return client;
+  };
+})();
 
 const generate_access_token = (payload: {
   id: string;
@@ -594,6 +601,15 @@ export class AuthController {
 
   // POST /google/token  — mobile: client sends ID token from Google SDK
   async google_token(req: Request, res: Response) {
+    const google_client = get_google_client();
+    if (!google_client) {
+      return sendError({
+        res,
+        statusCode: StatusCodes.SERVICE_UNAVAILABLE,
+        message: "Google OAuth is not configured",
+      });
+    }
+
     const { id_token } = req.body;
 
     if (!id_token) {
@@ -608,7 +624,7 @@ export class AuthController {
     try {
       const ticket = await google_client.verifyIdToken({
         idToken: id_token,
-        audience: env.google.client_id,
+        audience: env.google!.client_id,
       });
       const payload = ticket.getPayload()!;
       google_user = {
@@ -629,16 +645,34 @@ export class AuthController {
 
   // GET /google  — web: redirect to Google consent screen
   async google_redirect(_req: Request, res: Response) {
+    const google_client = get_google_client();
+    if (!google_client) {
+      return sendError({
+        res,
+        statusCode: StatusCodes.SERVICE_UNAVAILABLE,
+        message: "Google OAuth is not configured",
+      });
+    }
+
     const url = google_client.generateAuthUrl({
       access_type: "offline",
       scope: ["openid", "email", "profile"],
-      redirect_uri: env.google.redirect_uri,
+      redirect_uri: env.google!.redirect_uri,
     });
     res.redirect(url);
   }
 
   // GET /google/callback  — web: exchange code for tokens
   async google_callback(req: Request, res: Response) {
+    const google_client = get_google_client();
+    if (!google_client) {
+      return sendError({
+        res,
+        statusCode: StatusCodes.SERVICE_UNAVAILABLE,
+        message: "Google OAuth is not configured",
+      });
+    }
+
     const { code } = req.query as { code?: string };
 
     if (!code) {
@@ -653,12 +687,12 @@ export class AuthController {
     try {
       const { tokens } = await google_client.getToken({
         code,
-        redirect_uri: env.google.redirect_uri,
+        redirect_uri: env.google!.redirect_uri,
       });
       google_client.setCredentials(tokens);
       const ticket = await google_client.verifyIdToken({
         idToken: tokens.id_token!,
-        audience: env.google.client_id,
+        audience: env.google!.client_id,
       });
       const payload = ticket.getPayload()!;
       google_user = {

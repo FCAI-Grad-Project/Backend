@@ -134,6 +134,42 @@ export const getSettings = async (req: Request, res: Response) => {
   }
 };
 
+export const updateSettings = async (req: Request, res: Response) => {
+  const userId = req.user!.id;
+  const payload: settingsDto.UpdateSettingsRequest = req.body;
+
+  const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+  for (const field of ["breakfast_time", "lunch_time", "dinner_time"] as const) {
+    const val = payload[field];
+    if (val !== undefined && !TIME_RE.test(val)) {
+      return sendError({
+        res,
+        statusCode: StatusCodes.BAD_REQUEST,
+        message: `${field} must be in HH:MM 24-hour format`,
+      });
+    }
+  }
+
+  const settings = await db.userSettings.update({
+    where: { user_id: userId },
+    data: {
+      ...(payload.breakfast_reminder !== undefined && { breakfast_reminder: payload.breakfast_reminder }),
+      ...(payload.breakfast_time !== undefined && { breakfast_time: payload.breakfast_time }),
+      ...(payload.lunch_reminder !== undefined && { lunch_reminder: payload.lunch_reminder }),
+      ...(payload.lunch_time !== undefined && { lunch_time: payload.lunch_time }),
+      ...(payload.dinner_reminder !== undefined && { dinner_reminder: payload.dinner_reminder }),
+      ...(payload.dinner_time !== undefined && { dinner_time: payload.dinner_time }),
+    },
+  });
+
+  return sendSuccess<settingsDto.UpdateSettingsResponse>({
+    res,
+    data: { settings },
+    statusCode: StatusCodes.OK,
+    message: "Settings updated successfully.",
+  });
+};
+
 export const getAllergies = async (req: Request, res: Response) => {
   const userId = req.user!.id;
 

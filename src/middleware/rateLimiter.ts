@@ -1,13 +1,31 @@
 import { ipKeyGenerator, rateLimit } from "express-rate-limit";
-import { env } from "../config/env";
+import { RedisStore } from "rate-limit-redis";
+import { redis } from "../lib/redis";
 
-const rateLimiter = rateLimit({
-  legacyHeaders: true,
-  limit: env.rate_limiter.max_requests,
-  message: "Too many requests, please try again later.",
+// Strict limiter for auth endpoints — brute-force / credential stuffing protection
+export const auth_limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  limit: 10,
   standardHeaders: true,
-  windowMs: 15 * 60 * env.rate_limiter.window_ms,
+  legacyHeaders: false,
   keyGenerator: (req) => ipKeyGenerator(req.ip as string),
+  message: { success: false, message: "Too many attempts, please try again in 15 minutes." },
+  store: new RedisStore({
+    sendCommand: (...args: string[]) => redis.call(...args),
+    prefix: "rl:auth:",
+  }),
 });
 
-export default rateLimiter;
+// General limiter for all other API routes
+export const api_limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  limit: 200,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => ipKeyGenerator(req.ip as string),
+  message: { success: false, message: "Too many requests, please try again later." },
+  store: new RedisStore({
+    sendCommand: (...args: string[]) => redis.call(...args),
+    prefix: "rl:api:",
+  }),
+});

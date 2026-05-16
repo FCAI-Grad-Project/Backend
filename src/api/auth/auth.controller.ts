@@ -155,7 +155,7 @@ export class AuthController {
     });
 
     const verify_token = crypto.randomBytes(32).toString("hex");
-    const expires_at = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24h
+    const expires_at = new Date(Date.now() + env.auth.email_verify_token_expires_in);
 
     await db.token.create({
       data: {
@@ -324,7 +324,7 @@ export class AuthController {
         user_id: user.id,
         type: "PASSWORD_RESET",
         expires_at: { gt: new Date() },
-        created_at: { gt: new Date(Date.now() - 60_000) },
+        created_at: { gt: new Date(Date.now() - env.auth.token_resend_cooldown) },
       },
     });
     if (recent) {
@@ -336,7 +336,7 @@ export class AuthController {
     }
 
     const reset_token = crypto.randomBytes(32).toString("hex");
-    const expires_at = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+    const expires_at = new Date(Date.now() + env.auth.password_reset_token_expires_in);
 
     await db.token.deleteMany({
       where: {
@@ -445,7 +445,7 @@ export class AuthController {
         user_id: user.id,
         type: "EMAIL_VERIFICATION",
         expires_at: { gt: new Date() },
-        created_at: { gt: new Date(Date.now() - 60_000) },
+        created_at: { gt: new Date(Date.now() - env.auth.token_resend_cooldown) },
       },
     });
     if (recent) {
@@ -458,7 +458,7 @@ export class AuthController {
     }
 
     const verify_token = crypto.randomBytes(32).toString("hex");
-    const expires_at = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const expires_at = new Date(Date.now() + env.auth.email_verify_token_expires_in);
 
     await db.token.deleteMany({
       where: { user_id: user.id, type: "EMAIL_VERIFICATION" },

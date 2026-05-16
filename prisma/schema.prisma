@@ -129,6 +129,7 @@ model User {
   created_meals  Meal[]
   ingredients    Ingredient[]
   oauth_accounts OAuthAccount[]
+  device_tokens  DeviceToken[]
 
   @@index([email])
 }
@@ -180,8 +181,11 @@ model UserSettings {
   user_id            String   @id
   user               User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
   breakfast_reminder Boolean  @default(false)
+  breakfast_time     String   @default("08:00")
   lunch_reminder     Boolean  @default(false)
+  lunch_time         String   @default("12:00")
   dinner_reminder    Boolean  @default(false)
+  dinner_time        String   @default("19:00")
   updated_at         DateTime @updatedAt
 }
 
@@ -483,6 +487,18 @@ model Token {
   expires_at DateTime
   used_at    DateTime?
   created_at DateTime  @default(now())
+}
+
+model DeviceToken {
+  id         String   @id @default(cuid())
+  user_id    String
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  token      String   @unique
+  platform   String   // "android" | "ios"
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([user_id])
 }
 
 model OAuthAccount {

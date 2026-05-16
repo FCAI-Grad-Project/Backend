@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import jwt, { type SignOptions } from "jsonwebtoken";
 import crypto from "crypto";
+import { OAuth2Client } from "google-auth-library";
 import { env } from "../../config/env";
 import { db } from "../../lib/db";
 import { sendError, sendSuccess } from "../../utils/send_response";
@@ -10,6 +11,8 @@ import { sendEmail } from "../../lib/mail/mail.ts";
 import { verify_token_template } from "../../lib/mail/templates/verify_email";
 import { reset_password_token_template } from "../../lib/mail/templates/reset_password.ts";
 import { AccountStatus } from "@prisma/client";
+
+const google_client = new OAuth2Client(env.google.client_id);
 
 const generate_access_token = (payload: {
   id: string;
@@ -62,6 +65,14 @@ export class AuthController {
         res,
         statusCode: StatusCodes.FORBIDDEN,
         message: "Please verify your email before logging in",
+      });
+    }
+
+    if (!user.hashed_password) {
+      return sendError({
+        res,
+        statusCode: StatusCodes.BAD_REQUEST,
+        message: "This account uses Google sign-in. Please sign in with Google.",
       });
     }
 
@@ -539,6 +550,14 @@ export class AuthController {
       });
     }
 
+    if (!user.hashed_password) {
+      return sendError({
+        res,
+        statusCode: StatusCodes.BAD_REQUEST,
+        message: "This account uses Google sign-in and has no password to change.",
+      });
+    }
+
     const is_valid = await Bun.password.verify(
       current_password,
       user.hashed_password,
@@ -570,6 +589,168 @@ export class AuthController {
       res,
       statusCode: StatusCodes.OK,
       message: "Password changed successfully. Please log in again.",
+    });
+  }
+
+  // POST /google/token  — mobile: client sends ID token from Google SDK
+  async google_token(req: Request, res: Response) {
+    const { id_token } = req.body;
+
+    if (!id_token) {
+      return sendError({
+        res,
+        statusCode: StatusCodes.BAD_REQUEST,
+        message: "id_token is required",
+      });
+    }
+
+    let google_user: { sub: string; email: string; name?: string };
+    try {
+      const ticket = await google_client.verifyIdToken({
+        idToken: id_token,
+        audience: env.google.client_id,
+      });
+      const payload = ticket.getPayload()!;
+      google_user = {
+        sub: payload.sub,
+        email: payload.email!,
+        name: payload.name,
+      };
+    } catch {
+      return sendError({
+        res,
+        statusCode: StatusCodes.UNAUTHORIZED,
+        message: "Invalid Google token",
+      });
+    }
+
+    return this.#sign_in_with_google(res, google_user);
+  }
+
+  // GET /google  — web: redirect to Google consent screen
+  async google_redirect(_req: Request, res: Response) {
+    const url = google_client.generateAuthUrl({
+      access_type: "offline",
+      scope: ["openid", "email", "profile"],
+      redirect_uri: env.google.redirect_uri,
+    });
+    res.redirect(url);
+  }
+
+  // GET /google/callback  — web: exchange code for tokens
+  async google_callback(req: Request, res: Response) {
+    const { code } = req.query as { code?: string };
+
+    if (!code) {
+      return sendError({
+        res,
+        statusCode: StatusCodes.BAD_REQUEST,
+        message: "Missing authorization code",
+      });
+    }
+
+    let google_user: { sub: string; email: string; name?: string };
+    try {
+      const { tokens } = await google_client.getToken({
+        code,
+        redirect_uri: env.google.redirect_uri,
+      });
+      google_client.setCredentials(tokens);
+      const ticket = await google_client.verifyIdToken({
+        idToken: tokens.id_token!,
+        audience: env.google.client_id,
+      });
+      const payload = ticket.getPayload()!;
+      google_user = {
+        sub: payload.sub,
+        email: payload.email!,
+        name: payload.name,
+      };
+    } catch {
+      return sendError({
+        res,
+        statusCode: StatusCodes.UNAUTHORIZED,
+        message: "Failed to exchange Google authorization code",
+      });
+    }
+
+    return this.#sign_in_with_google(res, google_user);
+  }
+
+  async #sign_in_with_google(
+    res: Response,
+    google_user: { sub: string; email: string; name?: string },
+  ) {
+    const existing_oauth = await db.oAuthAccount.findUnique({
+      where: { provider_provider_user_id: { provider: "google", provider_user_id: google_user.sub } },
+      include: { user: true },
+    });
+
+    if (existing_oauth) {
+      const user = existing_oauth.user;
+
+      if (user.account_status === AccountStatus.SUSPENDED) {
+        return sendError({
+          res,
+          statusCode: StatusCodes.FORBIDDEN,
+          message: "Account is suspended. Please contact an admin",
+        });
+      }
+
+      return this.#issue_tokens(res, user);
+    }
+
+    // No OAuth account — find or create the user by email
+    let user = await db.user.findUnique({ where: { email: google_user.email } });
+
+    if (user) {
+      if (user.account_status === AccountStatus.SUSPENDED) {
+        return sendError({
+          res,
+          statusCode: StatusCodes.FORBIDDEN,
+          message: "Account is suspended. Please contact an admin",
+        });
+      }
+      // Link the Google account to the existing user
+      await db.oAuthAccount.create({
+        data: { user_id: user.id, provider: "google", provider_user_id: google_user.sub },
+      });
+    } else {
+      user = await db.user.create({
+        data: {
+          email: google_user.email,
+          account_status: AccountStatus.ACTIVE,
+          oauth_accounts: {
+            create: { provider: "google", provider_user_id: google_user.sub },
+          },
+        },
+      });
+    }
+
+    return this.#issue_tokens(res, user);
+  }
+
+  async #issue_tokens(res: Response, user: { id: string; email: string; role: string }) {
+    const access_token = generate_access_token({
+      id: user.id,
+      email: user.email,
+      role: user.role,
+    });
+    const refresh_token = generate_refresh_token();
+    const expires_at = new Date(Date.now() + env.auth.refresh_expires_in);
+
+    await db.session.create({
+      data: { user_id: user.id, refresh_token, expires_at },
+    });
+
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.OK,
+      data: {
+        access_token,
+        refresh_token,
+        user: { id: user.id, email: user.email, role: user.role },
+      },
     });
   }
 }

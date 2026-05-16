@@ -100,7 +100,7 @@ enum BodyType {
 model User {
   id              String        @id @default(cuid())
   email           String        @unique
-  hashed_password String
+  hashed_password String?
   account_status  AccountStatus @default(PENDING_VERIFICATION)
   created_at      DateTime      @default(now())
   updated_at      DateTime      @updatedAt
@@ -126,8 +126,9 @@ model User {
   mealReports     MealReport[]
 
   // Meals created by this user
-  created_meals Meal[]
-  ingredients   Ingredient[]
+  created_meals  Meal[]
+  ingredients    Ingredient[]
+  oauth_accounts OAuthAccount[]
 
   @@index([email])
 }
@@ -479,6 +480,18 @@ model Token {
   expires_at DateTime
   used_at    DateTime?
   created_at DateTime  @default(now())
+}
+
+model OAuthAccount {
+  id               String   @id @default(cuid())
+  user_id          String
+  user             User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  provider         String
+  provider_user_id String
+  created_at       DateTime @default(now())
+
+  @@unique([provider, provider_user_id])
+  @@index([user_id])
 }
 
 model AIInteraction {

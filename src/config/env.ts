@@ -12,6 +12,11 @@ interface Config {
     port: number;
     cors_origin: string;
   };
+  google: {
+    client_id: string;
+    client_secret: string;
+    redirect_uri: string;
+  };
   rate_limiter: {
     max_requests: number;
     window_ms: number;
@@ -63,6 +68,11 @@ const envSchema = z.object({
   COMMON_RATE_LIMIT_MAX_REQUESTS: z.string().transform(Number).default(1000),
   COMMON_RATE_LIMIT_WINDOW_MS: z.string().transform(Number).default(20),
 
+  // Google OAuth
+  GOOGLE_CLIENT_ID: z.string(),
+  GOOGLE_CLIENT_SECRET: z.string(),
+  GOOGLE_REDIRECT_URI: z.string(),
+
   // auth
   JWT_SECRET: z.string(),
   REFRESH_SECRET: z.string(),
@@ -100,6 +110,11 @@ const envSchema = z.object({
 const parsed = envSchema.parse(process.env);
 
 export const env: Config = {
+  google: {
+    client_id: parsed.GOOGLE_CLIENT_ID,
+    client_secret: parsed.GOOGLE_CLIENT_SECRET,
+    redirect_uri: parsed.GOOGLE_REDIRECT_URI,
+  },
   server: {
     env_type: parsed.ENV_TYPE,
     host: parsed.HOST,

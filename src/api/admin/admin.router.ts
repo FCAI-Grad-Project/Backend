@@ -162,6 +162,7 @@ admin_router.get("/meals", async (req, res) => {
     type,
     is_approved,
     is_public,
+    is_public_requested,
   } = req.query as Record<string, string>;
 
   const result = await admin_service.get_all_meals(
@@ -171,6 +172,7 @@ admin_router.get("/meals", async (req, res) => {
     type,
     is_approved !== undefined ? is_approved === "true" : undefined,
     is_public !== undefined ? is_public === "true" : undefined,
+    is_public_requested !== undefined ? is_public_requested === "true" : undefined,
   );
 
   return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });

@@ -198,7 +198,7 @@ model UserGoals {
   // Adaptive TDEE — learned maintenance calories, separate from goal-adjusted target
   tdee_estimate         Float?
   // 0–100: how personalized the current target is (0 = formula only, 100 = fully adapted)
-  adaptation_confidence Float        @default(0)
+  adaptation_confidence Float     @default(0)
   last_adapted_at       DateTime?
   // Cumulative kcal correction applied across all adaptations
   adaptation_offset     Float?
@@ -300,8 +300,12 @@ model Meal {
   serving_unit                  String
   estimated_time_to_prepare_min Int
   recipe_instructions           String? @db.Text
-  is_public                     Boolean @default(false)
-  is_approved                   Boolean @default(false)
+
+  is_public_requested Boolean @default(false)
+  is_public_rejected  Boolean @default(false)
+
+  is_public   Boolean @default(false)
+  is_approved Boolean @default(false)
 
   created_by String?
   creator    User?   @relation(fields: [created_by], references: [id], onDelete: SetNull)

@@ -170,6 +170,7 @@ export class AdminService {
     type?: string,
     is_approved?: boolean,
     is_public?: boolean,
+    is_public_requested?: boolean,
   ) {
     const skip = (page - 1) * limit;
     const where: Prisma.MealWhereInput = {
@@ -179,6 +180,7 @@ export class AdminService {
       ...(type && { type: type as Prisma.EnumMealTypeFilter }),
       ...(is_approved !== undefined && { is_approved }),
       ...(is_public !== undefined && { is_public }),
+      ...(is_public_requested !== undefined && { is_public_requested }),
     };
 
     const [meals, total] = await Promise.all([
@@ -217,7 +219,7 @@ export class AdminService {
 
   async get_pending_meals(page: number = 1, limit: number = 10) {
     const skip = (page - 1) * limit;
-    const where: Prisma.MealWhereInput = { is_approved: false };
+    const where: Prisma.MealWhereInput = { is_public_requested: true, is_approved: false };
 
     const [meals, total] = await Promise.all([
       db.meal.findMany({
@@ -255,12 +257,16 @@ export class AdminService {
 
     return db.meal.update({
       where: { id: meal_id },
-      data: { is_approved },
+      data: is_approved
+        ? { is_approved: true, is_public: true, is_public_requested: false, is_public_rejected: false }
+        : { is_approved: false, is_public: false, is_public_requested: false, is_public_rejected: true },
       select: {
         id: true,
         name: true,
         is_approved: true,
         is_public: true,
+        is_public_requested: true,
+        is_public_rejected: true,
         updated_at: true,
       },
     });

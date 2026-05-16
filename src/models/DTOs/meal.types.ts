@@ -43,6 +43,8 @@ export interface MealResp {
 
   is_public: boolean;
   is_approved: boolean;
+  is_public_requested: boolean;
+  is_public_rejected: boolean;
 
   created_by: string | null;
   created_at: string; // ISO-8601

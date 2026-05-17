@@ -4,9 +4,13 @@ import { send_notification } from "../lib/notifications/notification.service";
 import logger from "../utils/logger";
 
 const MEAL_FIELDS = [
-  { reminder: "breakfast_reminder", time: "breakfast_time", label: "Breakfast" },
-  { reminder: "lunch_reminder",     time: "lunch_time",     label: "Lunch" },
-  { reminder: "dinner_reminder",    time: "dinner_time",    label: "Dinner" },
+  {
+    reminder: "breakfast_reminder",
+    time: "breakfast_time",
+    label: "Breakfast",
+  },
+  { reminder: "lunch_reminder", time: "lunch_time", label: "Lunch" },
+  { reminder: "dinner_reminder", time: "dinner_time", label: "Dinner" },
 ] as const;
 
 async function fire_reminders() {
@@ -62,8 +66,13 @@ async function fire_reminders() {
       if (!settings[meal.reminder]) continue;
       if (settings[meal.time] !== local_time_str) continue;
 
-      send_notification(profile.user_id, `${meal.label} reminder`, `Time for ${meal.label.toLowerCase()}! Don't forget to log your meal.`)
-        .catch((err) => logger.error(`FCM error for user ${profile.user_id}: ${err}`));
+      send_notification(
+        profile.user_id,
+        `${meal.label} reminder`,
+        `Time for ${meal.label.toLowerCase()}! Don't forget to log your meal.`,
+      ).catch((err) =>
+        logger.error(`FCM error for user ${profile.user_id}: ${err}`),
+      );
     }
   }
 }

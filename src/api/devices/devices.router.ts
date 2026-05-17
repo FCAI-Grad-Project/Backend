@@ -19,11 +19,11 @@ devices_router.post("/token", auth_middleware, async (req: Request, res) => {
     });
   }
 
-  if (platform !== "android" && platform !== "ios") {
+  if (platform !== "android" && platform !== "ios" && platform !== "web") {
     return sendError({
       res,
       statusCode: StatusCodes.BAD_REQUEST,
-      message: "platform must be 'android' or 'ios'",
+      message: "platform must be 'android' or 'ios' or web",
     });
   }
 

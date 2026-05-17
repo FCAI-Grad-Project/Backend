@@ -9,3 +9,4 @@ README.md
 *.md
 secrets/
 firebase-admin.json
+k6_tests

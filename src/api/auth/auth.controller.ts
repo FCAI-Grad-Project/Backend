@@ -79,7 +79,8 @@ export class AuthController {
       return sendError({
         res,
         statusCode: StatusCodes.BAD_REQUEST,
-        message: "This account uses Google sign-in. Please sign in with Google.",
+        message:
+          "This account uses Google sign-in. Please sign in with Google.",
       });
     }
 
@@ -155,7 +156,9 @@ export class AuthController {
     });
 
     const verify_token = crypto.randomBytes(32).toString("hex");
-    const expires_at = new Date(Date.now() + env.auth.email_verify_token_expires_in);
+    const expires_at = new Date(
+      Date.now() + env.auth.email_verify_token_expires_in,
+    );
 
     await db.token.create({
       data: {
@@ -324,7 +327,9 @@ export class AuthController {
         user_id: user.id,
         type: "PASSWORD_RESET",
         expires_at: { gt: new Date() },
-        created_at: { gt: new Date(Date.now() - env.auth.token_resend_cooldown) },
+        created_at: {
+          gt: new Date(Date.now() - env.auth.token_resend_cooldown),
+        },
       },
     });
     if (recent) {
@@ -336,7 +341,9 @@ export class AuthController {
     }
 
     const reset_token = crypto.randomBytes(32).toString("hex");
-    const expires_at = new Date(Date.now() + env.auth.password_reset_token_expires_in);
+    const expires_at = new Date(
+      Date.now() + env.auth.password_reset_token_expires_in,
+    );
 
     await db.token.deleteMany({
       where: {
@@ -445,7 +452,9 @@ export class AuthController {
         user_id: user.id,
         type: "EMAIL_VERIFICATION",
         expires_at: { gt: new Date() },
-        created_at: { gt: new Date(Date.now() - env.auth.token_resend_cooldown) },
+        created_at: {
+          gt: new Date(Date.now() - env.auth.token_resend_cooldown),
+        },
       },
     });
     if (recent) {
@@ -458,7 +467,9 @@ export class AuthController {
     }
 
     const verify_token = crypto.randomBytes(32).toString("hex");
-    const expires_at = new Date(Date.now() + env.auth.email_verify_token_expires_in);
+    const expires_at = new Date(
+      Date.now() + env.auth.email_verify_token_expires_in,
+    );
 
     await db.token.deleteMany({
       where: { user_id: user.id, type: "EMAIL_VERIFICATION" },
@@ -474,7 +485,7 @@ export class AuthController {
 
     if (env.server.env_type === "development") {
       logger.debug(
-        `[DEV] Resent verification token for ${email}: ${verify_token}`,
+        `[DEV] Re-sent verification token for ${email}: ${verify_token}`,
       );
     }
     if (env.server.env_type === "production") {
@@ -561,7 +572,8 @@ export class AuthController {
       return sendError({
         res,
         statusCode: StatusCodes.BAD_REQUEST,
-        message: "This account uses Google sign-in and has no password to change.",
+        message:
+          "This account uses Google sign-in and has no password to change.",
       });
     }
 
@@ -716,7 +728,12 @@ export class AuthController {
     google_user: { sub: string; email: string; name?: string },
   ) {
     const existing_oauth = await db.oAuthAccount.findUnique({
-      where: { provider_provider_user_id: { provider: "google", provider_user_id: google_user.sub } },
+      where: {
+        provider_provider_user_id: {
+          provider: "google",
+          provider_user_id: google_user.sub,
+        },
+      },
       include: { user: true },
     });
 
@@ -735,7 +752,9 @@ export class AuthController {
     }
 
     // No OAuth account — find or create the user by email
-    let user = await db.user.findUnique({ where: { email: google_user.email } });
+    let user = await db.user.findUnique({
+      where: { email: google_user.email },
+    });
 
     if (user) {
       if (user.account_status === AccountStatus.SUSPENDED) {
@@ -747,7 +766,11 @@ export class AuthController {
       }
       // Link the Google account to the existing user
       await db.oAuthAccount.create({
-        data: { user_id: user.id, provider: "google", provider_user_id: google_user.sub },
+        data: {
+          user_id: user.id,
+          provider: "google",
+          provider_user_id: google_user.sub,
+        },
       });
     } else {
       user = await db.user.create({
@@ -764,7 +787,10 @@ export class AuthController {
     return this.#issue_tokens(res, user);
   }
 
-  async #issue_tokens(res: Response, user: { id: string; email: string; role: string }) {
+  async #issue_tokens(
+    res: Response,
+    user: { id: string; email: string; role: string },
+  ) {
     const access_token = generate_access_token({
       id: user.id,
       email: user.email,

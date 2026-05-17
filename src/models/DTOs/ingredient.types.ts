@@ -30,6 +30,9 @@ export interface IngredientResp {
 const IngredientBaseSchema = z.object({
   name: z.string().min(1, "Name is required").max(100),
 
+  barcode: z.string().max(50).optional().nullable(),
+  brand: z.string().max(100).optional().nullable(),
+
   protein_per_100g: z.number().nonnegative(),
   fat_per_100g: z.number().nonnegative(),
   carbs_per_100g: z.number().nonnegative(),

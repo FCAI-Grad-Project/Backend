@@ -326,6 +326,9 @@ model Ingredient {
 
   image_key String?
 
+  barcode String? @unique
+  brand   String?
+
   protein_per_100g  Float
   fat_per_100g      Float
   carbs_per_100g    Float

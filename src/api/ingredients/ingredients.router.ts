@@ -107,6 +107,16 @@ ingredients_router.delete(
   },
 );
 
+ingredients_router.get("/barcode/:barcode", async (req, res) => {
+  const barcode = req.params.barcode;
+  const ingredient = await ing_service.get_ingredient_by_barcode(barcode);
+  return sendSuccess({
+    res,
+    statusCode: StatusCodes.OK,
+    data: ingredient,
+  });
+}); //new route
+
 ingredients_router.get("/:ingredient_id", async (req, res) => {
   const ing_id: string = req.params.ingredient_id;
   const ingredient = await ing_service.get_ingredient(ing_id);

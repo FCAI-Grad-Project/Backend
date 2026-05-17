@@ -41,3 +41,8 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 .todo*
 
 /k6_tests
+
+src/SR-Leg_ASC
+data/fetchEgyptianProducts.ts
+prisma/convertToJson.ts
+.claude/settings.local.json

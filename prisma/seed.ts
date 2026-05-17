@@ -174,6 +174,14 @@ async function main() {
         description: "Sauces, dressings, and condiments",
       },
     }),
+    prisma.ingredientType.upsert({
+      where: { name: "Beverage" },
+      update: {},
+      create: {
+        name: "Beverage",
+        description: "Soft drinks, water, energy drinks, coffee, tea, and other drinks",
+      },
+    }),
   ]);
 
   const [protein, vegetable, fruit, grain, dairy, fatOil, spice] =

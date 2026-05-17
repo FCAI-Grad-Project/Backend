@@ -30,6 +30,21 @@ export class IngredientService {
     return addImageURL(ingredient, MEAL_BUCKET);
   }
 
+  async get_ingredient_by_barcode(barcode: string) {
+    const ingredient = await db.ingredient.findUnique({
+      where: { barcode },
+      include: { type: true },
+    });
+
+    if (!ingredient) {
+      throw new AppError(
+        `no product found for barcode: ${barcode}`,
+        StatusCodes.NOT_FOUND,
+      );
+    }
+    return addImageURL(ingredient, MEAL_BUCKET);
+  }
+
   async get_ingredients(
     page: number = 1,
     limit: number = 10,

@@ -17,9 +17,6 @@ interface Config {
     client_secret: string;
     redirect_uri: string;
   };
-  firebase: {
-    service_account_json: string;
-  };
   mail: {
     api_key: string | undefined;
     is_sandbox: boolean | undefined;
@@ -78,10 +75,13 @@ const envSchema = z.object({
   JWT_SECRET: z.string(),
   REFRESH_SECRET: z.string(),
   JWT_EXPIRES_IN: z.string().default("1d"),
-  REFRESH_EXPIRES_IN: z.string().transform(Number).default(604800000),        // 7 days
+  REFRESH_EXPIRES_IN: z.string().transform(Number).default(604800000), // 7 days
   EMAIL_VERIFY_TOKEN_EXPIRES_IN: z.string().transform(Number).default(86400000), // 24 hours
-  PASSWORD_RESET_TOKEN_EXPIRES_IN: z.string().transform(Number).default(3600000), // 1 hour
-  TOKEN_RESEND_COOLDOWN: z.string().transform(Number).default(60000),           // 60 seconds
+  PASSWORD_RESET_TOKEN_EXPIRES_IN: z
+    .string()
+    .transform(Number)
+    .default(3600000), // 1 hour
+  TOKEN_RESEND_COOLDOWN: z.string().transform(Number).default(60000), // 60 seconds
 
   // MAIL
   MAIL_API_KEY: z.string().optional(),

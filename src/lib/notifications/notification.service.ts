@@ -1,5 +1,4 @@
 import admin from "firebase-admin";
-import { env } from "../../config/env";
 import { db } from "../db";
 import logger from "../../utils/logger";
 
@@ -7,9 +6,8 @@ let initialized = false;
 
 function get_app(): admin.app.App {
   if (!initialized) {
-    const service_account = JSON.parse(env.firebase.service_account_json);
     admin.initializeApp({
-      credential: admin.credential.cert(service_account),
+      credential: admin.credential.applicationDefault(),
     });
     initialized = true;
   }

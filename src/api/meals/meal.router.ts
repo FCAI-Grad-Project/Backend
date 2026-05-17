@@ -1,6 +1,9 @@
 import express, { type Request, Router } from "express";
 
-import { auth_middleware } from "../../middleware/auth.middleware";
+import {
+  auth_middleware,
+  optional_auth_middleware,
+} from "../../middleware/auth.middleware";
 import { sendError, sendSuccess } from "../../utils/send_response";
 import { StatusCodes } from "http-status-codes";
 import { validateRequest } from "../../middleware/validateRequest";
@@ -51,7 +54,11 @@ meal_router.get("/", async (req, res) => {
     }
 
     const min_coverage_num = parseFloat(min_coverage);
-    if (isNaN(min_coverage_num) || min_coverage_num < 0 || min_coverage_num > 1) {
+    if (
+      isNaN(min_coverage_num) ||
+      min_coverage_num < 0 ||
+      min_coverage_num > 1
+    ) {
       return sendError({
         res,
         statusCode: StatusCodes.BAD_REQUEST,
@@ -214,24 +221,50 @@ meal_router.delete(
   },
 );
 
-meal_router.get("/:meal_id", async (req, res) => {
-  const meal_id = req.params.meal_id;
+meal_router.get(
+  "/:meal_id",
+  optional_auth_middleware,
+  async (req: Request, res) => {
+    const meal_id = req.params.meal_id! as string;
 
-  const meal = await meal_service.get_meal_by_id(meal_id);
+    const meal = await meal_service.get_meal_by_id(
+      meal_id,
+      req.user?.id,
+      req.user?.role,
+    );
 
-  if (!meal) {
-    return sendError({
+    if (!meal) {
+      return sendError({
+        res,
+        statusCode: StatusCodes.NOT_FOUND,
+        message: "Meal not found",
+      });
+    }
+    return sendSuccess({
       res,
-      statusCode: StatusCodes.NOT_FOUND,
-      message: "Meal not found",
+      statusCode: StatusCodes.OK,
+      data: meal,
     });
-  }
-  return sendSuccess({
-    res,
-    statusCode: StatusCodes.OK,
-    data: meal,
-  });
-});
+  },
+);
+
+meal_router.post(
+  "/:meal_id/request-public",
+  auth_middleware,
+  async (req: Request, res) => {
+    const user_id = req.user!.id;
+    const meal_id = req.params.meal_id;
+
+    const meal = await meal_service.request_public(meal_id, user_id);
+
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.OK,
+      message: "Public request submitted",
+      data: meal,
+    });
+  },
+);
 
 meal_router.put(
   "/:meal_id",

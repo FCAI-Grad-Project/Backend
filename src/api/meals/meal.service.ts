@@ -28,7 +28,7 @@ async function transformMeals(meals: any[]) {
 }
 
 export class MealService {
-  async get_meal_by_id(meal_id: string) {
+  async get_meal_by_id(meal_id: string, requester_id?: string, requester_role?: string) {
     const meal = await db.meal.findUnique({
       where: { id: meal_id },
       include: {
@@ -51,7 +51,54 @@ export class MealService {
       },
     });
 
+    if (!meal) return null;
+
+    if (!meal.is_public) {
+      const isOwner = requester_id && meal.created_by === requester_id;
+      const isAdmin = requester_role === Role.ADMIN;
+      if (!isOwner && !isAdmin) {
+        throw new AppError("Forbidden", StatusCodes.FORBIDDEN);
+      }
+    }
+
     return await transformMeal(meal);
+  }
+
+  async request_public(meal_id: string, user_id: string) {
+    const meal = await db.meal.findUnique({ where: { id: meal_id } });
+    if (!meal) throw new AppError("Meal not found", StatusCodes.NOT_FOUND);
+
+    if (meal.created_by !== user_id) {
+      throw new AppError("Forbidden", StatusCodes.FORBIDDEN);
+    }
+    if (meal.is_public && meal.is_approved) {
+      throw new AppError("Meal is already public", StatusCodes.BAD_REQUEST);
+    }
+    if (meal.is_public_rejected) {
+      throw new AppError(
+        "Your public request was rejected by an admin",
+        StatusCodes.BAD_REQUEST,
+      );
+    }
+    if (meal.is_public_requested) {
+      throw new AppError(
+        "Public request is already pending",
+        StatusCodes.BAD_REQUEST,
+      );
+    }
+
+    return db.meal.update({
+      where: { id: meal_id },
+      data: { is_public_requested: true },
+      select: {
+        id: true,
+        name: true,
+        is_public: true,
+        is_approved: true,
+        is_public_requested: true,
+        is_public_rejected: true,
+      },
+    });
   }
 
   async get_meals(

@@ -44,3 +44,16 @@ auth_router.post(
     await controller.change_password(req, res);
   },
 );
+
+// Google OAuth
+auth_router.post("/google/token", async (req, res) => {
+  await controller.google_token(req, res);
+});
+
+auth_router.get("/google", async (req, res) => {
+  await controller.google_redirect(req, res);
+});
+
+auth_router.get("/google/callback", async (req, res) => {
+  await controller.google_callback(req, res);
+});

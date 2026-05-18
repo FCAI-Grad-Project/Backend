@@ -63,9 +63,6 @@ const envSchema = z.object({
   PORT: z.string().transform(Number).default(3000),
   CORS_ORIGIN: z.string(),
 
-  // Firebase
-  FIREBASE_SERVICE_ACCOUNT_JSON: z.string(),
-
   // Google OAuth (required in production, optional in development/testing)
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
@@ -111,19 +108,35 @@ const envSchema = z.object({
   REDIS_PORT: z.string().transform(Number).default(6379),
 });
 
-const parsed = envSchema.superRefine((data, ctx) => {
-  if (data.ENV_TYPE === "production") {
-    if (!data.GOOGLE_CLIENT_ID)
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "GOOGLE_CLIENT_ID is required in production", path: ["GOOGLE_CLIENT_ID"] });
-    if (!data.GOOGLE_CLIENT_SECRET)
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "GOOGLE_CLIENT_SECRET is required in production", path: ["GOOGLE_CLIENT_SECRET"] });
-    if (!data.GOOGLE_REDIRECT_URI)
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "GOOGLE_REDIRECT_URI is required in production", path: ["GOOGLE_REDIRECT_URI"] });
-  }
-}).parse(process.env);
+const parsed = envSchema
+  .superRefine((data, ctx) => {
+    if (data.ENV_TYPE === "production") {
+      if (!data.GOOGLE_CLIENT_ID)
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "GOOGLE_CLIENT_ID is required in production",
+          path: ["GOOGLE_CLIENT_ID"],
+        });
+      if (!data.GOOGLE_CLIENT_SECRET)
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "GOOGLE_CLIENT_SECRET is required in production",
+          path: ["GOOGLE_CLIENT_SECRET"],
+        });
+      if (!data.GOOGLE_REDIRECT_URI)
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "GOOGLE_REDIRECT_URI is required in production",
+          path: ["GOOGLE_REDIRECT_URI"],
+        });
+    }
+  })
+  .parse(process.env);
 
 const google_configured =
-  parsed.GOOGLE_CLIENT_ID && parsed.GOOGLE_CLIENT_SECRET && parsed.GOOGLE_REDIRECT_URI;
+  parsed.GOOGLE_CLIENT_ID &&
+  parsed.GOOGLE_CLIENT_SECRET &&
+  parsed.GOOGLE_REDIRECT_URI;
 
 export const env: Config = {
   google: google_configured

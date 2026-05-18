@@ -49,3 +49,4 @@ prisma/convertToJson.ts
 secrets/
 *.json
 firebase-admin.json
+test-notifications

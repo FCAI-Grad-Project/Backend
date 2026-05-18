@@ -278,7 +278,21 @@ export type UpdateIngredientEntryBodyType = z.infer<
 export type AnalyzeImageBodyType = z.infer<typeof AnalyzeImageBody>;
 export type AIMealAnalysisResultType = z.infer<typeof AIMealAnalysisResult>;
 export type ConfirmImageLogBodyType = z.infer<typeof ConfirmImageLogBody>;
+export const StatsQuery = z
+  .object({
+    from: DateParam.optional(),
+    to: DateParam.optional(),
+  })
+  .refine(
+    (data) => {
+      if (data.from && data.to) return data.from <= data.to;
+      return true;
+    },
+    { message: "'from' must be before or equal to 'to'", path: ["from"] },
+  );
+
 export type AddBodyMeasurementsType = z.infer<typeof BodyMeasurementsSchema>;
 export type UpdateBodyMeasurementsType = z.infer<
   typeof UpdateBodyMeasurementsScema
 >;
+export type StatsQueryType = z.infer<typeof StatsQuery>;

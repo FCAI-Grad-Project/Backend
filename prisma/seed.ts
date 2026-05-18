@@ -1,7 +1,6 @@
 import "dotenv/config";
 import {
   PrismaClient,
-  MealType,
   ActivityLevel,
   ProgressPace,
   CookingSkill,
@@ -10,9 +9,48 @@ import {
   Role,
 } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
+import fs from "fs";
+import path from "path";
 
 const pool = new PrismaPg({ connectionString: `${process.env.POSTGRES_URL}` });
 const prisma = new PrismaClient({ adapter: pool });
+
+interface IngredientEntry {
+  name: string;
+  ingredient_type: string;
+  calories_per_100g: number;
+  protein_per_100g: number;
+  fat_per_100g: number;
+  carbs_per_100g: number;
+  fiber_per_100g: number;
+  base_unit_weight: number;
+}
+
+interface ProductEntry extends IngredientEntry {
+  barcode: string;
+  brand: string | null;
+}
+
+const BATCH = 500;
+
+async function insertInBatches<T extends object>(
+  label: string,
+  items: T[],
+  mapper: (item: T) => object,
+) {
+  let inserted = 0;
+  for (let i = 0; i < items.length; i += BATCH) {
+    const chunk = items.slice(i, i + BATCH);
+    const result = await prisma.ingredient.createMany({
+      data: chunk.map(mapper) as any,
+      skipDuplicates: true,
+    });
+    inserted += result.count;
+    process.stdout.write(`  ${label}: ${i + chunk.length}/${items.length}\r`);
+  }
+  console.log(`✅ ${inserted} inserted from ${label}         `);
+  return inserted;
+}
 
 async function main() {
   console.log("🌱 Seeding database...");
@@ -57,7 +95,7 @@ async function main() {
           daily_fat_target: 65,
           daily_calorie_target: 2185,
           goal_type: GoalType.MAINTAIN,
-          dietary_type: DietaryType.BALANCED  ,
+          dietary_type: DietaryType.BALANCED,
         },
       },
     },
@@ -69,7 +107,7 @@ async function main() {
   // ----------------------------------------------------------------
   const userPassword = await Bun.password.hash("User@123456");
 
-  const testUser = await prisma.user.upsert({
+  await prisma.user.upsert({
     where: { email: "user@app.com" },
     update: {},
     create: {
@@ -110,7 +148,7 @@ async function main() {
       },
     },
   });
-  console.log(`✅ Test user: ${testUser.email}`);
+  console.log(`✅ Test user: user@app.com`);
 
   // ----------------------------------------------------------------
   // 3. INGREDIENT TYPES
@@ -179,347 +217,17 @@ async function main() {
       update: {},
       create: {
         name: "Beverage",
-        description: "Soft drinks, water, energy drinks, coffee, tea, and other drinks",
+        description:
+          "Soft drinks, water, energy drinks, coffee, tea, and other drinks",
       },
     }),
   ]);
 
-  const [protein, vegetable, fruit, grain, dairy, fatOil, spice] =
-    ingredientTypes;
+  const typeMap = Object.fromEntries(ingredientTypes.map((t) => [t.name, t.id]));
   console.log(`✅ ${ingredientTypes.length} ingredient types`);
 
   // ----------------------------------------------------------------
-  // 4. INGREDIENTS
-  // ----------------------------------------------------------------
-  const ingredients = await Promise.all([
-    // Proteins
-    prisma.ingredient.upsert({
-      where: { name: "Chicken Breast" },
-      update: {},
-      create: {
-        name: "Chicken Breast",
-        protein_per_100g: 31,
-        fat_per_100g: 3.6,
-        carbs_per_100g: 0,
-        calories_per_100g: 165,
-        base_unit_weight: 150,
-        ingredient_type_id: protein.id,
-        created_by: admin.id,
-      },
-    }),
-    prisma.ingredient.upsert({
-      where: { name: "Salmon Fillet" },
-      update: {},
-      create: {
-        name: "Salmon Fillet",
-        protein_per_100g: 25,
-        fat_per_100g: 13,
-        carbs_per_100g: 0,
-        calories_per_100g: 208,
-        base_unit_weight: 150,
-        ingredient_type_id: protein.id,
-        created_by: admin.id,
-      },
-    }),
-    prisma.ingredient.upsert({
-      where: { name: "Eggs" },
-      update: {},
-      create: {
-        name: "Eggs",
-        protein_per_100g: 13,
-        fat_per_100g: 11,
-        carbs_per_100g: 1.1,
-        calories_per_100g: 155,
-        base_unit_weight: 50,
-        ingredient_type_id: protein.id,
-        created_by: admin.id,
-      },
-    }),
-    prisma.ingredient.upsert({
-      where: { name: "Tuna (canned)" },
-      update: {},
-      create: {
-        name: "Tuna (canned)",
-        protein_per_100g: 26,
-        fat_per_100g: 1,
-        carbs_per_100g: 0,
-        calories_per_100g: 116,
-        base_unit_weight: 100,
-        ingredient_type_id: protein.id,
-        created_by: admin.id,
-      },
-    }),
-    prisma.ingredient.upsert({
-      where: { name: "Ground Beef (lean)" },
-      update: {},
-      create: {
-        name: "Ground Beef (lean)",
-        protein_per_100g: 26,
-        fat_per_100g: 10,
-        carbs_per_100g: 0,
-        calories_per_100g: 215,
-        base_unit_weight: 100,
-        ingredient_type_id: protein.id,
-        created_by: admin.id,
-      },
-    }),
-
-    // Vegetables
-    prisma.ingredient.upsert({
-      where: { name: "Broccoli" },
-      update: {},
-      create: {
-        name: "Broccoli",
-        protein_per_100g: 2.8,
-        fat_per_100g: 0.4,
-        carbs_per_100g: 7,
-        calories_per_100g: 34,
-        base_unit_weight: 90,
-        ingredient_type_id: vegetable.id,
-        created_by: admin.id,
-      },
-    }),
-    prisma.ingredient.upsert({
-      where: { name: "Spinach" },
-      update: {},
-      create: {
-        name: "Spinach",
-        protein_per_100g: 2.9,
-        fat_per_100g: 0.4,
-        carbs_per_100g: 3.6,
-        calories_per_100g: 23,
-        base_unit_weight: 30,
-        ingredient_type_id: vegetable.id,
-        created_by: admin.id,
-      },
-    }),
-    prisma.ingredient.upsert({
-      where: { name: "Cherry Tomatoes" },
-      update: {},
-      create: {
-        name: "Cherry Tomatoes",
-        protein_per_100g: 0.9,
-        fat_per_100g: 0.2,
-        carbs_per_100g: 3.9,
-        calories_per_100g: 18,
-        base_unit_weight: 17,
-        ingredient_type_id: vegetable.id,
-        created_by: admin.id,
-      },
-    }),
-    prisma.ingredient.upsert({
-      where: { name: "Avocado" },
-      update: {},
-      create: {
-        name: "Avocado",
-        protein_per_100g: 2,
-        fat_per_100g: 15,
-        carbs_per_100g: 9,
-        calories_per_100g: 160,
-        base_unit_weight: 150,
-        ingredient_type_id: vegetable.id,
-        created_by: admin.id,
-      },
-    }),
-    prisma.ingredient.upsert({
-      where: { name: "Sweet Potato" },
-      update: {},
-      create: {
-        name: "Sweet Potato",
-        protein_per_100g: 1.6,
-        fat_per_100g: 0.1,
-        carbs_per_100g: 20,
-        calories_per_100g: 86,
-        base_unit_weight: 130,
-        ingredient_type_id: vegetable.id,
-        created_by: admin.id,
-      },
-    }),
-
-    // Fruits
-    prisma.ingredient.upsert({
-      where: { name: "Banana" },
-      update: {},
-      create: {
-        name: "Banana",
-        protein_per_100g: 1.1,
-        fat_per_100g: 0.3,
-        carbs_per_100g: 23,
-        calories_per_100g: 89,
-        base_unit_weight: 118,
-        ingredient_type_id: fruit.id,
-        created_by: admin.id,
-      },
-    }),
-    prisma.ingredient.upsert({
-      where: { name: "Blueberries" },
-      update: {},
-      create: {
-        name: "Blueberries",
-        protein_per_100g: 0.7,
-        fat_per_100g: 0.3,
-        carbs_per_100g: 14,
-        calories_per_100g: 57,
-        base_unit_weight: 5,
-        ingredient_type_id: fruit.id,
-        created_by: admin.id,
-      },
-    }),
-
-    // Grains
-    prisma.ingredient.upsert({
-      where: { name: "Brown Rice (cooked)" },
-      update: {},
-      create: {
-        name: "Brown Rice (cooked)",
-        protein_per_100g: 2.6,
-        fat_per_100g: 0.9,
-        carbs_per_100g: 23,
-        calories_per_100g: 111,
-        base_unit_weight: 195,
-        ingredient_type_id: grain.id,
-        created_by: admin.id,
-      },
-    }),
-    prisma.ingredient.upsert({
-      where: { name: "Rolled Oats" },
-      update: {},
-      create: {
-        name: "Rolled Oats",
-        protein_per_100g: 13,
-        fat_per_100g: 7,
-        carbs_per_100g: 68,
-        calories_per_100g: 389,
-        base_unit_weight: 40,
-        ingredient_type_id: grain.id,
-        created_by: admin.id,
-      },
-    }),
-    prisma.ingredient.upsert({
-      where: { name: "Whole Wheat Bread" },
-      update: {},
-      create: {
-        name: "Whole Wheat Bread",
-        protein_per_100g: 9,
-        fat_per_100g: 3.5,
-        carbs_per_100g: 43,
-        calories_per_100g: 247,
-        base_unit_weight: 30,
-        ingredient_type_id: grain.id,
-        created_by: admin.id,
-      },
-    }),
-    prisma.ingredient.upsert({
-      where: { name: "Quinoa (cooked)" },
-      update: {},
-      create: {
-        name: "Quinoa (cooked)",
-        protein_per_100g: 4.4,
-        fat_per_100g: 1.9,
-        carbs_per_100g: 22,
-        calories_per_100g: 120,
-        base_unit_weight: 185,
-        ingredient_type_id: grain.id,
-        created_by: admin.id,
-      },
-    }),
-
-    // Dairy
-    prisma.ingredient.upsert({
-      where: { name: "Greek Yogurt (plain)" },
-      update: {},
-      create: {
-        name: "Greek Yogurt (plain)",
-        protein_per_100g: 10,
-        fat_per_100g: 0.4,
-        carbs_per_100g: 3.6,
-        calories_per_100g: 59,
-        base_unit_weight: 170,
-        ingredient_type_id: dairy.id,
-        created_by: admin.id,
-      },
-    }),
-    prisma.ingredient.upsert({
-      where: { name: "Cheddar Cheese" },
-      update: {},
-      create: {
-        name: "Cheddar Cheese",
-        protein_per_100g: 25,
-        fat_per_100g: 33,
-        carbs_per_100g: 1.3,
-        calories_per_100g: 402,
-        base_unit_weight: 28,
-        ingredient_type_id: dairy.id,
-        created_by: admin.id,
-      },
-    }),
-    prisma.ingredient.upsert({
-      where: { name: "Milk (whole)" },
-      update: {},
-      create: {
-        name: "Milk (whole)",
-        protein_per_100g: 3.2,
-        fat_per_100g: 3.9,
-        carbs_per_100g: 4.8,
-        calories_per_100g: 61,
-        base_unit_weight: 240,
-        ingredient_type_id: dairy.id,
-        created_by: admin.id,
-      },
-    }),
-
-    // Fats & Oils
-    prisma.ingredient.upsert({
-      where: { name: "Olive Oil" },
-      update: {},
-      create: {
-        name: "Olive Oil",
-        protein_per_100g: 0,
-        fat_per_100g: 100,
-        carbs_per_100g: 0,
-        calories_per_100g: 884,
-        base_unit_weight: 14,
-        ingredient_type_id: fatOil.id,
-        created_by: admin.id,
-      },
-    }),
-    prisma.ingredient.upsert({
-      where: { name: "Almonds" },
-      update: {},
-      create: {
-        name: "Almonds",
-        protein_per_100g: 21,
-        fat_per_100g: 50,
-        carbs_per_100g: 22,
-        calories_per_100g: 579,
-        base_unit_weight: 24,
-        ingredient_type_id: fatOil.id,
-        created_by: admin.id,
-      },
-    }),
-
-    // Spices
-    prisma.ingredient.upsert({
-      where: { name: "Garlic" },
-      update: {},
-      create: {
-        name: "Garlic",
-        protein_per_100g: 6.4,
-        fat_per_100g: 0.5,
-        carbs_per_100g: 33,
-        calories_per_100g: 149,
-        base_unit_weight: 3,
-        ingredient_type_id: spice.id,
-        created_by: admin.id,
-      },
-    }),
-  ]);
-
-  const ingredientMap = Object.fromEntries(ingredients.map((i) => [i.name, i]));
-  console.log(`✅ ${ingredients.length} ingredients`);
-
-  // ----------------------------------------------------------------
-  // 5. ALLERGIES
+  // 4. ALLERGIES
   // ----------------------------------------------------------------
   const allergies = await Promise.all([
     prisma.allergy.upsert({
@@ -581,7 +289,7 @@ async function main() {
   console.log(`✅ ${allergies.length} allergies`);
 
   // ----------------------------------------------------------------
-  // 6. TAGS
+  // 5. TAGS
   // ----------------------------------------------------------------
   const tags = await Promise.all([
     prisma.tag.upsert({
@@ -637,290 +345,10 @@ async function main() {
       create: { name: "Keto", description: "Very low carb, high fat" },
     }),
   ]);
-
-  const tagMap = Object.fromEntries(tags.map((t) => [t.name, t]));
   console.log(`✅ ${tags.length} tags`);
 
   // ----------------------------------------------------------------
-  // 7. MEALS  (admin is the creator)
-  // ----------------------------------------------------------------
-
-  // Helper: compute macro contributions from ingredients
-  function calcContributions(
-    ingredient: (typeof ingredients)[0],
-    quantity: number,
-    unit: string,
-  ) {
-    // Assume quantity is in grams for simplicity; adjust if unit differs
-    const factor =
-      unit === "g"
-        ? quantity / 100
-        : (quantity * ingredient.base_unit_weight) / 100;
-    return {
-      calories_contribution: parseFloat(
-        (ingredient.calories_per_100g * factor).toFixed(2),
-      ),
-      protein_contribution: parseFloat(
-        (ingredient.protein_per_100g * factor).toFixed(2),
-      ),
-      carb_contribution: parseFloat(
-        (ingredient.carbs_per_100g * factor).toFixed(2),
-      ),
-      fat_contribution: parseFloat(
-        (ingredient.fat_per_100g * factor).toFixed(2),
-      ),
-    };
-  }
-
-  // --- Meal 1: Grilled Chicken & Brown Rice ---
-  const meal1 = await prisma.meal.create({
-    data: {
-      name: "Grilled Chicken & Brown Rice Bowl",
-      description:
-        "A simple, high-protein meal-prep staple with lean chicken and complex carbs.",
-      type: MealType.LUNCH,
-      protein_grams: 52,
-      carb_grams: 46,
-      fat_grams: 9,
-      serving_size: 400,
-      serving_unit: "g",
-      estimated_time_to_prepare_min: 30,
-      recipe_instructions: `1. Season chicken breast with garlic, salt, and pepper.\n2. Grill over medium-high heat for 6–7 minutes per side until cooked through.\n3. Rest for 5 minutes, then slice.\n4. Serve over cooked brown rice with steamed broccoli on the side.`,
-      is_public: true,
-      is_approved: true,
-      created_by: admin.id,
-      ingredients: {
-        create: [
-          {
-            ingredient_id: ingredientMap["Chicken Breast"].id,
-            quantity: 150,
-            unit: "g",
-            ...calcContributions(ingredientMap["Chicken Breast"], 150, "g"),
-          },
-          {
-            ingredient_id: ingredientMap["Brown Rice (cooked)"].id,
-            quantity: 195,
-            unit: "g",
-            ...calcContributions(
-              ingredientMap["Brown Rice (cooked)"],
-              195,
-              "g",
-            ),
-          },
-          {
-            ingredient_id: ingredientMap["Broccoli"].id,
-            quantity: 90,
-            unit: "g",
-            ...calcContributions(ingredientMap["Broccoli"], 90, "g"),
-          },
-          {
-            ingredient_id: ingredientMap["Olive Oil"].id,
-            quantity: 10,
-            unit: "g",
-            ...calcContributions(ingredientMap["Olive Oil"], 10, "g"),
-          },
-          {
-            ingredient_id: ingredientMap["Garlic"].id,
-            quantity: 5,
-            unit: "g",
-            ...calcContributions(ingredientMap["Garlic"], 5, "g"),
-          },
-        ],
-      },
-      tags: {
-        create: [
-          { tag_id: tagMap["High Protein"].id, is_auto_assigned: true },
-          { tag_id: tagMap["Meal Prep"].id },
-          { tag_id: tagMap["Gluten Free"].id, is_auto_assigned: true },
-          { tag_id: tagMap["Dairy Free"].id, is_auto_assigned: true },
-        ],
-      },
-    },
-  });
-
-  // --- Meal 2: Salmon with Spinach & Avocado ---
-  const meal2 = await prisma.meal.create({
-    data: {
-      name: "Baked Salmon with Spinach & Avocado",
-      description:
-        "Omega-3-rich salmon over fresh spinach with creamy avocado.",
-      type: MealType.DINNER,
-      protein_grams: 42,
-      carb_grams: 12,
-      fat_grams: 35,
-      serving_size: 350,
-      serving_unit: "g",
-      estimated_time_to_prepare_min: 25,
-      recipe_instructions: `1. Preheat oven to 200°C (400°F).\n2. Place salmon on a lined baking sheet, drizzle with olive oil, season.\n3. Bake for 12–15 minutes until flaky.\n4. Serve over fresh spinach with sliced avocado and cherry tomatoes.`,
-      is_public: true,
-      is_approved: true,
-      created_by: admin.id,
-      ingredients: {
-        create: [
-          {
-            ingredient_id: ingredientMap["Salmon Fillet"].id,
-            quantity: 150,
-            unit: "g",
-            ...calcContributions(ingredientMap["Salmon Fillet"], 150, "g"),
-          },
-          {
-            ingredient_id: ingredientMap["Spinach"].id,
-            quantity: 60,
-            unit: "g",
-            ...calcContributions(ingredientMap["Spinach"], 60, "g"),
-          },
-          {
-            ingredient_id: ingredientMap["Avocado"].id,
-            quantity: 75,
-            unit: "g",
-            ...calcContributions(ingredientMap["Avocado"], 75, "g"),
-          },
-          {
-            ingredient_id: ingredientMap["Cherry Tomatoes"].id,
-            quantity: 50,
-            unit: "g",
-            ...calcContributions(ingredientMap["Cherry Tomatoes"], 50, "g"),
-          },
-          {
-            ingredient_id: ingredientMap["Olive Oil"].id,
-            quantity: 10,
-            unit: "g",
-            ...calcContributions(ingredientMap["Olive Oil"], 10, "g"),
-          },
-        ],
-      },
-      tags: {
-        create: [
-          { tag_id: tagMap["High Protein"].id, is_auto_assigned: true },
-          { tag_id: tagMap["Low Carb"].id, is_auto_assigned: true },
-          { tag_id: tagMap["Keto"].id, is_auto_assigned: true },
-          { tag_id: tagMap["Gluten Free"].id, is_auto_assigned: true },
-          { tag_id: tagMap["Dairy Free"].id, is_auto_assigned: true },
-        ],
-      },
-    },
-  });
-
-  // --- Meal 3: Overnight Oats ---
-  const meal3 = await prisma.meal.create({
-    data: {
-      name: "Blueberry Banana Overnight Oats",
-      description: "Prep the night before for a quick, nutritious breakfast.",
-      type: MealType.BREAKFAST,
-      protein_grams: 18,
-      carb_grams: 62,
-      fat_grams: 8,
-      serving_size: 350,
-      serving_unit: "g",
-      estimated_time_to_prepare_min: 5,
-      recipe_instructions: `1. Add oats to a jar or bowl.\n2. Pour in milk, stir to combine.\n3. Top with blueberries and sliced banana.\n4. Cover and refrigerate overnight.\n5. Enjoy cold in the morning.`,
-      is_public: true,
-      is_approved: true,
-      created_by: admin.id,
-      ingredients: {
-        create: [
-          {
-            ingredient_id: ingredientMap["Rolled Oats"].id,
-            quantity: 80,
-            unit: "g",
-            ...calcContributions(ingredientMap["Rolled Oats"], 80, "g"),
-          },
-          {
-            ingredient_id: ingredientMap["Milk (whole)"].id,
-            quantity: 200,
-            unit: "g",
-            ...calcContributions(ingredientMap["Milk (whole)"], 200, "g"),
-          },
-          {
-            ingredient_id: ingredientMap["Blueberries"].id,
-            quantity: 50,
-            unit: "g",
-            ...calcContributions(ingredientMap["Blueberries"], 50, "g"),
-          },
-          {
-            ingredient_id: ingredientMap["Banana"].id,
-            quantity: 60,
-            unit: "g",
-            ...calcContributions(ingredientMap["Banana"], 60, "g"),
-          },
-          {
-            ingredient_id: ingredientMap["Greek Yogurt (plain)"].id,
-            quantity: 100,
-            unit: "g",
-            ...calcContributions(
-              ingredientMap["Greek Yogurt (plain)"],
-              100,
-              "g",
-            ),
-          },
-        ],
-      },
-      tags: {
-        create: [
-          { tag_id: tagMap["Quick"].id, is_auto_assigned: true },
-          { tag_id: tagMap["Vegetarian"].id, is_auto_assigned: true },
-          { tag_id: tagMap["Meal Prep"].id },
-        ],
-      },
-    },
-  });
-
-  // --- Meal 4: Scrambled Eggs ---
-  const meal4 = await prisma.meal.create({
-    data: {
-      name: "Scrambled Eggs with Spinach",
-      description:
-        "A fast, filling breakfast rich in protein and micronutrients.",
-      type: MealType.BREAKFAST,
-      protein_grams: 28,
-      carb_grams: 4,
-      fat_grams: 22,
-      serving_size: 250,
-      serving_unit: "g",
-      estimated_time_to_prepare_min: 10,
-      recipe_instructions: `1. Whisk eggs with a pinch of salt.\n2. Heat olive oil in a non-stick pan over medium-low heat.\n3. Add spinach and cook until wilted, about 1 minute.\n4. Pour in eggs and gently fold until just set.\n5. Serve immediately.`,
-      is_public: true,
-      is_approved: true,
-      created_by: admin.id,
-      ingredients: {
-        create: [
-          {
-            ingredient_id: ingredientMap["Eggs"].id,
-            quantity: 3,
-            unit: "pcs",
-            ...calcContributions(ingredientMap["Eggs"], 3, "pcs"),
-          },
-          {
-            ingredient_id: ingredientMap["Spinach"].id,
-            quantity: 40,
-            unit: "g",
-            ...calcContributions(ingredientMap["Spinach"], 40, "g"),
-          },
-          {
-            ingredient_id: ingredientMap["Olive Oil"].id,
-            quantity: 10,
-            unit: "g",
-            ...calcContributions(ingredientMap["Olive Oil"], 10, "g"),
-          },
-        ],
-      },
-      tags: {
-        create: [
-          { tag_id: tagMap["High Protein"].id, is_auto_assigned: true },
-          { tag_id: tagMap["Low Carb"].id, is_auto_assigned: true },
-          { tag_id: tagMap["Quick"].id, is_auto_assigned: true },
-          { tag_id: tagMap["Vegetarian"].id, is_auto_assigned: true },
-          { tag_id: tagMap["Gluten Free"].id, is_auto_assigned: true },
-          { tag_id: tagMap["Keto"].id, is_auto_assigned: true },
-        ],
-      },
-    },
-  });
-
-  console.log(`✅ 4 meals created`);
-
-  // ----------------------------------------------------------------
-  // 8. UNIT CONVERSIONS
+  // 6. UNIT CONVERSIONS
   // ----------------------------------------------------------------
   const conversions = [
     { from_unit: "kg", to_unit: "g", conversion_factor: 1000 },
@@ -951,84 +379,40 @@ async function main() {
   console.log(`✅ ${conversions.length} unit conversions`);
 
   // ----------------------------------------------------------------
-  // 9. SAMPLE DAILY LOG for test user
+  // 7. INGREDIENTS (from JSON files)
   // ----------------------------------------------------------------
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const ingredientsRaw: IngredientEntry[] = JSON.parse(
+    fs.readFileSync(path.resolve("data", "ingredients.json"), "utf-8"),
+  );
+  const productsRaw: ProductEntry[] = JSON.parse(
+    fs.readFileSync(path.resolve("data", "egyptian_products.json"), "utf-8"),
+  );
 
-  await prisma.dailyLog.upsert({
-    where: { user_id_date: { user_id: testUser.id, date: today } },
-    update: {},
-    create: {
-      user_id: testUser.id,
-      date: today,
-      total_calories: 670,
-      total_protein: 46,
-      total_carbs: 66,
-      total_fat: 30,
-      meals: {
-        create: [
-          {
-            meal_id: meal3.id,
-            meal_type: MealType.BREAKFAST,
-            portion_multiplier: 1.0,
-          },
-          {
-            meal_id: meal1.id,
-            meal_type: MealType.LUNCH,
-            portion_multiplier: 0.8,
-          },
-        ],
-      },
-    },
-  });
-  console.log(`✅ Sample daily log for test user`);
+  await insertInBatches("ingredients.json", ingredientsRaw, (item) => ({
+    name: item.name,
+    ingredient_type_id: typeMap[item.ingredient_type] ?? typeMap["Grain"],
+    calories_per_100g: item.calories_per_100g,
+    protein_per_100g: item.protein_per_100g,
+    fat_per_100g: item.fat_per_100g,
+    carbs_per_100g: item.carbs_per_100g,
+    fiber_per_100g: item.fiber_per_100g,
+    base_unit_weight: item.base_unit_weight,
+    created_by: admin.id,
+  }));
 
-  // ----------------------------------------------------------------
-  // 10. FAVORITES & RATINGS for test user
-  // ----------------------------------------------------------------
-  await prisma.favoriteMeal.createMany({
-    data: [
-      { user_id: testUser.id, meal_id: meal1.id },
-      { user_id: testUser.id, meal_id: meal3.id },
-    ],
-    skipDuplicates: true,
-  });
-
-  await prisma.mealRating.createMany({
-    data: [
-      { user_id: testUser.id, meal_id: meal1.id, rate: 5 },
-      { user_id: testUser.id, meal_id: meal3.id, rate: 4 },
-    ],
-    skipDuplicates: true,
-  });
-  console.log(`✅ Favorites and ratings`);
-
-  // ----------------------------------------------------------------
-  // 11. INGREDIENT ALTERNATIVES
-  // ----------------------------------------------------------------
-  await prisma.ingredientAlternative.createMany({
-    data: [
-      {
-        ingredient_id: ingredientMap["Chicken Breast"].id,
-        alt_ingredient_id: ingredientMap["Salmon Fillet"].id,
-      },
-      {
-        ingredient_id: ingredientMap["Chicken Breast"].id,
-        alt_ingredient_id: ingredientMap["Tuna (canned)"].id,
-      },
-      {
-        ingredient_id: ingredientMap["Brown Rice (cooked)"].id,
-        alt_ingredient_id: ingredientMap["Quinoa (cooked)"].id,
-      },
-      {
-        ingredient_id: ingredientMap["Milk (whole)"].id,
-        alt_ingredient_id: ingredientMap["Greek Yogurt (plain)"].id,
-      },
-    ],
-    skipDuplicates: true,
-  });
-  console.log(`✅ Ingredient alternatives`);
+  await insertInBatches("egyptian_products.json", productsRaw, (item) => ({
+    name: item.name,
+    barcode: item.barcode,
+    brand: item.brand,
+    ingredient_type_id: typeMap[item.ingredient_type] ?? typeMap["Grain"],
+    calories_per_100g: item.calories_per_100g,
+    protein_per_100g: item.protein_per_100g,
+    fat_per_100g: item.fat_per_100g,
+    carbs_per_100g: item.carbs_per_100g,
+    fiber_per_100g: item.fiber_per_100g,
+    base_unit_weight: item.base_unit_weight,
+    created_by: admin.id,
+  }));
 
   console.log("\n🎉 Seeding complete!");
   console.log("─────────────────────────────────");

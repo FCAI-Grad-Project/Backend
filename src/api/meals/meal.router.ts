@@ -69,6 +69,7 @@ meal_router.get("/", optional_auth_middleware, async (req, res) => {
       Number(page),
       Number(limit),
       min_coverage_num,
+      req.user?.id,
     );
 
     return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
@@ -228,8 +229,8 @@ meal_router.get(
 
     const meal = await meal_service.get_meal_by_id(
       meal_id,
-      req.user!.id,
-      req.user!.role,
+      req.user?.id,
+      req.user?.role,
     );
 
     if (!meal) {

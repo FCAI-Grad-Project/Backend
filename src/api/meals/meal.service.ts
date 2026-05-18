@@ -163,6 +163,7 @@ export class MealService {
     page: number = 1,
     limit: number = 10,
     min_coverage: number = 0,
+    user_id?: string,
   ) {
     const skip = (page - 1) * limit;
     const patterns = ingredients.map((i) => `%${i}%`);
@@ -193,7 +194,8 @@ export class MealService {
           SUM(mi2.is_matched)::float / NULLIF(COUNT(*)::float, 0)       AS coverage_ratio
         FROM "Meal" m
         JOIN matched_ingredients mi2 ON m.id = mi2.meal_id
-        WHERE m.is_public = true
+        WHERE (m.is_public = true AND m.is_approved = true)
+           OR (${user_id ?? null}::text IS NOT NULL AND m.created_by = ${user_id ?? null}::text)
         GROUP BY m.id, m.created_at
         HAVING SUM(mi2.is_matched)::float / NULLIF(COUNT(*)::float, 0) >= ${min_coverage}
       )

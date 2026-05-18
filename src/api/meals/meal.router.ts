@@ -28,7 +28,7 @@ export const meal_router: Router = express.Router();
 
 // NOTE: static routes FIRST
 
-meal_router.get("/", async (req, res) => {
+meal_router.get("/", optional_auth_middleware, async (req, res) => {
   const {
     page = "1",
     limit = "10",
@@ -38,7 +38,6 @@ meal_router.get("/", async (req, res) => {
     ingredients,
     min_coverage = "0",
   } = req.query as Record<string, string>;
-
   if (ingredients) {
     const ingredient_list = ingredients
       .split(",")
@@ -65,7 +64,6 @@ meal_router.get("/", async (req, res) => {
         message: "min_coverage must be a number between 0 and 1",
       });
     }
-
     const result = await meal_service.search_meals_by_ingredients(
       ingredient_list,
       Number(page),
@@ -82,6 +80,7 @@ meal_router.get("/", async (req, res) => {
     search,
     type,
     tag,
+    req.user?.id,
   );
 
   return sendSuccess({
@@ -229,8 +228,8 @@ meal_router.get(
 
     const meal = await meal_service.get_meal_by_id(
       meal_id,
-      req.user?.id,
-      req.user?.role,
+      req.user!.id,
+      req.user!.role,
     );
 
     if (!meal) {

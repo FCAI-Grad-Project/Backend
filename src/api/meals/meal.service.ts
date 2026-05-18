@@ -107,11 +107,14 @@ export class MealService {
     search?: string,
     type?: string,
     tag?: string,
+    user_id?: string,
   ) {
     const skip = (page - 1) * limit;
     const where: Prisma.MealWhereInput = {
-      is_public: true,
-      is_approved: true,
+      OR: [
+        { is_public: true, is_approved: true },
+        ...(user_id ? [{ created_by: user_id }] : []),
+      ],
       ...(search && {
         name: { contains: search, mode: "insensitive" },
       }),

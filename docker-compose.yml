@@ -2,7 +2,7 @@ services:
   app:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.dev
 
     container_name: bun-app
 
@@ -19,6 +19,8 @@ services:
 
     volumes:
       - ./secrets/firebase-service-account.json:/run/secrets/firebase-service-account.json:ro
+      - .:/app
+      - /app/node_modules
 
     depends_on:
       postgres:

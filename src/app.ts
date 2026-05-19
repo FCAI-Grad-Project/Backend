@@ -29,7 +29,7 @@ app.use(api_limiter);
 app.use(requestLogger);
 
 // Routes
-app.use("/api/health-check", health_check_router);
+app.use("/api/health", health_check_router);
 app.use("/api/auth", auth_router);
 app.use("/api/users", userRouter);
 app.use("/api/users", goalRouter);

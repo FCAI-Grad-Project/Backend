@@ -1,0 +1,602 @@
+import { describe, it, expect, beforeAll, afterAll } from "bun:test";
+import request from "supertest";
+import { StatusCodes } from "http-status-codes";
+import { AccountStatus, Role } from "@prisma/client";
+import { app } from "../../../app";
+import { db } from "../../../lib/db";
+
+const BASE = "/api/meals";
+const AUTH_BASE = "/api/auth";
+
+const ADMIN = { email: "admin@app.com", password: "Admin@123456" };
+const USER = { email: "user@app.com", password: "User@123456" };
+
+async function login(credentials: { email: string; password: string }) {
+  const { body } = await request(app).post(`${AUTH_BASE}/login`).send(credentials);
+  return body.data as { access_token: string; refresh_token: string };
+}
+
+function authHeader(token: string) {
+  return { Authorization: `Bearer ${token}` };
+}
+
+const MEAL_PAYLOAD = {
+  name: "Test Meal",
+  type: "LUNCH",
+  protein_grams: 30,
+  carb_grams: 50,
+  fat_grams: 10,
+  serving_size: 300,
+  serving_unit: "g",
+  estimated_time_to_prepare_min: 20,
+};
+
+// ─── Setup ────────────────────────────────────────────────────────────────────
+
+let admin_token: string;
+let user_token: string;
+let other_user_token: string;
+let other_user_id: string;
+
+const other_email = `meal-other-${Date.now()}@test.com`;
+const other_password = "Other@123456";
+
+beforeAll(async () => {
+  const [adminAuth, userAuth] = await Promise.all([login(ADMIN), login(USER)]);
+  admin_token = adminAuth.access_token;
+  user_token = userAuth.access_token;
+
+  const hashed = await Bun.password.hash(other_password);
+  const other = await db.user.create({
+    data: { email: other_email, hashed_password: hashed, account_status: AccountStatus.ACTIVE },
+  });
+  other_user_id = other.id;
+  const otherAuth = await login({ email: other_email, password: other_password });
+  other_user_token = otherAuth.access_token;
+});
+
+afterAll(async () => {
+  await db.user.deleteMany({ where: { email: other_email } });
+});
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+async function createMeal(token: string, overrides: object = {}) {
+  const { body } = await request(app)
+    .post(BASE)
+    .set(authHeader(token))
+    .send({ ...MEAL_PAYLOAD, ...overrides });
+  return body.data as { id: string; is_public: boolean; is_approved: boolean };
+}
+
+async function approveMeal(meal_id: string, is_approved = true) {
+  return request(app)
+    .put(`${BASE}/${meal_id}/approve`)
+    .set(authHeader(admin_token))
+    .send({ is_approved });
+}
+
+async function makePublicApproved(token: string) {
+  const meal = await createMeal(token);
+  // Admin approves + sets public
+  await request(app)
+    .put(`${BASE}/${meal.id}`)
+    .set(authHeader(admin_token))
+    .send({ is_public: true });
+  await approveMeal(meal.id, true);
+  return meal.id;
+}
+
+// ─── GET / ────────────────────────────────────────────────────────────────────
+
+describe("GET /meals", () => {
+  let public_meal_id: string;
+  let private_meal_id: string;
+
+  beforeAll(async () => {
+    public_meal_id = await makePublicApproved(user_token);
+    const m = await createMeal(user_token, { name: "Private Meal" });
+    private_meal_id = m.id;
+  });
+
+  afterAll(async () => {
+    await db.meal.deleteMany({ where: { id: { in: [public_meal_id, private_meal_id] } } });
+  });
+
+  it("200: unauthenticated sees public+approved meals", async () => {
+    const { status, body } = await request(app).get(BASE);
+    expect(status).toBe(StatusCodes.OK);
+    const ids = body.data.meals.map((m: any) => m.id);
+    expect(ids).toContain(public_meal_id);
+  });
+
+  it("200: unauthenticated does not see private meals", async () => {
+    const { body } = await request(app).get(BASE);
+    const ids = body.data.meals.map((m: any) => m.id);
+    expect(ids).not.toContain(private_meal_id);
+  });
+
+  it("200: owner sees their own private meals in listing", async () => {
+    const { body } = await request(app)
+      .get(BASE)
+      .set(authHeader(user_token));
+    const ids = body.data.meals.map((m: any) => m.id);
+    expect(ids).toContain(private_meal_id);
+  });
+
+  it("200: other user does not see someone else's private meal", async () => {
+    const { body } = await request(app)
+      .get(BASE)
+      .set(authHeader(other_user_token));
+    const ids = body.data.meals.map((m: any) => m.id);
+    expect(ids).not.toContain(private_meal_id);
+  });
+});
+
+// ─── POST / ───────────────────────────────────────────────────────────────────
+
+describe("POST /meals", () => {
+  const created_ids: string[] = [];
+
+  afterAll(async () => {
+    if (created_ids.length) await db.meal.deleteMany({ where: { id: { in: created_ids } } });
+  });
+
+  it("401: unauthenticated cannot create", async () => {
+    const { status } = await request(app).post(BASE).send(MEAL_PAYLOAD);
+    expect(status).toBe(StatusCodes.UNAUTHORIZED);
+  });
+
+  it("201: regular user creates a private meal", async () => {
+    const { status, body } = await request(app)
+      .post(BASE)
+      .set(authHeader(user_token))
+      .send(MEAL_PAYLOAD);
+    expect(status).toBe(StatusCodes.CREATED);
+    expect(body.data.is_public).toBe(false);
+    expect(body.data.is_approved).toBe(false);
+    created_ids.push(body.data.id);
+  });
+
+  it("201: admin creates an auto-approved public meal", async () => {
+    const { status, body } = await request(app)
+      .post(BASE)
+      .set(authHeader(admin_token))
+      .send(MEAL_PAYLOAD);
+    expect(status).toBe(StatusCodes.CREATED);
+    expect(body.data.is_approved).toBe(true);
+    created_ids.push(body.data.id);
+  });
+
+  it("400: missing required fields", async () => {
+    const { status } = await request(app)
+      .post(BASE)
+      .set(authHeader(user_token))
+      .send({ name: "Incomplete" });
+    expect(status).toBe(StatusCodes.BAD_REQUEST);
+  });
+});
+
+// ─── GET /:meal_id ────────────────────────────────────────────────────────────
+
+describe("GET /meals/:meal_id", () => {
+  let public_meal_id: string;
+  let private_meal_id: string;
+
+  beforeAll(async () => {
+    public_meal_id = await makePublicApproved(user_token);
+    const m = await createMeal(user_token, { name: "Private" });
+    private_meal_id = m.id;
+  });
+
+  afterAll(async () => {
+    await db.meal.deleteMany({ where: { id: { in: [public_meal_id, private_meal_id] } } });
+  });
+
+  it("200: public+approved meal visible to unauthenticated", async () => {
+    const { status } = await request(app).get(`${BASE}/${public_meal_id}`);
+    expect(status).toBe(StatusCodes.OK);
+  });
+
+  it("403: private meal forbidden to unauthenticated", async () => {
+    const { status } = await request(app).get(`${BASE}/${private_meal_id}`);
+    expect(status).toBe(StatusCodes.FORBIDDEN);
+  });
+
+  it("200: private meal visible to owner", async () => {
+    const { status } = await request(app)
+      .get(`${BASE}/${private_meal_id}`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.OK);
+  });
+
+  it("403: private meal forbidden to other user", async () => {
+    const { status } = await request(app)
+      .get(`${BASE}/${private_meal_id}`)
+      .set(authHeader(other_user_token));
+    expect(status).toBe(StatusCodes.FORBIDDEN);
+  });
+
+  it("200: private meal visible to admin", async () => {
+    const { status } = await request(app)
+      .get(`${BASE}/${private_meal_id}`)
+      .set(authHeader(admin_token));
+    expect(status).toBe(StatusCodes.OK);
+  });
+
+  it("404: non-existent meal returns 404", async () => {
+    const { status } = await request(app)
+      .get(`${BASE}/clxxxxxxxxxxxxxxxxxxxxxxxxx`)
+      .set(authHeader(admin_token));
+    expect(status).toBe(StatusCodes.NOT_FOUND);
+  });
+});
+
+// ─── PUT /:meal_id ────────────────────────────────────────────────────────────
+
+describe("PUT /meals/:meal_id - permissions", () => {
+  let private_meal_id: string;
+  let public_approved_meal_id: string;
+
+  beforeAll(async () => {
+    const m = await createMeal(user_token, { name: "Editable" });
+    private_meal_id = m.id;
+    public_approved_meal_id = await makePublicApproved(user_token);
+  });
+
+  afterAll(async () => {
+    await db.meal.deleteMany({
+      where: { id: { in: [private_meal_id, public_approved_meal_id] } },
+    });
+  });
+
+  it("401: unauthenticated cannot update", async () => {
+    const { status } = await request(app)
+      .put(`${BASE}/${private_meal_id}`)
+      .send({ name: "Hacked" });
+    expect(status).toBe(StatusCodes.UNAUTHORIZED);
+  });
+
+  it("200: owner can update their own private meal", async () => {
+    const { status } = await request(app)
+      .put(`${BASE}/${private_meal_id}`)
+      .set(authHeader(user_token))
+      .send({ name: "Updated by Owner" });
+    expect(status).toBe(StatusCodes.ACCEPTED);
+  });
+
+  it("403: other user cannot update someone else's meal", async () => {
+    const { status } = await request(app)
+      .put(`${BASE}/${private_meal_id}`)
+      .set(authHeader(other_user_token))
+      .send({ name: "Hijacked" });
+    expect(status).toBe(StatusCodes.FORBIDDEN);
+  });
+
+  it("202: admin can update any meal", async () => {
+    const { status } = await request(app)
+      .put(`${BASE}/${private_meal_id}`)
+      .set(authHeader(admin_token))
+      .send({ name: "Admin Updated" });
+    expect(status).toBe(StatusCodes.ACCEPTED);
+  });
+
+  it("403: owner cannot update a public+approved meal", async () => {
+    const { status } = await request(app)
+      .put(`${BASE}/${public_approved_meal_id}`)
+      .set(authHeader(user_token))
+      .send({ name: "Owner Sneaking In" });
+    expect(status).toBe(StatusCodes.FORBIDDEN);
+  });
+
+  it("202: admin can update a public+approved meal", async () => {
+    const { status } = await request(app)
+      .put(`${BASE}/${public_approved_meal_id}`)
+      .set(authHeader(admin_token))
+      .send({ name: "Admin Editing Approved" });
+    expect(status).toBe(StatusCodes.ACCEPTED);
+  });
+
+  it("non-admin cannot flip is_public (field silently ignored)", async () => {
+    const { status, body } = await request(app)
+      .put(`${BASE}/${private_meal_id}`)
+      .set(authHeader(user_token))
+      .send({ is_public: true });
+    expect(status).toBe(StatusCodes.ACCEPTED);
+    expect(body.data.is_public).toBe(false);
+  });
+});
+
+// ─── PUT /:meal_id/approve ────────────────────────────────────────────────────
+
+describe("PUT /meals/:meal_id/approve", () => {
+  let meal_id: string;
+
+  beforeAll(async () => {
+    const m = await createMeal(user_token);
+    meal_id = m.id;
+  });
+
+  afterAll(async () => {
+    await db.meal.deleteMany({ where: { id: meal_id } });
+  });
+
+  it("403: non-admin cannot approve", async () => {
+    const { status } = await request(app)
+      .put(`${BASE}/${meal_id}/approve`)
+      .set(authHeader(user_token))
+      .send({ is_approved: true });
+    expect(status).toBe(StatusCodes.FORBIDDEN);
+  });
+
+  it("400: missing is_approved field", async () => {
+    const { status } = await request(app)
+      .put(`${BASE}/${meal_id}/approve`)
+      .set(authHeader(admin_token))
+      .send({});
+    expect(status).toBe(StatusCodes.BAD_REQUEST);
+  });
+
+  it("202: admin can approve a meal", async () => {
+    const { status, body } = await request(app)
+      .put(`${BASE}/${meal_id}/approve`)
+      .set(authHeader(admin_token))
+      .send({ is_approved: true });
+    expect(status).toBe(StatusCodes.ACCEPTED);
+    expect(body.data.is_approved).toBe(true);
+  });
+
+  it("202: admin can revoke approval", async () => {
+    const { status, body } = await request(app)
+      .put(`${BASE}/${meal_id}/approve`)
+      .set(authHeader(admin_token))
+      .send({ is_approved: false });
+    expect(status).toBe(StatusCodes.ACCEPTED);
+    expect(body.data.is_approved).toBe(false);
+  });
+});
+
+// ─── DELETE /:meal_id ─────────────────────────────────────────────────────────
+
+describe("DELETE /meals/:meal_id - permissions", () => {
+  it("401: unauthenticated cannot delete", async () => {
+    const m = await createMeal(user_token);
+    const { status } = await request(app).delete(`${BASE}/${m.id}`);
+    expect(status).toBe(StatusCodes.UNAUTHORIZED);
+    await db.meal.delete({ where: { id: m.id } });
+  });
+
+  it("401: other user cannot delete someone else's meal", async () => {
+    const m = await createMeal(user_token);
+    const { status } = await request(app)
+      .delete(`${BASE}/${m.id}`)
+      .set(authHeader(other_user_token));
+    expect(status).toBe(StatusCodes.UNAUTHORIZED);
+    await db.meal.delete({ where: { id: m.id } });
+  });
+
+  it("202: owner can delete their own meal", async () => {
+    const m = await createMeal(user_token);
+    const { status } = await request(app)
+      .delete(`${BASE}/${m.id}`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.ACCEPTED);
+  });
+
+  it("202: admin can delete any meal", async () => {
+    const m = await createMeal(user_token);
+    const { status } = await request(app)
+      .delete(`${BASE}/${m.id}`)
+      .set(authHeader(admin_token));
+    expect(status).toBe(StatusCodes.ACCEPTED);
+  });
+
+  it("403: owner cannot delete a public+approved meal", async () => {
+    const meal_id = await makePublicApproved(user_token);
+    const { status } = await request(app)
+      .delete(`${BASE}/${meal_id}`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.FORBIDDEN);
+    await db.meal.delete({ where: { id: meal_id } });
+  });
+
+  it("202: admin can delete a public+approved meal", async () => {
+    const meal_id = await makePublicApproved(user_token);
+    const { status } = await request(app)
+      .delete(`${BASE}/${meal_id}`)
+      .set(authHeader(admin_token));
+    expect(status).toBe(StatusCodes.ACCEPTED);
+  });
+});
+
+// ─── POST /:meal_id/request-public ───────────────────────────────────────────
+
+describe("POST /meals/:meal_id/request-public", () => {
+  let meal_id: string;
+  let other_meal_id: string;
+
+  beforeAll(async () => {
+    const [m1, m2] = await Promise.all([
+      createMeal(user_token),
+      createMeal(other_user_token),
+    ]);
+    meal_id = m1.id;
+    other_meal_id = m2.id;
+  });
+
+  afterAll(async () => {
+    await db.meal.deleteMany({ where: { id: { in: [meal_id, other_meal_id] } } });
+  });
+
+  it("200: owner can request public status", async () => {
+    const { status } = await request(app)
+      .post(`${BASE}/${meal_id}/request-public`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.OK);
+  });
+
+  it("400: duplicate request-public is rejected", async () => {
+    const { status } = await request(app)
+      .post(`${BASE}/${meal_id}/request-public`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.BAD_REQUEST);
+  });
+
+  it("403: non-owner cannot request public for someone else's meal", async () => {
+    const { status } = await request(app)
+      .post(`${BASE}/${other_meal_id}/request-public`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.FORBIDDEN);
+  });
+});
+
+// ─── Tags (admin-only) ────────────────────────────────────────────────────────
+
+describe("Tags - admin-only CRUD", () => {
+  let tag_id: string;
+
+  afterAll(async () => {
+    if (tag_id) await db.tag.deleteMany({ where: { id: tag_id } });
+  });
+
+  it("403: non-admin cannot create tag", async () => {
+    const { status } = await request(app)
+      .post(`${BASE}/tag`)
+      .set(authHeader(user_token))
+      .send({ name: "Should Fail" });
+    expect(status).toBe(StatusCodes.FORBIDDEN);
+  });
+
+  it("201: admin can create tag", async () => {
+    const { status, body } = await request(app)
+      .post(`${BASE}/tag`)
+      .set(authHeader(admin_token))
+      .send({ name: `TestTag-${Date.now()}` });
+    expect(status).toBe(StatusCodes.CREATED);
+    tag_id = body.data.id;
+  });
+
+  it("403: non-admin cannot update tag", async () => {
+    const { status } = await request(app)
+      .put(`${BASE}/tag/${tag_id}`)
+      .set(authHeader(user_token))
+      .send({ name: "NonAdmin Update" });
+    expect(status).toBe(StatusCodes.FORBIDDEN);
+  });
+
+  it("202: admin can update tag", async () => {
+    const { status } = await request(app)
+      .put(`${BASE}/tag/${tag_id}`)
+      .set(authHeader(admin_token))
+      .send({ name: `UpdatedTag-${Date.now()}` });
+    expect(status).toBe(StatusCodes.ACCEPTED);
+  });
+
+  it("403: non-admin cannot delete tag", async () => {
+    const { status } = await request(app)
+      .delete(`${BASE}/tag/${tag_id}`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.FORBIDDEN);
+  });
+
+  it("202: admin can delete tag", async () => {
+    const { status } = await request(app)
+      .delete(`${BASE}/tag/${tag_id}`)
+      .set(authHeader(admin_token));
+    expect(status).toBe(StatusCodes.ACCEPTED);
+    tag_id = ""; // already deleted
+  });
+});
+
+// ─── Creator deleted ──────────────────────────────────────────────────────────
+
+describe("meal behaviour after creator is deleted", () => {
+  let ephemeral_token: string;
+  let ephemeral_id: string;
+  let orphan_meal_id: string;
+  let orphan_public_meal_id: string;
+
+  beforeAll(async () => {
+    const email = `ephemeral-meal-${Date.now()}@test.com`;
+    const hashed = await Bun.password.hash("Temp@123456");
+    const user = await db.user.create({
+      data: { email, hashed_password: hashed, account_status: AccountStatus.ACTIVE },
+    });
+    ephemeral_id = user.id;
+    const auth = await login({ email, password: "Temp@123456" });
+    ephemeral_token = auth.access_token;
+
+    // Create two meals: one private, one that becomes public+approved
+    const [m1, m2] = await Promise.all([
+      createMeal(ephemeral_token, { name: "Orphan Private" }),
+      createMeal(ephemeral_token, { name: "Orphan Public" }),
+    ]);
+    orphan_meal_id = m1.id;
+    // Make the second one public+approved before deleting the user
+    await request(app)
+      .put(`${BASE}/${m2.id}`)
+      .set(authHeader(admin_token))
+      .send({ is_public: true });
+    await approveMeal(m2.id, true);
+    orphan_public_meal_id = m2.id;
+
+    // Delete the creator — created_by becomes null (onDelete: SetNull)
+    await db.user.delete({ where: { id: ephemeral_id } });
+  });
+
+  afterAll(async () => {
+    await db.meal.deleteMany({
+      where: { id: { in: [orphan_meal_id, orphan_public_meal_id] } },
+    });
+  });
+
+  it("orphan private meal still exists in DB", async () => {
+    const meal = await db.meal.findUnique({ where: { id: orphan_meal_id } });
+    expect(meal).not.toBeNull();
+    expect(meal!.created_by).toBeNull();
+  });
+
+  it("403: deleted user's JWT cannot update the orphan meal (user not in DB)", async () => {
+    const { status } = await request(app)
+      .put(`${BASE}/${orphan_meal_id}`)
+      .set(authHeader(ephemeral_token))
+      .send({ name: "Ghost Edit" });
+    expect(status).toBe(StatusCodes.NOT_FOUND);
+  });
+
+  it("403: another user cannot update the orphan meal", async () => {
+    const { status } = await request(app)
+      .put(`${BASE}/${orphan_meal_id}`)
+      .set(authHeader(user_token))
+      .send({ name: "Stolen Edit" });
+    expect(status).toBe(StatusCodes.FORBIDDEN);
+  });
+
+  it("202: admin can still update the orphan meal", async () => {
+    const { status } = await request(app)
+      .put(`${BASE}/${orphan_meal_id}`)
+      .set(authHeader(admin_token))
+      .send({ name: "Admin Rescues Orphan" });
+    expect(status).toBe(StatusCodes.ACCEPTED);
+  });
+
+  it("403: deleted user's JWT cannot delete the orphan meal", async () => {
+    const { status } = await request(app)
+      .delete(`${BASE}/${orphan_meal_id}`)
+      .set(authHeader(ephemeral_token));
+    expect(status).toBe(StatusCodes.NOT_FOUND);
+  });
+
+  it("202: admin can delete the orphan meal", async () => {
+    const { status } = await request(app)
+      .delete(`${BASE}/${orphan_meal_id}`)
+      .set(authHeader(admin_token));
+    expect(status).toBe(StatusCodes.ACCEPTED);
+    orphan_meal_id = "";
+  });
+
+  it("200: orphan public+approved meal is still publicly accessible", async () => {
+    const { status } = await request(app).get(`${BASE}/${orphan_public_meal_id}`);
+    expect(status).toBe(StatusCodes.OK);
+  });
+});

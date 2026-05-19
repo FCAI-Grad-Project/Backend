@@ -3,7 +3,7 @@ import request from "supertest";
 import { StatusCodes } from "http-status-codes";
 import { app } from "../../../app";
 
-const BASE = "/api/health-check";
+const BASE = "/api/health";
 
 describe("Health Check API", () => {
   it("GET / - returns service is healthy", async () => {

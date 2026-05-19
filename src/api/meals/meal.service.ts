@@ -310,10 +310,19 @@ export class MealService {
     if (!existing) throw new AppError("Meal not found", StatusCodes.NOT_FOUND);
 
     const user = await db.user.findUnique({ where: { id: user_id } });
-    const isAdmin = user?.role === Role.ADMIN;
+    if (!user) throw new AppError("User not found", StatusCodes.NOT_FOUND);
 
-    if (user!.role !== Role.ADMIN && existing.created_by !== user_id) {
+    const isAdmin = user.role === Role.ADMIN;
+
+    if (!isAdmin && existing.created_by !== user_id) {
       throw new AppError("Forbidden", StatusCodes.FORBIDDEN);
+    }
+
+    if (!isAdmin && existing.is_public && existing.is_approved) {
+      throw new AppError(
+        "Cannot edit a public approved meal",
+        StatusCodes.FORBIDDEN,
+      );
     }
 
     // Handle ingredient updates inside a transaction to keep contributions in sync
@@ -424,18 +433,25 @@ export class MealService {
   }
 
   async delete_meal(user_id: string, meal_id: string) {
-    const user = await db.user.findUnique({
-      where: { id: user_id },
-    });
-    const meal = await db.meal.findUnique({
-      where: { id: meal_id },
-    });
+    const [user, meal] = await Promise.all([
+      db.user.findUnique({ where: { id: user_id } }),
+      db.meal.findUnique({ where: { id: meal_id } }),
+    ]);
 
-    if (!meal) {
-      throw new AppError("Meal not found", StatusCodes.NOT_FOUND);
-    }
-    if (user!.role !== Role.ADMIN && meal.created_by !== user!.id) {
+    if (!user) throw new AppError("User not found", StatusCodes.NOT_FOUND);
+    if (!meal) throw new AppError("Meal not found", StatusCodes.NOT_FOUND);
+
+    const isAdmin = user.role === Role.ADMIN;
+
+    if (!isAdmin && meal.created_by !== user.id) {
       throw new AppError("Unauthorized", StatusCodes.UNAUTHORIZED);
+    }
+
+    if (!isAdmin && meal.is_public && meal.is_approved) {
+      throw new AppError(
+        "Cannot delete a public approved meal",
+        StatusCodes.FORBIDDEN,
+      );
     }
     if (meal.image_key) {
       await deleteFromStorage(meal.image_key, MEAL_BUCKET);

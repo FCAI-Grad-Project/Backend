@@ -394,7 +394,7 @@ export class AuthController {
       where: { token, type: "PASSWORD_RESET" },
     });
 
-    if (!record || record.expires_at < new Date()) {
+    if (!record || record.expires_at < new Date() || record.used_at) {
       return sendError({
         res,
         statusCode: StatusCodes.BAD_REQUEST,

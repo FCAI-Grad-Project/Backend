@@ -25,7 +25,12 @@ const ing_service = new IngredientService();
 export const ingredients_router: Router = express.Router();
 
 ingredients_router.get("/", async (req, res) => {
-  const { page, limit, search, type } = req.query as Record<string, string>;
+  const {
+    page = "1",
+    limit = "10",
+    search,
+    type,
+  } = req.query as Record<string, string>;
 
   const ingredients = await ing_service.get_ingredients(
     Number(page),

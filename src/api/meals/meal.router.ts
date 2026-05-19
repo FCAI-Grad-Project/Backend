@@ -183,7 +183,7 @@ meal_router.put(
     const tag_id = req.params.tag_id as string;
     const data: UpdateTagInput = req.body;
 
-    if (user.role === Role.ADMIN) {
+    if (user.role !== Role.ADMIN) {
       return sendError({
         res,
         statusCode: StatusCodes.FORBIDDEN,

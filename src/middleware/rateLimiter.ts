@@ -1,6 +1,7 @@
 import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import { RedisStore } from "rate-limit-redis";
 import { redis } from "../lib/redis";
+const skip_in_test = () => process.env.NODE_ENV === "testing";
 
 // Strict limiter for auth endpoints — brute-force / credential stuffing protection
 export const auth_limiter = rateLimit({
@@ -8,8 +9,12 @@ export const auth_limiter = rateLimit({
   limit: 10,
   standardHeaders: true,
   legacyHeaders: false,
+  skip: skip_in_test,
   keyGenerator: (req) => ipKeyGenerator(req.ip as string),
-  message: { success: false, message: "Too many attempts, please try again in 15 minutes." },
+  message: {
+    success: false,
+    message: "Too many attempts, please try again in 15 minutes.",
+  },
   store: new RedisStore({
     sendCommand: (...args: string[]) => redis.call(...args),
     prefix: "rl:auth:",
@@ -22,8 +27,12 @@ export const api_limiter = rateLimit({
   limit: 200,
   standardHeaders: true,
   legacyHeaders: false,
+  skip: skip_in_test,
   keyGenerator: (req) => ipKeyGenerator(req.ip as string),
-  message: { success: false, message: "Too many requests, please try again later." },
+  message: {
+    success: false,
+    message: "Too many requests, please try again later.",
+  },
   store: new RedisStore({
     sendCommand: (...args: string[]) => redis.call(...args),
     prefix: "rl:api:",

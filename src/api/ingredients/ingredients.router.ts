@@ -130,7 +130,7 @@ ingredients_router.get("/:ingredient_id", async (req, res) => {
 ingredients_router.put(
   "/:ingredient_id",
   auth_middleware,
-  adminOrCreator(db.ingredient, "created_by"),
+  adminOrCreator(db.ingredient, "created_by", "ingredient_id"),
   validateRequest(UpdateIngredientSchema),
   async (req: Request, res) => {
     const id = req.params.ingredient_id as string;
@@ -149,7 +149,7 @@ ingredients_router.put(
 ingredients_router.delete(
   "/:ingredient_id",
   auth_middleware,
-  adminOrCreator(db.ingredient, "created_by"),
+  adminOrCreator(db.ingredient, "created_by", "ingredient_id"),
   async (req: Request, res) => {
     const id = req.params.ingredient_id as string;
     const result = await ing_service.delete_ingredient(id);

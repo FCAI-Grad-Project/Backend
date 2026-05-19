@@ -115,8 +115,8 @@ meal_router.get("/favorites", auth_middleware, async (req: Request, res) => {
   const meals = await meal_service.get_users_fav_meals(user_id);
   return sendSuccess({
     res,
-    statusCode: StatusCodes.OK,
     data: meals,
+    statusCode: StatusCodes.OK,
   });
 });
 
@@ -445,7 +445,7 @@ meal_router.delete(
 meal_router.post(
   "/:meal_id/photo",
   auth_middleware,
-  adminOrCreator(db.meal, "created_by"),
+  adminOrCreator(db.meal, "created_by", "meal_id"),
   upload.single("file"),
   async (req: Request, res) => {
     const user_id = req.user!.id;
@@ -479,7 +479,7 @@ meal_router.post(
 meal_router.delete(
   "/:meal_id/photo",
   auth_middleware,
-  adminOrCreator(db.meal, "created_by"),
+  adminOrCreator(db.meal, "created_by", "meal_id"),
   async (req: Request, res) => {
     const meal_id = req.params.meal_id as string;
 

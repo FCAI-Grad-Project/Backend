@@ -5,7 +5,6 @@ import {
   calcAdaptationConfidence,
   detectPlateau,
   getCalorieAdjustment,
-  calcCaloriesFromMacros,
 } from "../../utils/equations";
 import { MACRO_RATIOS_PUBLIC } from "./goal.helper";
 
@@ -25,7 +24,7 @@ async function get_logging_streak(user_id: string): Promise<number> {
     where: { user_id },
     orderBy: { date: "desc" },
     take: 30,
-    select: { date: true, total_calories: true, current_weight: true },
+    select: { date: true, total_calories: true, measurement_id: true },
   });
 
   let streak = 0;
@@ -37,12 +36,13 @@ async function get_logging_streak(user_id: string): Promise<number> {
     expected.setDate(today.getDate() - i);
 
     const log = logs[i];
+    if (!log) break;
     const log_date = new Date(log.date);
     log_date.setHours(0, 0, 0, 0);
 
     if (log_date.getTime() !== expected.getTime()) break;
     if (!log.total_calories || log.total_calories <= 0) break;
-    if (log.current_weight == null) break;
+    if (log.measurement_id == null) break;
 
     streak++;
   }
@@ -65,7 +65,7 @@ async function get_logged_days_count(
       user_id,
       date: { gte: since },
       total_calories: { gt: 0 },
-      current_weight: { not: null },
+      measurement_id: { not: null },
     },
   });
 }
@@ -104,10 +104,13 @@ export async function maybe_adapt_goals(user_id: string): Promise<void> {
       user_id,
       date: { gte: since },
       total_calories: { gt: 0 },
-      current_weight: { not: null },
+      measurement_id: { not: null },
     },
     orderBy: { date: "asc" },
-    select: { total_calories: true, current_weight: true },
+    select: {
+      total_calories: true,
+      body_measurement: { select: { weight_kg: true } },
+    },
   });
 
   if (window_logs.length < 2) return;
@@ -116,8 +119,8 @@ export async function maybe_adapt_goals(user_id: string): Promise<void> {
     window_logs.reduce((sum, l) => sum + l.total_calories, 0) /
     window_logs.length;
 
-  const first_weight = window_logs[0].current_weight!;
-  const last_weight = window_logs[window_logs.length - 1].current_weight!;
+  const first_weight = window_logs[0]!.body_measurement!.weight_kg;
+  const last_weight = window_logs[window_logs.length - 1]!.body_measurement!.weight_kg;
   const weight_change = last_weight - first_weight;
 
   // ── Calculate actual TDEE and correction ──
@@ -155,11 +158,7 @@ export async function maybe_adapt_goals(user_id: string): Promise<void> {
   const daily_carb_target = Math.round(
     (new_target_calories * ratios.carbs) / 100 / 4,
   );
-  const daily_calorie_target = calcCaloriesFromMacros({
-    protein_grams: daily_protein_target,
-    carb_grams: daily_carb_target,
-    fat_grams: daily_fat_target,
-  });
+  const daily_calorie_target = new_target_calories;
 
   const new_confidence = calcAdaptationConfidence(logged_days, streak);
   const new_offset = (goals.adaptation_offset ?? 0) + correction;

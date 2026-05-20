@@ -392,7 +392,7 @@ export const getGoalsStatus = async (req: Request, res: Response) => {
       where: { user_id: userId },
       orderBy: { date: "desc" },
       take: 30,
-      select: { date: true, total_calories: true, current_weight: true },
+      select: { date: true, total_calories: true, measurement_id: true },
     });
 
     let streak = 0;
@@ -407,7 +407,7 @@ export const getGoalsStatus = async (req: Request, res: Response) => {
       log_date.setHours(0, 0, 0, 0);
       if (log_date.getTime() !== expected.getTime()) break;
       if (!log.total_calories || log.total_calories <= 0) break;
-      if (log.current_weight == null) break;
+      if (log.measurement_id == null) break;
       streak++;
     }
 

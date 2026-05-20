@@ -326,7 +326,7 @@ daily_log.post(
   async (req: Request, res) => {
     const user_id = req.user!.id;
     const { date } = req.parsed.params;
-    const { water_ml } = req.parsed.body as WaterType;
+    const { water_ml } = req.body as WaterType;
     const result = await log_service.add_water_cup(user_id, date, water_ml);
     return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
   },
@@ -352,7 +352,7 @@ daily_log.delete(
   async (req: Request, res) => {
     const user_id = req.user!.id;
     const { date } = req.parsed.params;
-    const { water_ml } = req.parsed.body as WaterType;
+    const { water_ml } = req.body as WaterType;
     const result = await log_service.delete_water(user_id, date, water_ml);
     return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
   },

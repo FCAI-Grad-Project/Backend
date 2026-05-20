@@ -55,7 +55,6 @@ export interface MealResp {
 
   // Viewer-specific fields (omitted if not authenticated or not relevant)
   is_favorited?: boolean;
-  user_rating?: number | null;
 }
 
 // schema

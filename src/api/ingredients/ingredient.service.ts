@@ -270,4 +270,98 @@ export class IngredientService {
     });
     return update_ingredient;
   }
+
+  async get_users_fav_ingredients(user_id: string) {
+    const ingredients = await db.favoriteIngredient.findMany({
+      where: {
+        user_id: user_id,
+      },
+      select: {
+        ingredient_id: true,
+      },
+    });
+    return ingredients;
+  }
+
+  async favorite(user_id: string, ingredient_id: string) {
+    const ingredient = await db.ingredient.findUnique({
+      where: {
+        id: ingredient_id,
+      },
+    });
+
+    if (!ingredient) {
+      throw new AppError(
+        `ingredient id: ${ingredient_id} not found`,
+        StatusCodes.NOT_FOUND,
+      );
+    }
+
+    await db.favoriteIngredient.upsert({
+      where: {
+        user_id_ingredient_id: {
+          user_id: user_id,
+          ingredient_id: ingredient_id,
+        },
+      },
+      create: {
+        user_id: user_id,
+        ingredient_id: ingredient_id,
+      },
+      update: {},
+    });
+
+    return;
+  }
+
+  async unfavorite(user_id: string, ingredient_id: string) {
+    const ingredient = await db.ingredient.findUnique({
+      where: {
+        id: ingredient_id,
+      },
+    });
+
+    if (!ingredient) {
+      throw new AppError(
+        `ingredient id: ${ingredient_id} not found`,
+        StatusCodes.NOT_FOUND,
+      );
+    }
+
+    await db.favoriteIngredient.delete({
+      where: {
+        user_id_ingredient_id: {
+          user_id: user_id,
+          ingredient_id: ingredient_id,
+        },
+      },
+    });
+    return;
+  }
+
+  // TODO: work on the history
+
+  // async get_users_history(
+  //   user_id: string,
+  //   page: number = 1,
+  //   limit: number = 10,
+  // ) {
+  //   const skip = (page - 1) * limit;
+  //   const ingredients = await db.dailyLogIngredient.findMany({
+  //     where: {
+  //       kk
+  //     }
+  //   })
+  //   return {
+  //     ingredients: ingredients_with_image,
+  //     meta: {
+  //       total,
+  //       page: Number(page),
+  //       limit: Number(limit),
+  //       total_pages: Math.ceil(total / Number(limit)),
+  //       has_next: page * limit < total,
+  //       has_prev: page > 1,
+  //     },
+  //   };
+  // }
 }

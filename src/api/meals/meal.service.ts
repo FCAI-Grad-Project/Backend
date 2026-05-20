@@ -28,7 +28,11 @@ async function transformMeals(meals: any[]) {
 }
 
 export class MealService {
-  async get_meal_by_id(meal_id: string, requester_id?: string, requester_role?: string) {
+  async get_meal_by_id(
+    meal_id: string,
+    requester_id?: string,
+    requester_role?: string,
+  ) {
     const meal = await db.meal.findUnique({
       where: { id: meal_id },
       include: {
@@ -139,7 +143,7 @@ export class MealService {
         include: {
           tags: { include: { tag: true } },
           ingredients: { include: { ingredient: true } },
-          _count: { select: { favorites: true, mealRatings: true } },
+          _count: { select: { favorites: true } },
         },
       }),
       db.meal.count({ where }),
@@ -215,7 +219,7 @@ export class MealService {
       include: {
         tags: { include: { tag: true } },
         ingredients: { include: { ingredient: true } },
-        _count: { select: { favorites: true, mealRatings: true } },
+        _count: { select: { favorites: true } },
       },
     });
 

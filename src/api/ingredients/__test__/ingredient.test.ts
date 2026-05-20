@@ -289,6 +289,117 @@ describe("Ingredient alternatives - admin only", () => {
   });
 });
 
+// ─── Favorites ────────────────────────────────────────────────────────────────
+
+describe("GET /ingredients/favorites", () => {
+  it("401: unauthenticated cannot get favorites", async () => {
+    const { status } = await request(app).get(`${BASE}/favorites`);
+    expect(status).toBe(StatusCodes.UNAUTHORIZED);
+  });
+
+  it("200: authenticated user gets their favorites list", async () => {
+    const { status, body } = await request(app)
+      .get(`${BASE}/favorites`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.OK);
+    expect(body.data).toBeArray();
+  });
+});
+
+describe("POST /ingredients/:ingredient_id/favorites", () => {
+  let ingredient_id: string;
+
+  beforeAll(async () => {
+    const ing = await createIngredient(user_token);
+    ingredient_id = ing.id;
+  });
+
+  afterAll(async () => {
+    await db.favoriteIngredient.deleteMany({ where: { ingredient_id } });
+    await db.ingredient.deleteMany({ where: { id: ingredient_id } });
+  });
+
+  it("401: unauthenticated cannot favorite", async () => {
+    const { status } = await request(app).post(`${BASE}/${ingredient_id}/favorites`);
+    expect(status).toBe(StatusCodes.UNAUTHORIZED);
+  });
+
+  it("404: favoriting a non-existent ingredient", async () => {
+    const { status } = await request(app)
+      .post(`${BASE}/clxxxxxxxxxxxxxxxxxxxxxxxxx/favorites`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.NOT_FOUND);
+  });
+
+  it("200: user can favorite an ingredient", async () => {
+    const { status } = await request(app)
+      .post(`${BASE}/${ingredient_id}/favorites`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.OK);
+  });
+
+  it("200: favoriting the same ingredient again is idempotent", async () => {
+    const { status } = await request(app)
+      .post(`${BASE}/${ingredient_id}/favorites`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.OK);
+  });
+
+  it("200: favorited ingredient appears in GET /favorites", async () => {
+    const { status, body } = await request(app)
+      .get(`${BASE}/favorites`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.OK);
+    const ids = body.data.map((f: any) => f.ingredient_id);
+    expect(ids).toContain(ingredient_id);
+  });
+});
+
+describe("DELETE /ingredients/:ingredient_id/favorites", () => {
+  let ingredient_id: string;
+
+  beforeAll(async () => {
+    const ing = await createIngredient(user_token);
+    ingredient_id = ing.id;
+    await request(app)
+      .post(`${BASE}/${ingredient_id}/favorites`)
+      .set(authHeader(user_token));
+  });
+
+  afterAll(async () => {
+    await db.favoriteIngredient.deleteMany({ where: { ingredient_id } });
+    await db.ingredient.deleteMany({ where: { id: ingredient_id } });
+  });
+
+  it("401: unauthenticated cannot unfavorite", async () => {
+    const { status } = await request(app).delete(`${BASE}/${ingredient_id}/favorites`);
+    expect(status).toBe(StatusCodes.UNAUTHORIZED);
+  });
+
+  it("404: unfavoriting a non-existent ingredient", async () => {
+    const { status } = await request(app)
+      .delete(`${BASE}/clxxxxxxxxxxxxxxxxxxxxxxxxx/favorites`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.NOT_FOUND);
+  });
+
+  it("202: user can unfavorite an ingredient", async () => {
+    const { status } = await request(app)
+      .delete(`${BASE}/${ingredient_id}/favorites`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.ACCEPTED);
+  });
+
+  it("200: unfavorited ingredient no longer appears in GET /favorites", async () => {
+    const { status, body } = await request(app)
+      .get(`${BASE}/favorites`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.OK);
+    const ids = body.data.map((f: any) => f.ingredient_id);
+    expect(ids).not.toContain(ingredient_id);
+  });
+});
+
 // ─── Creator deleted ──────────────────────────────────────────────────────────
 
 describe("ingredient behaviour after creator is deleted", () => {

@@ -120,6 +120,24 @@ meal_router.get("/favorites", auth_middleware, async (req: Request, res) => {
   });
 });
 
+// TODO work on the history
+
+// meal_router.get("/history", auth_middleware, async (req: Request, res) => {
+//   const user_id = req.user!.id;
+//   const { page = "1", limit = "10" } = req.query as Record<string, string>;
+//
+//   const meals = await meal_service.get_uesrs_history_meals(
+//     user_id,
+//     Number(page),
+//     Number(limit),
+//   );
+//   return sendSuccess({
+//     res,
+//     statusCode: StatusCodes.OK,
+//     data: meals,
+//   });
+// });
+
 meal_router.get("/tag", async (req, res) => {
   const {
     page = "1",

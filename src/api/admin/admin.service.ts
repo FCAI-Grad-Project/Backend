@@ -195,7 +195,6 @@ export class AdminService {
           _count: {
             select: {
               favorites: true,
-              mealRatings: true,
               mealReports: true,
             },
           },

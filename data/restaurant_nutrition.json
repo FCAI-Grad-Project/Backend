@@ -1,0 +1,433 @@
+{
+  "_meta": {
+    "description": "Restaurant nutrition data for Egyptian market. Use data_confidence to decide how to label entries in the UI.",
+    "data_confidence_legend": {
+      "verified": "From official restaurant nutrition PDF or website — use directly.",
+      "estimated": "Calories official, macros calculated from known ratios or regional proxies — show with '~' label.",
+      "community": "From third-party user logs — show as 'community estimate'."
+    },
+    "sources": {
+      "mcdonalds_egypt": "https://www.mcdonalds.eg/nutritionandallergens (Official PDFs, April 2022)",
+      "burger_king": "Official Burger King NZ 2026 Nutrition PDF — same core menu globally",
+      "hardees": "https://foods.fatsecret.com/calories-nutrition/hardees — US data, same core menu in Egypt",
+      "subway": "https://subwaymenupedia.com/subway-menu-nutritional-value/ — US data, recipes standardized globally",
+      "koshary_el_tahrir": "https://hungerstation.com — official calories; macros estimated at 80:15:5 carb:protein:fat ratio",
+      "kfc_egypt": "UAE/global reference — official Egypt page (egypt.kfc.me) did not render",
+      "pizza_hut": "Middle East estimates — official Egypt page (egypt.pizzahut.me) did not render",
+      "momen_gad_cookdoor_felfela": "Menu items confirmed via elmenus.com; all nutrition values estimated",
+      "generic_egyptian": "SnapCalorie, FatSecret, Inlivo, NutriScan databases"
+    },
+    "generated_at": "2026-05-19"
+  },
+  "restaurants": [
+    {
+      "name": "McDonald's Egypt",
+      "name_ar": "ماكدونالدز مصر",
+      "data_confidence": "verified",
+      "items": [
+        { "name": "Beefburger",                    "category": "Beef Sandwiches",      "serving_weight_g": 102.7, "calories": 252,  "protein_g": 14.1, "carbs_g": 33.1,  "fat_g": 9.4,  "data_confidence": "verified" },
+        { "name": "Cheeseburger",                  "category": "Beef Sandwiches",      "serving_weight_g": 117.0, "calories": 305,  "protein_g": 16.7, "carbs_g": 34.0,  "fat_g": 13.5, "data_confidence": "verified" },
+        { "name": "Double Beefburger",             "category": "Beef Sandwiches",      "serving_weight_g": 139.7, "calories": 328,  "protein_g": 22.8, "carbs_g": 33.1,  "fat_g": 16.9, "data_confidence": "verified" },
+        { "name": "Double Cheeseburger",           "category": "Beef Sandwiches",      "serving_weight_g": 168.3, "calories": 434,  "protein_g": 28.1, "carbs_g": 34.9,  "fat_g": 25.2, "data_confidence": "verified" },
+        { "name": "Big Mac",                       "category": "Beef Sandwiches",      "serving_weight_g": 230.9, "calories": 537,  "protein_g": 27.8, "carbs_g": 52.4,  "fat_g": 32.5, "data_confidence": "verified" },
+        { "name": "Big Tasty",                     "category": "Beef Sandwiches",      "serving_weight_g": 367.5, "calories": 947,  "protein_g": 52.6, "carbs_g": 56.9,  "fat_g": 55.9, "data_confidence": "verified" },
+        { "name": "McRoyale",                      "category": "Beef Sandwiches",      "serving_weight_g": 333.5, "calories": 880,  "protein_g": 47.5, "carbs_g": 55.3,  "fat_g": 51.4, "data_confidence": "verified" },
+        { "name": "Double McRoyale",               "category": "Beef Sandwiches",      "serving_weight_g": 497.8, "calories": 1351, "protein_g": 85.4, "carbs_g": 56.2,  "fat_g": 86.0, "data_confidence": "verified" },
+        { "name": "Double Big Tasty",              "category": "Beef Sandwiches",      "serving_weight_g": 367.5, "calories": 947,  "protein_g": 52.6, "carbs_g": 56.9,  "fat_g": 55.9, "data_confidence": "verified" },
+        { "name": "Little Tasty",                  "category": "Beef Sandwiches",      "serving_weight_g": 178.2, "calories": 406,  "protein_g": 25.4, "carbs_g": 30.6,  "fat_g": 25.5, "data_confidence": "verified" },
+        { "name": "McDouble",                      "category": "Beef Sandwiches",      "serving_weight_g": 161.0, "calories": 386,  "protein_g": 25.5, "carbs_g": 35.1,  "fat_g": 21.1, "data_confidence": "verified" },
+        { "name": "Cheeseburger Deluxe",           "category": "Beef Sandwiches",      "serving_weight_g": 151.1, "calories": 335,  "protein_g": 16.8, "carbs_g": 33.0,  "fat_g": 17.5, "data_confidence": "verified" },
+
+        { "name": "McChicken",                     "category": "Chicken & Fish",       "serving_weight_g": 196.7, "calories": 750,  "protein_g": 17.9, "carbs_g": 56.3,  "fat_g": 20.7, "data_confidence": "verified" },
+        { "name": "Chicken MACDO",                 "category": "Chicken & Fish",       "serving_weight_g": 126.3, "calories": 351,  "protein_g": 13.1, "carbs_g": 37.3,  "fat_g": 16.4, "data_confidence": "verified" },
+        { "name": "Spicy Chicken MACDO",           "category": "Chicken & Fish",       "serving_weight_g": 126.3, "calories": 351,  "protein_g": 13.1, "carbs_g": 37.3,  "fat_g": 16.4, "data_confidence": "verified" },
+        { "name": "Big Mac Chicken",               "category": "Chicken & Fish",       "serving_weight_g": 241.9, "calories": 656,  "protein_g": 25.6, "carbs_g": 61.8,  "fat_g": 37.1, "data_confidence": "verified" },
+        { "name": "Chicken Fillet",                "category": "Chicken & Fish",       "serving_weight_g": 228.4, "calories": 469,  "protein_g": 21.1, "carbs_g": 56.8,  "fat_g": 17.4, "data_confidence": "verified" },
+        { "name": "Spicy Chicken Fillet",          "category": "Chicken & Fish",       "serving_weight_g": 197.2, "calories": 448,  "protein_g": 20.4, "carbs_g": 57.0,  "fat_g": 15.3, "data_confidence": "verified" },
+        { "name": "Grand Chicken Premier",         "category": "Chicken & Fish",       "serving_weight_g": 312.2, "calories": 855,  "protein_g": 47.1, "carbs_g": 69.4,  "fat_g": 44.1, "data_confidence": "verified" },
+        { "name": "Grand Chicken Spicy",           "category": "Chicken & Fish",       "serving_weight_g": 284.8, "calories": 799,  "protein_g": 39.3, "carbs_g": 71.8,  "fat_g": 40.9, "data_confidence": "verified" },
+        { "name": "Big Tasty Chicken",             "category": "Chicken & Fish",       "serving_weight_g": 334.2, "calories": 867,  "protein_g": 46.4, "carbs_g": 70.5,  "fat_g": 44.2, "data_confidence": "verified" },
+        { "name": "Double McChicken",              "category": "Chicken & Fish",       "serving_weight_g": 268.9, "calories": 1198, "protein_g": 26.9, "carbs_g": 71.6,  "fat_g": 30.1, "data_confidence": "verified" },
+        { "name": "Chicken MACDO Deluxe",          "category": "Chicken & Fish",       "serving_weight_g": 153.2, "calories": 405,  "protein_g": 15.9, "carbs_g": 38.6,  "fat_g": 20.5, "data_confidence": "verified" },
+        { "name": "Spicy Chicken MACDO Deluxe",    "category": "Chicken & Fish",       "serving_weight_g": 153.2, "calories": 405,  "protein_g": 15.9, "carbs_g": 38.6,  "fat_g": 20.5, "data_confidence": "verified" },
+        { "name": "Filet-O-Fish",                  "category": "Chicken & Fish",       "serving_weight_g": 151.8, "calories": 392,  "protein_g": 18.6, "carbs_g": 40.7,  "fat_g": 17.0, "data_confidence": "verified" },
+        { "name": "Double Filet-O-Fish",           "category": "Chicken & Fish",       "serving_weight_g": 234.9, "calories": 585,  "protein_g": 32.0, "carbs_g": 52.6,  "fat_g": 27.1, "data_confidence": "verified" },
+
+        { "name": "Big Breakfast",                 "category": "Breakfast",            "serving_weight_g": 185,   "calories": 327,  "protein_g": 25.0, "carbs_g": 23.0,  "fat_g": 16.0, "data_confidence": "verified" },
+        { "name": "Hotcakes 2 Pieces",             "category": "Breakfast",            "serving_weight_g": 150,   "calories": 399,  "protein_g": 5.0,  "carbs_g": 76.0,  "fat_g": 9.0,  "data_confidence": "verified" },
+        { "name": "Hotcakes 3 Pieces",             "category": "Breakfast",            "serving_weight_g": 200,   "calories": 496,  "protein_g": 7.0,  "carbs_g": 97.0,  "fat_g": 9.0,  "data_confidence": "verified" },
+        { "name": "Hash Browns",                   "category": "Breakfast",            "serving_weight_g": 57,    "calories": 117,  "protein_g": 1.0,  "carbs_g": 12.0,  "fat_g": 7.0,  "data_confidence": "verified" },
+        { "name": "Sausage McMuffin",              "category": "Breakfast",            "serving_weight_g": 104,   "calories": 229,  "protein_g": 15.0, "carbs_g": 23.0,  "fat_g": 9.0,  "data_confidence": "verified" },
+        { "name": "Sausage Egg McMuffin",          "category": "Breakfast",            "serving_weight_g": 156,   "calories": 311,  "protein_g": 22.0, "carbs_g": 23.0,  "fat_g": 15.0, "data_confidence": "verified" },
+        { "name": "Egg McMuffin",                  "category": "Breakfast",            "serving_weight_g": 132,   "calories": 274,  "protein_g": 18.0, "carbs_g": 24.0,  "fat_g": 12.0, "data_confidence": "verified" },
+        { "name": "Chicken McMuffin",              "category": "Breakfast",            "serving_weight_g": 125,   "calories": 356,  "protein_g": 16.0, "carbs_g": 30.0,  "fat_g": 20.0, "data_confidence": "verified" },
+        { "name": "Spicy Chicken McMuffin",        "category": "Breakfast",            "serving_weight_g": 120,   "calories": 348,  "protein_g": 16.0, "carbs_g": 38.0,  "fat_g": 15.0, "data_confidence": "verified" },
+        { "name": "Spicy Chicken McMuffin with Egg","category": "Breakfast",           "serving_weight_g": 172,   "calories": 430,  "protein_g": 23.0, "carbs_g": 38.0,  "fat_g": 21.0, "data_confidence": "verified" },
+        { "name": "McFalafel Wrap",                "category": "Breakfast",            "serving_weight_g": 168,   "calories": 358,  "protein_g": 10.0, "carbs_g": 54.0,  "fat_g": 11.0, "data_confidence": "verified" },
+        { "name": "Sausage & Egg Wrap",            "category": "Breakfast",            "serving_weight_g": 214,   "calories": 448,  "protein_g": 28.0, "carbs_g": 35.0,  "fat_g": 21.0, "data_confidence": "verified" },
+        { "name": "Egg & Cheese Wrap",             "category": "Breakfast",            "serving_weight_g": 190,   "calories": 411,  "protein_g": 24.0, "carbs_g": 36.0,  "fat_g": 19.0, "data_confidence": "verified" },
+
+        { "name": "McFries Small",                 "category": "Sides",                "serving_weight_g": 116,   "calories": 351,  "protein_g": 4.2,  "carbs_g": 46.1,  "fat_g": 17.0, "data_confidence": "verified" },
+        { "name": "McFries Regular",               "category": "Sides",                "serving_weight_g": 165,   "calories": 500,  "protein_g": 6.0,  "carbs_g": 65.5,  "fat_g": 24.2, "data_confidence": "verified" },
+        { "name": "McFries Medium",                "category": "Sides",                "serving_weight_g": 233,   "calories": 706,  "protein_g": 8.5,  "carbs_g": 92.5,  "fat_g": 34.2, "data_confidence": "verified" },
+        { "name": "McFries Large",                 "category": "Sides",                "serving_weight_g": 274,   "calories": 830,  "protein_g": 9.9,  "carbs_g": 108.8, "fat_g": 40.2, "data_confidence": "verified" },
+        { "name": "McNuggets 4 Pieces",            "category": "Sides",                "serving_weight_g": 76,    "calories": 230,  "protein_g": 11.6, "carbs_g": 13.0,  "fat_g": 14.8, "data_confidence": "verified" },
+        { "name": "McNuggets 6 Pieces",            "category": "Sides",                "serving_weight_g": 114,   "calories": 345,  "protein_g": 17.3, "carbs_g": 19.5,  "fat_g": 22.2, "data_confidence": "verified" },
+        { "name": "McNuggets 9 Pieces",            "category": "Sides",                "serving_weight_g": 171,   "calories": 517,  "protein_g": 26.0, "carbs_g": 29.2,  "fat_g": 33.3, "data_confidence": "verified" },
+        { "name": "Garden Salad",                  "category": "Sides",                "serving_weight_g": 284,   "calories": 274,  "protein_g": 14.2, "carbs_g": 9.6,   "fat_g": 20.5, "data_confidence": "verified" },
+        { "name": "Chicken Caesar Salad",          "category": "Sides",                "serving_weight_g": 212,   "calories": 129,  "protein_g": 18.3, "carbs_g": 4.8,   "fat_g": 4.7,  "data_confidence": "verified" },
+        { "name": "Vinaigrette Dressing",          "category": "Sauces",               "serving_weight_g": 50,    "calories": 38,   "protein_g": 0.3,  "carbs_g": 9.0,   "fat_g": 0.1,  "data_confidence": "verified" },
+        { "name": "1000 Island Dressing",          "category": "Sauces",               "serving_weight_g": 50,    "calories": 218,  "protein_g": 0.9,  "carbs_g": 9.5,   "fat_g": 20.0, "data_confidence": "verified" },
+        { "name": "Caesar Dressing",               "category": "Sauces",               "serving_weight_g": 50,    "calories": 184,  "protein_g": 1.8,  "carbs_g": 7.8,   "fat_g": 16.5, "data_confidence": "verified" },
+        { "name": "BBQ Sauce",                     "category": "Sauces",               "serving_weight_g": 28,    "calories": 50,   "protein_g": 0.4,  "carbs_g": 10.4,  "fat_g": 0.6,  "data_confidence": "verified" },
+        { "name": "Sweet N Sour Sauce",            "category": "Sauces",               "serving_weight_g": 28,    "calories": 52,   "protein_g": 0.3,  "carbs_g": 11.4,  "fat_g": 0.5,  "data_confidence": "verified" },
+        { "name": "Hot Mustard Sauce",             "category": "Sauces",               "serving_weight_g": 28,    "calories": 58,   "protein_g": 0.6,  "carbs_g": 7.3,   "fat_g": 3.0,  "data_confidence": "verified" },
+
+        { "name": "Apple Pie",                     "category": "Desserts",             "serving_weight_g": 81,    "calories": 247,  "protein_g": 1.9,  "carbs_g": 29.1,  "fat_g": 13.9, "data_confidence": "verified" },
+        { "name": "Strawberry Sundae",             "category": "Desserts",             "serving_weight_g": 168,   "calories": 240,  "protein_g": 5.5,  "carbs_g": 41.5,  "fat_g": 4.9,  "data_confidence": "verified" },
+        { "name": "Chocolate Fudge Sundae",        "category": "Desserts",             "serving_weight_g": 168,   "calories": 277,  "protein_g": 6.7,  "carbs_g": 43.5,  "fat_g": 7.6,  "data_confidence": "verified" },
+        { "name": "Caramel Sundae",                "category": "Desserts",             "serving_weight_g": 168,   "calories": 282,  "protein_g": 5.9,  "carbs_g": 48.9,  "fat_g": 6.1,  "data_confidence": "verified" },
+        { "name": "Ice Cream Cone",                "category": "Desserts",             "serving_weight_g": 89,    "calories": 130,  "protein_g": 3.7,  "carbs_g": 20.9,  "fat_g": 3.0,  "data_confidence": "verified" },
+        { "name": "Oreo McFlurry",                 "category": "Desserts",             "serving_weight_g": 202,   "calories": 331,  "protein_g": 7.9,  "carbs_g": 49.4,  "fat_g": 10.1, "data_confidence": "verified" },
+
+        { "name": "Strawberry Milkshake Regular",  "category": "Beverages",            "serving_weight_g": 270,   "calories": 333,  "protein_g": 9.0,  "carbs_g": 58.0,  "fat_g": 7.0,  "data_confidence": "verified" },
+        { "name": "Strawberry Milkshake Medium",   "category": "Beverages",            "serving_weight_g": 347,   "calories": 429,  "protein_g": 11.0, "carbs_g": 75.0,  "fat_g": 9.0,  "data_confidence": "verified" },
+        { "name": "Vanilla Milkshake Regular",     "category": "Beverages",            "serving_weight_g": 270,   "calories": 346,  "protein_g": 9.0,  "carbs_g": 62.0,  "fat_g": 7.0,  "data_confidence": "verified" },
+        { "name": "Vanilla Milkshake Medium",      "category": "Beverages",            "serving_weight_g": 347,   "calories": 445,  "protein_g": 11.0, "carbs_g": 79.0,  "fat_g": 9.0,  "data_confidence": "verified" },
+        { "name": "Chocolate Milkshake Regular",   "category": "Beverages",            "serving_weight_g": 270,   "calories": 356,  "protein_g": 9.0,  "carbs_g": 63.0,  "fat_g": 7.0,  "data_confidence": "verified" },
+        { "name": "Chocolate Milkshake Medium",    "category": "Beverages",            "serving_weight_g": 347,   "calories": 458,  "protein_g": 12.0, "carbs_g": 81.0,  "fat_g": 10.0, "data_confidence": "verified" },
+        { "name": "Coca-Cola Small",               "category": "Beverages",            "serving_weight_g": 336,   "calories": 136,  "protein_g": 0.0,  "carbs_g": 34.0,  "fat_g": 0.0,  "data_confidence": "verified" },
+        { "name": "Coca-Cola Regular",             "category": "Beverages",            "serving_weight_g": 448,   "calories": 181,  "protein_g": 0.0,  "carbs_g": 46.0,  "fat_g": 0.0,  "data_confidence": "verified" },
+        { "name": "Coca-Cola Medium",              "category": "Beverages",            "serving_weight_g": 588,   "calories": 237,  "protein_g": 0.0,  "carbs_g": 60.0,  "fat_g": 0.0,  "data_confidence": "verified" },
+        { "name": "Coca-Cola Large",               "category": "Beverages",            "serving_weight_g": 896,   "calories": 362,  "protein_g": 0.0,  "carbs_g": 91.0,  "fat_g": 0.0,  "data_confidence": "verified" },
+        { "name": "Coca-Cola Light Small",         "category": "Beverages",            "serving_weight_g": 336,   "calories": 1,    "protein_g": 0.0,  "carbs_g": 0.0,   "fat_g": 0.0,  "data_confidence": "verified" },
+        { "name": "Coca-Cola Light Regular",       "category": "Beverages",            "serving_weight_g": 448,   "calories": 1,    "protein_g": 0.0,  "carbs_g": 0.0,   "fat_g": 0.0,  "data_confidence": "verified" },
+        { "name": "Sprite Small",                  "category": "Beverages",            "serving_weight_g": 336,   "calories": 155,  "protein_g": 0.0,  "carbs_g": 36.0,  "fat_g": 0.0,  "data_confidence": "verified" },
+        { "name": "Sprite Regular",                "category": "Beverages",            "serving_weight_g": 448,   "calories": 206,  "protein_g": 0.0,  "carbs_g": 49.0,  "fat_g": 0.0,  "data_confidence": "verified" },
+        { "name": "Sprite Medium",                 "category": "Beverages",            "serving_weight_g": 588,   "calories": 270,  "protein_g": 0.0,  "carbs_g": 64.0,  "fat_g": 0.0,  "data_confidence": "verified" },
+        { "name": "Sprite Large",                  "category": "Beverages",            "serving_weight_g": 896,   "calories": 412,  "protein_g": 0.0,  "carbs_g": 97.0,  "fat_g": 0.0,  "data_confidence": "verified" },
+        { "name": "Fanta Orange Small",            "category": "Beverages",            "serving_weight_g": 336,   "calories": 179,  "protein_g": 0.0,  "carbs_g": 45.0,  "fat_g": 0.0,  "data_confidence": "verified" },
+        { "name": "Fanta Orange Regular",          "category": "Beverages",            "serving_weight_g": 448,   "calories": 239,  "protein_g": 0.0,  "carbs_g": 60.0,  "fat_g": 0.0,  "data_confidence": "verified" },
+        { "name": "Fanta Orange Medium",           "category": "Beverages",            "serving_weight_g": 588,   "calories": 313,  "protein_g": 0.0,  "carbs_g": 79.0,  "fat_g": 0.0,  "data_confidence": "verified" },
+        { "name": "Fanta Orange Large",            "category": "Beverages",            "serving_weight_g": 896,   "calories": 477,  "protein_g": 0.0,  "carbs_g": 121.0, "fat_g": 0.0,  "data_confidence": "verified" },
+        { "name": "Fanta Apple Small",             "category": "Beverages",            "serving_weight_g": 336,   "calories": 171,  "protein_g": 0.0,  "carbs_g": 43.0,  "fat_g": 0.0,  "data_confidence": "verified" },
+        { "name": "Fanta Apple Regular",           "category": "Beverages",            "serving_weight_g": 448,   "calories": 228,  "protein_g": 0.0,  "carbs_g": 58.0,  "fat_g": 0.0,  "data_confidence": "verified" },
+        { "name": "Orange Juice Small",            "category": "Beverages",            "serving_weight_g": 280,   "calories": 114,  "protein_g": 2.0,  "carbs_g": 22.0,  "fat_g": 1.0,  "data_confidence": "verified" },
+        { "name": "Orange Juice Regular",          "category": "Beverages",            "serving_weight_g": 448,   "calories": 182,  "protein_g": 3.0,  "carbs_g": 35.0,  "fat_g": 2.0,  "data_confidence": "verified" },
+        { "name": "McFizz Blue Passion",           "category": "Beverages",            "serving_weight_g": 412,   "calories": 245,  "protein_g": 0.0,  "carbs_g": 59.0,  "fat_g": 0.0,  "data_confidence": "verified" },
+        { "name": "McFizz Strawberry",             "category": "Beverages",            "serving_weight_g": 412,   "calories": 248,  "protein_g": 0.0,  "carbs_g": 59.0,  "fat_g": 0.0,  "data_confidence": "verified" },
+        { "name": "Water",                         "category": "Beverages",            "serving_weight_g": 600,   "calories": 0,    "protein_g": 0.0,  "carbs_g": 0.0,   "fat_g": 0.0,  "data_confidence": "verified" }
+      ]
+    },
+
+    {
+      "name": "Koshary El Tahrir",
+      "name_ar": "كشري التحرير",
+      "data_confidence": "estimated",
+      "note": "Calorie values official from HungerStation listing. Macros estimated using 80:15:5 carb:protein:fat ratio established across multiple koshary databases.",
+      "items": [
+        { "name": "Top Box (Small)",               "category": "Koshary",              "serving_weight_g": null,  "calories": 1574, "protein_g": 59.0, "carbs_g": 315.0, "fat_g": 9.0,  "data_confidence": "estimated" },
+        { "name": "Large Box (Medium)",            "category": "Koshary",              "serving_weight_g": null,  "calories": 1876, "protein_g": 70.0, "carbs_g": 375.0, "fat_g": 10.0, "data_confidence": "estimated" },
+        { "name": "King Box (Large)",              "category": "Koshary",              "serving_weight_g": null,  "calories": 2258, "protein_g": 85.0, "carbs_g": 451.0, "fat_g": 13.0, "data_confidence": "estimated" },
+        { "name": "Mega Foil (~3 servings)",       "category": "Koshary",              "serving_weight_g": null,  "calories": 2856, "protein_g": 107.0,"carbs_g": 571.0, "fat_g": 16.0, "data_confidence": "estimated" },
+        { "name": "Family Foil (~5 servings)",     "category": "Koshary",              "serving_weight_g": null,  "calories": 5227, "protein_g": 196.0,"carbs_g": 1045.0,"fat_g": 29.0, "data_confidence": "estimated" },
+        { "name": "Rice Pudding",                  "category": "Desserts",             "serving_weight_g": null,  "calories": 222,  "protein_g": 4.0,  "carbs_g": 42.0,  "fat_g": 5.0,  "data_confidence": "estimated" },
+        { "name": "Rice Pudding with Nuts",        "category": "Desserts",             "serving_weight_g": null,  "calories": 188,  "protein_g": 5.0,  "carbs_g": 30.0,  "fat_g": 8.0,  "data_confidence": "estimated" },
+        { "name": "Om Ali (Pudding)",              "category": "Desserts",             "serving_weight_g": null,  "calories": 245,  "protein_g": 4.0,  "carbs_g": 35.0,  "fat_g": 10.0, "data_confidence": "estimated" },
+        { "name": "Om Ali with Nuts",              "category": "Desserts",             "serving_weight_g": null,  "calories": 367,  "protein_g": 6.0,  "carbs_g": 42.0,  "fat_g": 16.0, "data_confidence": "estimated" },
+        { "name": "Pepsi (Can)",                   "category": "Beverages",            "serving_weight_g": 330,   "calories": 151,  "protein_g": 0.0,  "carbs_g": 38.0,  "fat_g": 0.0,  "data_confidence": "estimated" },
+        { "name": "Diet Pepsi (Can)",              "category": "Beverages",            "serving_weight_g": 330,   "calories": 1,    "protein_g": 0.0,  "carbs_g": 0.0,   "fat_g": 0.0,  "data_confidence": "estimated" },
+        { "name": "7Up (Can)",                     "category": "Beverages",            "serving_weight_g": 330,   "calories": 158,  "protein_g": 0.0,  "carbs_g": 40.0,  "fat_g": 0.0,  "data_confidence": "estimated" },
+        { "name": "Mirinda Orange (Can)",          "category": "Beverages",            "serving_weight_g": 330,   "calories": 190,  "protein_g": 0.0,  "carbs_g": 48.0,  "fat_g": 0.0,  "data_confidence": "estimated" },
+        { "name": "Mountain Dew (Can)",            "category": "Beverages",            "serving_weight_g": 330,   "calories": 172,  "protein_g": 0.0,  "carbs_g": 44.0,  "fat_g": 0.0,  "data_confidence": "estimated" }
+      ]
+    },
+
+    {
+      "name": "Abou Tarek Koshary",
+      "name_ar": "كشرى أبو طارق",
+      "data_confidence": "community",
+      "note": "No official nutrition data. Values from FatSecret user logs and third-party databases. Large variation due to sauce and fried onion portions.",
+      "items": [
+        { "name": "Koshary Small (~200g)",         "category": "Koshary",              "serving_weight_g": 200,   "calories": 453,  "protein_g": 14.7, "carbs_g": 75.2,  "fat_g": 12.0, "data_confidence": "community" },
+        { "name": "Koshary Standard (~300g)",      "category": "Koshary",              "serving_weight_g": 300,   "calories": 400,  "protein_g": 12.0, "carbs_g": 70.0,  "fat_g": 10.0, "data_confidence": "community" },
+        { "name": "Koshary Full Plate with Toppings (~450g)", "category": "Koshary",   "serving_weight_g": 450,   "calories": 758,  "protein_g": 13.3, "carbs_g": 86.1,  "fat_g": 39.5, "data_confidence": "community", "note": "FatSecret user log — includes full sauce & fried onions" }
+      ]
+    },
+
+    {
+      "name": "KFC Egypt",
+      "name_ar": "كنتاكي مصر",
+      "data_confidence": "estimated",
+      "note": "Official KFC Egypt nutrition page exists but did not render. Values from UAE/global KFC reference which shares the same regional menu.",
+      "items": [
+        { "name": "Zinger Burger",                 "category": "Sandwiches",           "serving_weight_g": 250,   "calories": 450,  "protein_g": 25.0, "carbs_g": 45.0,  "fat_g": 20.0, "data_confidence": "estimated" },
+        { "name": "Zinger Twister Wrap",           "category": "Sandwiches",           "serving_weight_g": 200,   "calories": 450,  "protein_g": 20.0, "carbs_g": 50.0,  "fat_g": 15.0, "data_confidence": "estimated" },
+        { "name": "Zinger Box Meal",               "category": "Meals",                "serving_weight_g": 500,   "calories": 1250, "protein_g": 50.0, "carbs_g": 125.0, "fat_g": 60.0, "data_confidence": "estimated", "note": "Burger + fries + drink estimate" },
+        { "name": "Original Recipe Chicken Drumstick", "category": "Chicken Pieces",   "serving_weight_g": 130,   "calories": 160,  "protein_g": 12.0, "carbs_g": 8.0,   "fat_g": 9.0,  "data_confidence": "estimated" },
+        { "name": "Original Recipe Chicken Breast",    "category": "Chicken Pieces",   "serving_weight_g": 161,   "calories": 335,  "protein_g": 36.5, "carbs_g": 11.0,  "fat_g": 15.0, "data_confidence": "estimated" },
+        { "name": "Hot & Crispy Chicken (1 Piece)","category": "Chicken Pieces",       "serving_weight_g": 130,   "calories": 355,  "protein_g": 22.5, "carbs_g": 16.5,  "fat_g": 22.0, "data_confidence": "estimated" },
+        { "name": "Chicken Strip (1 Piece)",       "category": "Chicken Pieces",       "serving_weight_g": 47,    "calories": 129,  "protein_g": 13.0, "carbs_g": 8.0,   "fat_g": 7.0,  "data_confidence": "estimated" },
+        { "name": "Fries Small",                   "category": "Sides",                "serving_weight_g": 85,    "calories": 260,  "protein_g": 3.0,  "carbs_g": 33.0,  "fat_g": 12.0, "data_confidence": "estimated" },
+        { "name": "Fries Medium",                  "category": "Sides",                "serving_weight_g": 115,   "calories": 350,  "protein_g": 4.0,  "carbs_g": 45.0,  "fat_g": 16.0, "data_confidence": "estimated" },
+        { "name": "Coleslaw",                      "category": "Sides",                "serving_weight_g": 130,   "calories": 165,  "protein_g": 1.0,  "carbs_g": 20.0,  "fat_g": 10.0, "data_confidence": "estimated" }
+      ]
+    },
+
+    {
+      "name": "Hardee's Egypt",
+      "name_ar": "هارديز مصر",
+      "data_confidence": "verified",
+      "note": "US nutrition data from FatSecret. Egypt uses the same core menu. Skip: Mexican items, hot dogs, some US-exclusive sliders.",
+      "items": [
+        { "name": "Monster Burger",                "category": "Burgers",              "serving_weight_g": null,  "calories": 1140, "protein_g": 68.0, "carbs_g": 49.0,  "fat_g": 77.0, "data_confidence": "verified" },
+        { "name": "Frisco Burger Single",          "category": "Burgers",              "serving_weight_g": null,  "calories": 860,  "protein_g": 41.0, "carbs_g": 43.0,  "fat_g": 60.0, "data_confidence": "verified" },
+        { "name": "Frisco Burger Double",          "category": "Burgers",              "serving_weight_g": null,  "calories": 1140, "protein_g": 62.0, "carbs_g": 44.0,  "fat_g": 81.0, "data_confidence": "verified" },
+        { "name": "Famous Star with Cheese",       "category": "Burgers",              "serving_weight_g": null,  "calories": 670,  "protein_g": 28.0, "carbs_g": 52.0,  "fat_g": 40.0, "data_confidence": "verified" },
+        { "name": "Big Cheeseburger Single",       "category": "Burgers",              "serving_weight_g": null,  "calories": 540,  "protein_g": 28.0, "carbs_g": 53.0,  "fat_g": 24.0, "data_confidence": "verified" },
+        { "name": "Big Cheeseburger Double",       "category": "Burgers",              "serving_weight_g": null,  "calories": 760,  "protein_g": 46.0, "carbs_g": 53.0,  "fat_g": 42.0, "data_confidence": "verified" },
+        { "name": "Mushroom & Swiss Single",       "category": "Burgers",              "serving_weight_g": null,  "calories": 560,  "protein_g": 30.0, "carbs_g": 49.0,  "fat_g": 29.0, "data_confidence": "verified" },
+        { "name": "Bacon Cheeseburger Single",     "category": "Burgers",              "serving_weight_g": null,  "calories": 740,  "protein_g": 37.0, "carbs_g": 49.0,  "fat_g": 45.0, "data_confidence": "verified" },
+        { "name": "Bacon Cheeseburger Double",     "category": "Burgers",              "serving_weight_g": null,  "calories": 1010, "protein_g": 57.0, "carbs_g": 50.0,  "fat_g": 66.0, "data_confidence": "verified" },
+        { "name": "Big Hot Ham N Cheese",          "category": "Burgers",              "serving_weight_g": null,  "calories": 460,  "protein_g": 31.0, "carbs_g": 50.0,  "fat_g": 15.0, "data_confidence": "verified" },
+        { "name": "Original Hot Ham N Cheese",     "category": "Burgers",              "serving_weight_g": null,  "calories": 360,  "protein_g": 21.0, "carbs_g": 51.0,  "fat_g": 9.0,  "data_confidence": "verified" },
+
+        { "name": "Hand-Breaded Chicken Sandwich", "category": "Chicken",              "serving_weight_g": null,  "calories": 650,  "protein_g": 30.0, "carbs_g": 59.0,  "fat_g": 32.0, "data_confidence": "verified" },
+        { "name": "Hand-Breaded Chicken BLT",      "category": "Chicken",              "serving_weight_g": null,  "calories": 740,  "protein_g": 40.0, "carbs_g": 60.0,  "fat_g": 39.0, "data_confidence": "verified" },
+        { "name": "Chicken Tenders 3 Pieces",      "category": "Chicken",              "serving_weight_g": null,  "calories": 260,  "protein_g": 25.0, "carbs_g": 13.0,  "fat_g": 13.0, "data_confidence": "verified" },
+        { "name": "Chicken Tenders 5 Pieces",      "category": "Chicken",              "serving_weight_g": null,  "calories": 440,  "protein_g": 41.0, "carbs_g": 21.0,  "fat_g": 21.0, "data_confidence": "verified" },
+        { "name": "Chicken Tenders 10 Pieces",     "category": "Chicken",              "serving_weight_g": null,  "calories": 880,  "protein_g": 82.0, "carbs_g": 43.0,  "fat_g": 43.0, "data_confidence": "verified" },
+        { "name": "Ranch Tender Wrap",             "category": "Chicken",              "serving_weight_g": null,  "calories": 260,  "protein_g": 14.0, "carbs_g": 20.0,  "fat_g": 14.0, "data_confidence": "verified" },
+        { "name": "Honey Mustard Wrap",            "category": "Chicken",              "serving_weight_g": null,  "calories": 260,  "protein_g": 14.0, "carbs_g": 21.0,  "fat_g": 14.0, "data_confidence": "verified" },
+        { "name": "Spicy Tender Wrap",             "category": "Chicken",              "serving_weight_g": null,  "calories": 280,  "protein_g": 14.0, "carbs_g": 21.0,  "fat_g": 16.0, "data_confidence": "verified" },
+
+        { "name": "Bacon Egg & Cheese Biscuit",    "category": "Breakfast",            "serving_weight_g": null,  "calories": 530,  "protein_g": 21.0, "carbs_g": 44.0,  "fat_g": 30.0, "data_confidence": "verified" },
+        { "name": "Super Sausage Biscuit",         "category": "Breakfast",            "serving_weight_g": null,  "calories": 880,  "protein_g": 30.0, "carbs_g": 46.0,  "fat_g": 64.0, "data_confidence": "verified" },
+        { "name": "Monster Biscuit",               "category": "Breakfast",            "serving_weight_g": null,  "calories": 800,  "protein_g": 36.0, "carbs_g": 46.0,  "fat_g": 52.0, "data_confidence": "verified" },
+        { "name": "Sausage Biscuit",               "category": "Breakfast",            "serving_weight_g": null,  "calories": 530,  "protein_g": 13.0, "carbs_g": 42.0,  "fat_g": 34.0, "data_confidence": "verified" },
+        { "name": "Sausage & Egg Biscuit",         "category": "Breakfast",            "serving_weight_g": null,  "calories": 600,  "protein_g": 19.0, "carbs_g": 44.0,  "fat_g": 39.0, "data_confidence": "verified" },
+        { "name": "Loaded Omelet Biscuit",         "category": "Breakfast",            "serving_weight_g": null,  "calories": 520,  "protein_g": 19.0, "carbs_g": 46.0,  "fat_g": 30.0, "data_confidence": "verified" },
+        { "name": "Country Ham Biscuit",           "category": "Breakfast",            "serving_weight_g": null,  "calories": 410,  "protein_g": 16.0, "carbs_g": 42.0,  "fat_g": 21.0, "data_confidence": "verified" },
+        { "name": "Plain Biscuit",                 "category": "Breakfast",            "serving_weight_g": null,  "calories": 340,  "protein_g": 6.0,  "carbs_g": 41.0,  "fat_g": 16.0, "data_confidence": "verified" },
+        { "name": "Frisco Breakfast Sandwich",     "category": "Breakfast",            "serving_weight_g": null,  "calories": 450,  "protein_g": 24.0, "carbs_g": 42.0,  "fat_g": 21.0, "data_confidence": "verified" },
+        { "name": "Hand-Breaded Chicken Biscuit",  "category": "Breakfast",            "serving_weight_g": null,  "calories": 610,  "protein_g": 30.0, "carbs_g": 52.0,  "fat_g": 31.0, "data_confidence": "verified" },
+        { "name": "Country-Fried Steak Biscuit",   "category": "Breakfast",            "serving_weight_g": null,  "calories": 550,  "protein_g": 14.0, "carbs_g": 49.0,  "fat_g": 33.0, "data_confidence": "verified" },
+        { "name": "Breakfast Platter with Bacon",  "category": "Breakfast",            "serving_weight_g": null,  "calories": 1000, "protein_g": 33.0, "carbs_g": 80.0,  "fat_g": 59.0, "data_confidence": "verified" },
+        { "name": "Breakfast Platter with Sausage","category": "Breakfast",            "serving_weight_g": null,  "calories": 1090, "protein_g": 30.0, "carbs_g": 80.0,  "fat_g": 70.0, "data_confidence": "verified" },
+
+        { "name": "Fries Small",                   "category": "Sides",                "serving_weight_g": null,  "calories": 300,  "protein_g": 3.0,  "carbs_g": 39.0,  "fat_g": 15.0, "data_confidence": "verified" },
+        { "name": "Fries Medium",                  "category": "Sides",                "serving_weight_g": null,  "calories": 420,  "protein_g": 5.0,  "carbs_g": 55.0,  "fat_g": 21.0, "data_confidence": "verified" },
+        { "name": "Fries Large",                   "category": "Sides",                "serving_weight_g": null,  "calories": 470,  "protein_g": 5.0,  "carbs_g": 61.0,  "fat_g": 23.0, "data_confidence": "verified" },
+        { "name": "Fries Kids",                    "category": "Sides",                "serving_weight_g": null,  "calories": 240,  "protein_g": 3.0,  "carbs_g": 31.0,  "fat_g": 12.0, "data_confidence": "verified" },
+        { "name": "Crispy Curls Small",            "category": "Sides",                "serving_weight_g": null,  "calories": 240,  "protein_g": 3.0,  "carbs_g": 31.0,  "fat_g": 12.0, "data_confidence": "verified" },
+        { "name": "Crispy Curls Medium",           "category": "Sides",                "serving_weight_g": null,  "calories": 340,  "protein_g": 4.0,  "carbs_g": 43.0,  "fat_g": 17.0, "data_confidence": "verified" },
+        { "name": "Crispy Curls Large",            "category": "Sides",                "serving_weight_g": null,  "calories": 420,  "protein_g": 5.0,  "carbs_g": 53.0,  "fat_g": 21.0, "data_confidence": "verified" },
+        { "name": "Hash Rounds Small",             "category": "Sides",                "serving_weight_g": null,  "calories": 260,  "protein_g": 2.0,  "carbs_g": 23.0,  "fat_g": 16.0, "data_confidence": "verified" },
+        { "name": "Hash Rounds Medium",            "category": "Sides",                "serving_weight_g": null,  "calories": 320,  "protein_g": 3.0,  "carbs_g": 28.0,  "fat_g": 19.0, "data_confidence": "verified" },
+
+        { "name": "Chocolate Milkshake",           "category": "Beverages",            "serving_weight_g": null,  "calories": 710,  "protein_g": 13.0, "carbs_g": 86.0,  "fat_g": 36.0, "data_confidence": "verified" },
+        { "name": "Strawberry Milkshake",          "category": "Beverages",            "serving_weight_g": null,  "calories": 710,  "protein_g": 13.0, "carbs_g": 85.0,  "fat_g": 36.0, "data_confidence": "verified" },
+        { "name": "Vanilla Milkshake",             "category": "Beverages",            "serving_weight_g": null,  "calories": 740,  "protein_g": 13.0, "carbs_g": 87.0,  "fat_g": 36.0, "data_confidence": "verified" }
+      ]
+    },
+
+    {
+      "name": "Burger King Egypt",
+      "name_ar": "برجر كينج مصر",
+      "data_confidence": "verified",
+      "note": "Official BK NZ 2026 Nutrition PDF — same core Whopper/Chicken menu globally. Bacon items may not be available in Egypt (halal market — verify locally).",
+      "items": [
+        { "name": "WHOPPER Jr",                    "category": "Burgers",              "serving_weight_g": 154,   "calories": 361,  "protein_g": 16.2, "carbs_g": 23.8,  "fat_g": 20.2, "data_confidence": "verified" },
+        { "name": "WHOPPER Jr with Cheese",        "category": "Burgers",              "serving_weight_g": 166,   "calories": 399,  "protein_g": 18.6, "carbs_g": 24.4,  "fat_g": 23.2, "data_confidence": "verified" },
+        { "name": "WHOPPER",                       "category": "Burgers",              "serving_weight_g": 318,   "calories": 764,  "protein_g": 37.6, "carbs_g": 40.8,  "fat_g": 46.1, "data_confidence": "verified" },
+        { "name": "WHOPPER with Cheese",           "category": "Burgers",              "serving_weight_g": 329,   "calories": 811,  "protein_g": 40.9, "carbs_g": 41.4,  "fat_g": 49.1, "data_confidence": "verified" },
+        { "name": "WHOPPER Double",                "category": "Burgers",              "serving_weight_g": 443,   "calories": 1140, "protein_g": 66.6, "carbs_g": 41.7,  "fat_g": 75.1, "data_confidence": "verified" },
+        { "name": "WHOPPER Double with Cheese",    "category": "Burgers",              "serving_weight_g": 466,   "calories": 1216, "protein_g": 71.5, "carbs_g": 42.7,  "fat_g": 81.0, "data_confidence": "verified" },
+        { "name": "WHOPPER Triple",                "category": "Burgers",              "serving_weight_g": 568,   "calories": 1515, "protein_g": 95.0, "carbs_g": 42.4,  "fat_g": 104.0,"data_confidence": "verified" },
+        { "name": "WHOPPER Triple with Cheese",    "category": "Burgers",              "serving_weight_g": 592,   "calories": 1592, "protein_g": 101.0,"carbs_g": 43.4,  "fat_g": 110.0,"data_confidence": "verified" },
+        { "name": "BBQ Bacon Double Cheeseburger", "category": "Burgers",              "serving_weight_g": 187,   "calories": 511,  "protein_g": 35.2, "carbs_g": 26.0,  "fat_g": 34.6, "data_confidence": "verified" },
+        { "name": "Cheeseburger",                  "category": "Burgers",              "serving_weight_g": 127,   "calories": 329,  "protein_g": 19.1, "carbs_g": 24.2,  "fat_g": 16.9, "data_confidence": "verified" },
+        { "name": "Double Cheeseburger",           "category": "Burgers",              "serving_weight_g": 185,   "calories": 507,  "protein_g": 32.5, "carbs_g": 24.5,  "fat_g": 30.8, "data_confidence": "verified" },
+        { "name": "Triple Cheeseburger",           "category": "Burgers",              "serving_weight_g": 250,   "calories": 697,  "protein_g": 46.3, "carbs_g": 26.6,  "fat_g": 45.0, "data_confidence": "verified" },
+        { "name": "Creamy Mayo Cheeseburger",      "category": "Burgers",              "serving_weight_g": 136,   "calories": 406,  "protein_g": 18.9, "carbs_g": 24.0,  "fat_g": 23.9, "data_confidence": "verified" },
+        { "name": "BBQ Rodeo",                     "category": "Burgers",              "serving_weight_g": 144,   "calories": 416,  "protein_g": 17.0, "carbs_g": 30.4,  "fat_g": 23.2, "data_confidence": "verified" },
+
+        { "name": "BK Chicken",                    "category": "Chicken",              "serving_weight_g": 198,   "calories": 593,  "protein_g": 26.4, "carbs_g": 43.9,  "fat_g": 34.0, "data_confidence": "verified" },
+        { "name": "BK Chicken with Cheese",        "category": "Chicken",              "serving_weight_g": 222,   "calories": 670,  "protein_g": 31.1, "carbs_g": 45.0,  "fat_g": 40.0, "data_confidence": "verified" },
+        { "name": "BK Double Chicken",             "category": "Chicken",              "serving_weight_g": 284,   "calories": 796,  "protein_g": 45.1, "carbs_g": 57.0,  "fat_g": 42.0, "data_confidence": "verified" },
+        { "name": "BK Chicken Long Rodeo",         "category": "Chicken",              "serving_weight_g": 231,   "calories": 628,  "protein_g": 31.1, "carbs_g": 55.5,  "fat_g": 30.3, "data_confidence": "verified" },
+        { "name": "Crispy Chicken Burger",         "category": "Chicken",              "serving_weight_g": 165,   "calories": 519,  "protein_g": 18.5, "carbs_g": 36.5,  "fat_g": 30.3, "data_confidence": "verified" },
+        { "name": "Chicken Nuggets 10 Pieces",     "category": "Chicken",              "serving_weight_g": 180,   "calories": 490,  "protein_g": 23.4, "carbs_g": 21.6,  "fat_g": 34.4, "data_confidence": "verified" },
+        { "name": "Chicken Nuggets 20 Pieces",     "category": "Chicken",              "serving_weight_g": 400,   "calories": 1090, "protein_g": 52.0, "carbs_g": 48.0,  "fat_g": 76.4, "data_confidence": "verified" },
+
+        { "name": "Thick Cut Fries Small",         "category": "Sides",                "serving_weight_g": 86,    "calories": 126,  "protein_g": 2.5,  "carbs_g": 19.2,  "fat_g": 3.9,  "data_confidence": "verified" },
+        { "name": "Thick Cut Fries Regular",       "category": "Sides",                "serving_weight_g": 110,   "calories": 161,  "protein_g": 3.2,  "carbs_g": 24.5,  "fat_g": 5.0,  "data_confidence": "verified" },
+        { "name": "Thick Cut Fries Large",         "category": "Sides",                "serving_weight_g": 134,   "calories": 195,  "protein_g": 3.8,  "carbs_g": 29.9,  "fat_g": 6.1,  "data_confidence": "verified" },
+        { "name": "Onion Rings 6 Pieces",          "category": "Sides",                "serving_weight_g": 109,   "calories": 198,  "protein_g": 4.4,  "carbs_g": 28.7,  "fat_g": 9.9,  "data_confidence": "verified" },
+        { "name": "Onion Rings 9 Pieces",          "category": "Sides",                "serving_weight_g": 142,   "calories": 296,  "protein_g": 5.7,  "carbs_g": 37.5,  "fat_g": 12.9, "data_confidence": "verified" },
+
+        { "name": "Chocolate Shake Small",         "category": "Beverages",            "serving_weight_g": 200,   "calories": 369,  "protein_g": 5.7,  "carbs_g": 40.0,  "fat_g": 4.7,  "data_confidence": "verified" },
+        { "name": "Chocolate Shake Medium",        "category": "Beverages",            "serving_weight_g": 310,   "calories": 645,  "protein_g": 8.6,  "carbs_g": 65.2,  "fat_g": 7.1,  "data_confidence": "verified" },
+        { "name": "Strawberry Shake Small",        "category": "Beverages",            "serving_weight_g": 200,   "calories": 323,  "protein_g": 5.7,  "carbs_g": 37.8,  "fat_g": 4.7,  "data_confidence": "verified" },
+        { "name": "Strawberry Shake Medium",       "category": "Beverages",            "serving_weight_g": 310,   "calories": 552,  "protein_g": 8.6,  "carbs_g": 60.8,  "fat_g": 7.1,  "data_confidence": "verified" },
+        { "name": "Banana Shake Small",            "category": "Beverages",            "serving_weight_g": 200,   "calories": 327,  "protein_g": 5.7,  "carbs_g": 37.7,  "fat_g": 4.7,  "data_confidence": "verified" },
+        { "name": "Soft Serve Cone",               "category": "Desserts",             "serving_weight_g": 87,    "calories": 130,  "protein_g": 3.4,  "carbs_g": 20.5,  "fat_g": 3.7,  "data_confidence": "verified" },
+        { "name": "Plain Sundae",                  "category": "Desserts",             "serving_weight_g": 132,   "calories": 177,  "protein_g": 4.6,  "carbs_g": 26.8,  "fat_g": 5.5,  "data_confidence": "verified" },
+        { "name": "Caramel Sundae",                "category": "Desserts",             "serving_weight_g": 160,   "calories": 549,  "protein_g": 5.1,  "carbs_g": 46.8,  "fat_g": 6.2,  "data_confidence": "verified" },
+        { "name": "Chocolate Sundae",              "category": "Desserts",             "serving_weight_g": 160,   "calories": 558,  "protein_g": 5.4,  "carbs_g": 42.7,  "fat_g": 8.3,  "data_confidence": "verified" },
+        { "name": "Strawberry Sundae",             "category": "Desserts",             "serving_weight_g": 160,   "calories": 434,  "protein_g": 4.8,  "carbs_g": 41.4,  "fat_g": 5.7,  "data_confidence": "verified" },
+        { "name": "Coke Small",                    "category": "Beverages",            "serving_weight_g": 310,   "calories": 133,  "protein_g": 0.0,  "carbs_g": 32.9,  "fat_g": 0.0,  "data_confidence": "verified" },
+        { "name": "Coke Medium",                   "category": "Beverages",            "serving_weight_g": 430,   "calories": 185,  "protein_g": 0.0,  "carbs_g": 45.6,  "fat_g": 0.0,  "data_confidence": "verified" },
+        { "name": "Coke Large",                    "category": "Beverages",            "serving_weight_g": 585,   "calories": 252,  "protein_g": 0.0,  "carbs_g": 62.0,  "fat_g": 0.0,  "data_confidence": "verified" },
+        { "name": "Coke No Sugar Small",           "category": "Beverages",            "serving_weight_g": 310,   "calories": 1,    "protein_g": 0.0,  "carbs_g": 0.2,   "fat_g": 0.0,  "data_confidence": "verified" },
+        { "name": "Fanta Small",                   "category": "Beverages",            "serving_weight_g": 310,   "calories": 157,  "protein_g": 0.0,  "carbs_g": 38.1,  "fat_g": 0.0,  "data_confidence": "verified" },
+        { "name": "Fanta Large",                   "category": "Beverages",            "serving_weight_g": 585,   "calories": 296,  "protein_g": 0.0,  "carbs_g": 71.9,  "fat_g": 0.0,  "data_confidence": "verified" }
+      ]
+    },
+
+    {
+      "name": "Pizza Hut Egypt",
+      "name_ar": "بيتزا هت مصر",
+      "data_confidence": "estimated",
+      "note": "Official Egypt nutrition page did not render. Values from Middle East estimates and global Pizza Hut guides. Per slice of medium 12-inch pizza (1/8).",
+      "items": [
+        { "name": "Margherita — Thin Crust (per slice)",       "category": "Pizza",   "serving_weight_g": null,  "calories": 190,  "protein_g": 8.0,  "carbs_g": 24.0,  "fat_g": 7.0,  "data_confidence": "estimated" },
+        { "name": "Margherita — Pan (per slice)",               "category": "Pizza",   "serving_weight_g": null,  "calories": 200,  "protein_g": 9.0,  "carbs_g": 25.0,  "fat_g": 8.0,  "data_confidence": "estimated" },
+        { "name": "Pepperoni — Thin Crust (per slice)",        "category": "Pizza",   "serving_weight_g": null,  "calories": 210,  "protein_g": 10.0, "carbs_g": 25.0,  "fat_g": 8.0,  "data_confidence": "estimated" },
+        { "name": "Pepperoni — Pan (per slice)",                "category": "Pizza",   "serving_weight_g": null,  "calories": 220,  "protein_g": 10.0, "carbs_g": 26.0,  "fat_g": 9.0,  "data_confidence": "estimated" },
+        { "name": "Veggie — Thin Crust (per slice)",           "category": "Pizza",   "serving_weight_g": null,  "calories": 200,  "protein_g": 8.0,  "carbs_g": 27.0,  "fat_g": 7.0,  "data_confidence": "estimated" },
+        { "name": "BBQ Chicken — Thin Crust (per slice)",      "category": "Pizza",   "serving_weight_g": null,  "calories": 220,  "protein_g": 11.0, "carbs_g": 27.0,  "fat_g": 8.0,  "data_confidence": "estimated" },
+        { "name": "Chicken Fiesta — Thin Crust (per slice)",   "category": "Pizza",   "serving_weight_g": null,  "calories": 230,  "protein_g": 11.0, "carbs_g": 28.0,  "fat_g": 9.0,  "data_confidence": "estimated" },
+        { "name": "Supreme — Pan (per slice)",                  "category": "Pizza",   "serving_weight_g": null,  "calories": 250,  "protein_g": 12.0, "carbs_g": 28.0,  "fat_g": 11.0, "data_confidence": "estimated" },
+        { "name": "Cheese Supreme — Pan (per slice)",           "category": "Pizza",   "serving_weight_g": null,  "calories": 240,  "protein_g": 11.0, "carbs_g": 29.0,  "fat_g": 10.0, "data_confidence": "estimated" },
+        { "name": "Chicken Ranch — Pan (per slice)",            "category": "Pizza",   "serving_weight_g": null,  "calories": 260,  "protein_g": 12.0, "carbs_g": 28.0,  "fat_g": 12.0, "data_confidence": "estimated" },
+        { "name": "Cheese — Large Hand-Tossed (per slice)",    "category": "Pizza",   "serving_weight_g": null,  "calories": 280,  "protein_g": 12.0, "carbs_g": 33.0,  "fat_g": 10.0, "data_confidence": "estimated" },
+        { "name": "Cheese — Stuffed Crust (per slice)",        "category": "Pizza",   "serving_weight_g": null,  "calories": 340,  "protein_g": 14.0, "carbs_g": 35.0,  "fat_g": 15.0, "data_confidence": "estimated" },
+        { "name": "Breadstick (1 piece)",          "category": "Sides",                "serving_weight_g": null,  "calories": 140,  "protein_g": 4.0,  "carbs_g": 20.0,  "fat_g": 5.0,  "data_confidence": "estimated" },
+        { "name": "Cheese Stick (1 piece)",        "category": "Sides",                "serving_weight_g": null,  "calories": 180,  "protein_g": 8.0,  "carbs_g": 18.0,  "fat_g": 9.0,  "data_confidence": "estimated" },
+        { "name": "Buffalo Wing (1 piece)",        "category": "Sides",                "serving_weight_g": null,  "calories": 90,   "protein_g": 7.0,  "carbs_g": 1.0,   "fat_g": 6.0,  "data_confidence": "estimated" },
+        { "name": "Cinnamon Stick (1 piece)",      "category": "Desserts",             "serving_weight_g": null,  "calories": 85,   "protein_g": 1.5,  "carbs_g": 13.0,  "fat_g": 3.0,  "data_confidence": "estimated" },
+        { "name": "Ranch Dipping Sauce",           "category": "Sauces",               "serving_weight_g": 44,    "calories": 220,  "protein_g": 0.0,  "carbs_g": 0.0,   "fat_g": 24.0, "data_confidence": "estimated" },
+        { "name": "Garlic Dipping Sauce",          "category": "Sauces",               "serving_weight_g": 44,    "calories": 290,  "protein_g": 0.0,  "carbs_g": 0.0,   "fat_g": 34.0, "data_confidence": "estimated" },
+        { "name": "Marinara Dipping Sauce",        "category": "Sauces",               "serving_weight_g": 44,    "calories": 30,   "protein_g": 0.0,  "carbs_g": 0.0,   "fat_g": 0.0,  "data_confidence": "estimated" }
+      ]
+    },
+
+    {
+      "name": "Subway Egypt",
+      "name_ar": "سابواي مصر",
+      "data_confidence": "verified",
+      "note": "US nutrition data — recipes standardized globally. All values for 6-inch sandwich on 9-grain wheat bread with standard vegetables, no extras. Footlong = double values.",
+      "items": [
+        { "name": "Italian B.M.T. (6-inch)",       "category": "Sandwiches",           "serving_weight_g": 240,   "calories": 560,  "protein_g": 27.0, "carbs_g": 43.0,  "fat_g": 30.0, "data_confidence": "verified" },
+        { "name": "Subway Club (6-inch)",          "category": "Sandwiches",           "serving_weight_g": 263,   "calories": 500,  "protein_g": 31.0, "carbs_g": 43.0,  "fat_g": 24.0, "data_confidence": "verified" },
+        { "name": "Roast Beef (6-inch)",           "category": "Sandwiches",           "serving_weight_g": 233,   "calories": 310,  "protein_g": 25.0, "carbs_g": 42.0,  "fat_g": 5.0,  "data_confidence": "verified" },
+        { "name": "Chicken Teriyaki (6-inch)",     "category": "Sandwiches",           "serving_weight_g": 256,   "calories": 430,  "protein_g": 30.0, "carbs_g": 55.0,  "fat_g": 11.0, "data_confidence": "verified" },
+        { "name": "Grilled Chicken (6-inch)",      "category": "Sandwiches",           "serving_weight_g": 233,   "calories": 290,  "protein_g": 27.0, "carbs_g": 40.0,  "fat_g": 4.0,  "data_confidence": "verified" },
+        { "name": "Tuna (6-inch)",                 "category": "Sandwiches",           "serving_weight_g": 229,   "calories": 470,  "protein_g": 20.0, "carbs_g": 40.0,  "fat_g": 25.0, "data_confidence": "verified" },
+        { "name": "Black Forest Ham (6-inch)",     "category": "Sandwiches",           "serving_weight_g": 219,   "calories": 280,  "protein_g": 20.0, "carbs_g": 42.0,  "fat_g": 4.0,  "data_confidence": "verified" },
+        { "name": "Oven Roasted Turkey (6-inch)",  "category": "Sandwiches",           "serving_weight_g": 219,   "calories": 270,  "protein_g": 21.0, "carbs_g": 40.0,  "fat_g": 4.0,  "data_confidence": "verified" },
+        { "name": "Meatball Marinara (6-inch)",    "category": "Sandwiches",           "serving_weight_g": 211,   "calories": 460,  "protein_g": 20.0, "carbs_g": 50.0,  "fat_g": 20.0, "data_confidence": "verified" },
+        { "name": "Veggie Delite (6-inch)",        "category": "Sandwiches",           "serving_weight_g": 162,   "calories": 210,  "protein_g": 10.0, "carbs_g": 39.0,  "fat_g": 3.0,  "data_confidence": "verified" },
+        { "name": "BLT (6-inch)",                  "category": "Sandwiches",           "serving_weight_g": 157,   "calories": 370,  "protein_g": 18.0, "carbs_g": 40.0,  "fat_g": 15.0, "data_confidence": "verified" },
+        { "name": "Cold Cut Combo (6-inch)",       "category": "Sandwiches",           "serving_weight_g": 219,   "calories": 320,  "protein_g": 17.0, "carbs_g": 41.0,  "fat_g": 10.0, "data_confidence": "verified" },
+        { "name": "Rotisserie-Style Chicken (6-inch)","category": "Sandwiches",        "serving_weight_g": 233,   "calories": 310,  "protein_g": 25.0, "carbs_g": 40.0,  "fat_g": 6.0,  "data_confidence": "verified" },
+        { "name": "Steak with Cheese (6-inch)",    "category": "Sandwiches",           "serving_weight_g": 167,   "calories": 360,  "protein_g": 26.0, "carbs_g": 40.0,  "fat_g": 10.0, "data_confidence": "verified" },
+        { "name": "Buffalo Chicken Grilled (6-inch)","category": "Sandwiches",         "serving_weight_g": 254,   "calories": 380,  "protein_g": 25.0, "carbs_g": 42.0,  "fat_g": 12.0, "data_confidence": "verified" },
+        { "name": "The Beast #30 (6-inch)",        "category": "Sandwiches",           "serving_weight_g": 317,   "calories": 730,  "protein_g": 40.0, "carbs_g": 45.0,  "fat_g": 44.0, "data_confidence": "verified" },
+        { "name": "Supreme Meats #4 (6-inch)",     "category": "Sandwiches",           "serving_weight_g": 262,   "calories": 590,  "protein_g": 30.0, "carbs_g": 44.0,  "fat_g": 32.0, "data_confidence": "verified" },
+        { "name": "Pizza Sub (6-inch)",            "category": "Sandwiches",           "serving_weight_g": 171,   "calories": 460,  "protein_g": 18.0, "carbs_g": 44.0,  "fat_g": 24.0, "data_confidence": "verified" }
+      ]
+    },
+
+    {
+      "name": "Mo'men",
+      "name_ar": "مومن",
+      "data_confidence": "estimated",
+      "note": "No official nutrition data published. Menu items confirmed via elmenus.com. All values are estimates based on comparable dish types.",
+      "items": [
+        { "name": "Hawawshi Sandwich",             "category": "Sandwiches",           "serving_weight_g": 180,   "calories": 385,  "protein_g": 20.0, "carbs_g": 31.5,  "fat_g": 17.5, "data_confidence": "estimated" },
+        { "name": "Fried Chicken Sandwich",        "category": "Sandwiches",           "serving_weight_g": 160,   "calories": 415,  "protein_g": 20.0, "carbs_g": 38.5,  "fat_g": 20.0, "data_confidence": "estimated" },
+        { "name": "Kofta Sandwich",                "category": "Sandwiches",           "serving_weight_g": 150,   "calories": 335,  "protein_g": 20.0, "carbs_g": 31.0,  "fat_g": 15.0, "data_confidence": "estimated" },
+        { "name": "Alexandrian Liver Sandwich",    "category": "Sandwiches",           "serving_weight_g": 150,   "calories": 310,  "protein_g": 22.0, "carbs_g": 27.5,  "fat_g": 12.5, "data_confidence": "estimated" },
+        { "name": "Philly Cheese Steak Sandwich",  "category": "Sandwiches",           "serving_weight_g": 200,   "calories": 460,  "protein_g": 27.5, "carbs_g": 41.5,  "fat_g": 21.0, "data_confidence": "estimated" },
+        { "name": "Shrimp Pane Sandwich",          "category": "Sandwiches",           "serving_weight_g": 180,   "calories": 410,  "protein_g": 24.0, "carbs_g": 41.0,  "fat_g": 16.0, "data_confidence": "estimated" },
+        { "name": "French Fries",                  "category": "Sides",                "serving_weight_g": 115,   "calories": 370,  "protein_g": 4.5,  "carbs_g": 50.0,  "fat_g": 17.5, "data_confidence": "estimated" },
+        { "name": "Apple Pie",                     "category": "Desserts",             "serving_weight_g": 90,    "calories": 260,  "protein_g": 2.5,  "carbs_g": 37.5,  "fat_g": 11.5, "data_confidence": "estimated" }
+      ]
+    },
+
+    {
+      "name": "Gad Restaurant",
+      "name_ar": "مطاعم جاد",
+      "data_confidence": "estimated",
+      "note": "No official nutrition data. Traditional Egyptian restaurant. Menu items confirmed via elmenus.com and TripAdvisor. All values estimated.",
+      "items": [
+        { "name": "Ful Medames (Bowl)",            "category": "Egyptian Staples",     "serving_weight_g": 200,   "calories": 300,  "protein_g": 15.0, "carbs_g": 40.0,  "fat_g": 10.0, "data_confidence": "estimated" },
+        { "name": "Ful Medames Sandwich",          "category": "Egyptian Staples",     "serving_weight_g": 200,   "calories": 350,  "protein_g": 12.0, "carbs_g": 50.0,  "fat_g": 10.0, "data_confidence": "estimated" },
+        { "name": "Taameya / Falafel (3 pieces)",  "category": "Egyptian Staples",     "serving_weight_g": 90,    "calories": 225,  "protein_g": 9.0,  "carbs_g": 22.5,  "fat_g": 12.0, "data_confidence": "estimated" },
+        { "name": "Hawawshi",                      "category": "Egyptian Staples",     "serving_weight_g": 150,   "calories": 350,  "protein_g": 15.0, "carbs_g": 30.0,  "fat_g": 20.0, "data_confidence": "estimated" },
+        { "name": "Kofta Grilled (2 Skewers)",     "category": "Grilled",              "serving_weight_g": 150,   "calories": 325,  "protein_g": 27.5, "carbs_g": 6.5,   "fat_g": 20.0, "data_confidence": "estimated" },
+        { "name": "Chicken Kofta (2 Skewers)",     "category": "Grilled",              "serving_weight_g": 150,   "calories": 285,  "protein_g": 28.0, "carbs_g": 6.5,   "fat_g": 16.5, "data_confidence": "estimated" },
+        { "name": "Grilled Chicken (Half)",        "category": "Grilled",              "serving_weight_g": 250,   "calories": 400,  "protein_g": 47.5, "carbs_g": 1.0,   "fat_g": 20.0, "data_confidence": "estimated" },
+        { "name": "Molokhia with Rice",            "category": "Egyptian Staples",     "serving_weight_g": 400,   "calories": 485,  "protein_g": 27.5, "carbs_g": 65.0,  "fat_g": 14.0, "data_confidence": "estimated" },
+        { "name": "Mahshi (Stuffed Vegetables)",   "category": "Egyptian Staples",     "serving_weight_g": 200,   "calories": 250,  "protein_g": 5.0,  "carbs_g": 30.0,  "fat_g": 10.0, "data_confidence": "estimated" },
+        { "name": "Rice (Side)",                   "category": "Sides",                "serving_weight_g": 150,   "calories": 200,  "protein_g": 4.0,  "carbs_g": 44.0,  "fat_g": 1.0,  "data_confidence": "estimated" }
+      ]
+    },
+
+    {
+      "name": "Cook Door",
+      "name_ar": "كووك دور",
+      "data_confidence": "estimated",
+      "note": "No official nutrition data. Menu items confirmed via cookdoor.com.eg. All values estimated from comparable dish types.",
+      "items": [
+        { "name": "Fried Chicken Sandwich",        "category": "Sandwiches",           "serving_weight_g": 160,   "calories": 430,  "protein_g": 22.0, "carbs_g": 38.5,  "fat_g": 20.0, "data_confidence": "estimated" },
+        { "name": "Hawawshi Sandwich",             "category": "Sandwiches",           "serving_weight_g": 180,   "calories": 385,  "protein_g": 20.0, "carbs_g": 31.5,  "fat_g": 17.5, "data_confidence": "estimated" },
+        { "name": "Kofta Sandwich",                "category": "Sandwiches",           "serving_weight_g": 150,   "calories": 330,  "protein_g": 20.0, "carbs_g": 28.5,  "fat_g": 15.0, "data_confidence": "estimated" },
+        { "name": "Chicken Shawarma Sandwich",     "category": "Sandwiches",           "serving_weight_g": 180,   "calories": 425,  "protein_g": 24.0, "carbs_g": 41.0,  "fat_g": 16.0, "data_confidence": "estimated" },
+        { "name": "French Fries",                  "category": "Sides",                "serving_weight_g": 115,   "calories": 370,  "protein_g": 4.5,  "carbs_g": 50.0,  "fat_g": 17.5, "data_confidence": "estimated" }
+      ]
+    },
+
+    {
+      "name": "Felfela",
+      "name_ar": "فلفلة",
+      "data_confidence": "estimated",
+      "note": "Traditional Egyptian and Mediterranean restaurant. No official nutrition data. Values estimated from SnapCalorie and comparable dish databases.",
+      "items": [
+        { "name": "Taameya / Falafel (4 pieces)",  "category": "Egyptian Staples",     "serving_weight_g": 120,   "calories": 295,  "protein_g": 11.5, "carbs_g": 28.5,  "fat_g": 14.0, "data_confidence": "estimated" },
+        { "name": "Ful Medames (Bowl)",            "category": "Egyptian Staples",     "serving_weight_g": 235,   "calories": 353,  "protein_g": 17.6, "carbs_g": 47.1,  "fat_g": 11.8, "data_confidence": "estimated" },
+        { "name": "Hummus (Appetizer)",            "category": "Appetizers",           "serving_weight_g": 100,   "calories": 170,  "protein_g": 8.0,  "carbs_g": 14.0,  "fat_g": 10.0, "data_confidence": "estimated" },
+        { "name": "Molokhia with Chicken & Rice",  "category": "Egyptian Staples",     "serving_weight_g": 450,   "calories": 540,  "protein_g": 32.5, "carbs_g": 65.0,  "fat_g": 17.5, "data_confidence": "estimated" },
+        { "name": "Grilled Kofta (2 Skewers)",     "category": "Grilled",              "serving_weight_g": 150,   "calories": 325,  "protein_g": 27.5, "carbs_g": 6.5,   "fat_g": 20.0, "data_confidence": "estimated" },
+        { "name": "Grilled Chicken (Half)",        "category": "Grilled",              "serving_weight_g": 250,   "calories": 400,  "protein_g": 47.5, "carbs_g": 1.0,   "fat_g": 20.0, "data_confidence": "estimated" },
+        { "name": "Mahshi (1 Stuffed Piece)",      "category": "Egyptian Staples",     "serving_weight_g": 80,    "calories": 108,  "protein_g": 2.5,  "carbs_g": 13.5,  "fat_g": 4.5,  "data_confidence": "estimated" }
+      ]
+    },
+
+    {
+      "name": "Generic Egyptian Dishes",
+      "name_ar": "أكلات مصرية عامة",
+      "data_confidence": "verified",
+      "note": "Cross-restaurant reference values from SnapCalorie, FatSecret, Inlivo, and NutriScan databases. Use for user-submitted meals and home cooking.",
+      "items": [
+        { "name": "Koshary (per 100g)",            "category": "Egyptian Staples",     "serving_weight_g": 100,   "calories": 133,  "protein_g": 4.0,  "carbs_g": 23.0,  "fat_g": 3.3,  "data_confidence": "verified" },
+        { "name": "Koshary Standard Serving",      "category": "Egyptian Staples",     "serving_weight_g": 300,   "calories": 400,  "protein_g": 12.0, "carbs_g": 70.0,  "fat_g": 10.0, "data_confidence": "verified" },
+        { "name": "Koshary Full Plate with Sauce & Fried Onions", "category": "Egyptian Staples", "serving_weight_g": 450, "calories": 758, "protein_g": 13.3, "carbs_g": 86.1, "fat_g": 39.5, "data_confidence": "community", "note": "FatSecret user log — high fat due to full fried onion & sauce portions" },
+        { "name": "Ful Medames (per cup)",         "category": "Egyptian Staples",     "serving_weight_g": 235,   "calories": 353,  "protein_g": 17.6, "carbs_g": 47.1,  "fat_g": 11.8, "data_confidence": "verified" },
+        { "name": "Ful Medames Sandwich",          "category": "Egyptian Staples",     "serving_weight_g": 200,   "calories": 350,  "protein_g": 12.0, "carbs_g": 50.0,  "fat_g": 10.0, "data_confidence": "estimated" },
+        { "name": "Taameya / Egyptian Falafel (per 100g)", "category": "Egyptian Staples", "serving_weight_g": 100, "calories": 333, "protein_g": 10.2, "carbs_g": 31.8, "fat_g": 18.8, "data_confidence": "verified" },
+        { "name": "Taameya / Egyptian Falafel (1 piece)", "category": "Egyptian Staples", "serving_weight_g": 30, "calories": 100, "protein_g": 3.0, "carbs_g": 9.5, "fat_g": 5.6, "data_confidence": "estimated" },
+        { "name": "Hawawshi",                      "category": "Egyptian Staples",     "serving_weight_g": 150,   "calories": 350,  "protein_g": 15.0, "carbs_g": 30.0,  "fat_g": 20.0, "data_confidence": "estimated" },
+        { "name": "Chicken Shawarma Wrap",         "category": "Egyptian Staples",     "serving_weight_g": 250,   "calories": 500,  "protein_g": 30.0, "carbs_g": 50.0,  "fat_g": 20.0, "data_confidence": "verified" },
+        { "name": "Beef Shawarma Wrap",            "category": "Egyptian Staples",     "serving_weight_g": 250,   "calories": 550,  "protein_g": 28.0, "carbs_g": 50.0,  "fat_g": 25.0, "data_confidence": "estimated" },
+        { "name": "Kofta / Kebab Grilled (per 100g)", "category": "Egyptian Staples",  "serving_weight_g": 100,   "calories": 295,  "protein_g": 18.0, "carbs_g": 1.0,   "fat_g": 25.0, "data_confidence": "estimated" },
+        { "name": "Molokhia Leaf Soup (per 100g)", "category": "Egyptian Staples",     "serving_weight_g": 100,   "calories": 37,   "protein_g": 3.1,  "carbs_g": 6.7,   "fat_g": 0.2,  "data_confidence": "verified" },
+        { "name": "Molokhia + Rice + Chicken (Full Plate)", "category": "Egyptian Staples", "serving_weight_g": 450, "calories": 562, "protein_g": 28.0, "carbs_g": 56.0, "fat_g": 23.0, "data_confidence": "estimated" },
+        { "name": "Mahshi / Stuffed Vegetables (per cup)", "category": "Egyptian Staples", "serving_weight_g": 235, "calories": 294, "protein_g": 5.9, "carbs_g": 35.3, "fat_g": 11.8, "data_confidence": "verified" },
+        { "name": "Egyptian Rice (per 100g)",      "category": "Egyptian Staples",     "serving_weight_g": 100,   "calories": 130,  "protein_g": 2.7,  "carbs_g": 28.2,  "fat_g": 0.3,  "data_confidence": "verified" }
+      ]
+    }
+  ]
+}

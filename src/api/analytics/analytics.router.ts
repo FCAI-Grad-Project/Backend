@@ -3,7 +3,7 @@ import { auth_middleware } from "../../middleware/auth.middleware";
 import { sendSuccess } from "../../utils/send_response";
 import { StatusCodes } from "http-status-codes";
 import { validateRequest } from "../../middleware/validateRequest";
-import { StatsQuery, type StatsQueryType } from "../../models/DTOs/log.types";
+import { StatsQuery, type StatsQueryType } from "../../models/DTOs/analytics.types";
 import { AnalyticsService } from "./analytics.service";
 
 const analytics_service = new AnalyticsService();

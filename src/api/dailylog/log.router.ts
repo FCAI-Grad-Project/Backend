@@ -14,10 +14,12 @@ import {
   DailyLogMealEntryParam,
   UpdateIngredientEntryBody,
   UpdateMealEntryBody,
+  WaterSchema,
   type AddBodyMeasurementsType,
   type DailyLogListQueryType,
   type DateParamType,
   type UpdateBodyMeasurementsType,
+  type WaterType,
 } from "../../models/DTOs/log.types";
 import { validateRequest } from "../../middleware/validateRequest";
 
@@ -313,5 +315,45 @@ daily_log.delete(
       res,
       statusCode: StatusCodes.OK,
     });
+  },
+);
+
+daily_log.post(
+  "/:date/water",
+  auth_middleware,
+  validateRequest(DailyLogDateParam, "params"),
+  validateRequest(WaterSchema, "body"),
+  async (req: Request, res) => {
+    const user_id = req.user!.id;
+    const { date } = req.parsed.params;
+    const { water_ml } = req.parsed.body as WaterType;
+    const result = await log_service.add_water_cup(user_id, date, water_ml);
+    return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+  },
+);
+
+daily_log.get(
+  "/:date/water",
+  auth_middleware,
+  validateRequest(DailyLogDateParam, "params"),
+  async (req: Request, res) => {
+    const user_id = req.user!.id;
+    const { date } = req.parsed.params;
+    const result = await log_service.get_water(user_id, date);
+    return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+  },
+);
+
+daily_log.delete(
+  "/:date/water",
+  auth_middleware,
+  validateRequest(DailyLogDateParam, "params"),
+  validateRequest(WaterSchema, "body"),
+  async (req: Request, res) => {
+    const user_id = req.user!.id;
+    const { date } = req.parsed.params;
+    const { water_ml } = req.parsed.body as WaterType;
+    const result = await log_service.delete_water(user_id, date, water_ml);
+    return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
   },
 );

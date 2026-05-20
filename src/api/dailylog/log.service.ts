@@ -746,4 +746,33 @@ export class LogService {
       }
     });
   }
+
+  async add_water_cup(user_id: string, date: string, cup_size_ml: number) {
+    return db.dailyLog.upsert({
+      where: { user_id_date: { user_id, date: new Date(date) } },
+      create: { user_id, date: new Date(date), water_ml: cup_size_ml },
+      update: { water_ml: { increment: cup_size_ml } },
+      select: { water_ml: true },
+    });
+  }
+
+  async get_water(user_id: string, date: string) {
+    const log = await db.dailyLog.findUnique({
+      where: { user_id_date: { user_id, date: new Date(date) } },
+      select: { water_ml: true },
+    });
+    return { water_ml: log?.water_ml ?? 0 };
+  }
+
+  async delete_water(user_id: string, date: string, cup_size_ml: number) {
+    const log = await db.dailyLog.findUnique({
+      where: { user_id_date: { user_id, date: new Date(date) } },
+      select: { water_ml: true },
+    });
+    return db.dailyLog.update({
+      where: { user_id_date: { user_id, date: new Date(date) } },
+      data: { water_ml: { decrement: cup_size_ml } },
+      select: { water_ml: true },
+    });
+  }
 }

@@ -270,4 +270,113 @@ export class IngredientService {
     });
     return update_ingredient;
   }
+
+  async get_users_fav_ingredients(user_id: string) {
+    const ingredients = await db.favoriteIngredient.findMany({
+      where: {
+        user_id: user_id,
+      },
+      select: {
+        ingredient_id: true,
+      },
+    });
+    return ingredients;
+  }
+
+  async favorite(user_id: string, ingredient_id: string) {
+    const ingredient = await db.ingredient.findUnique({
+      where: {
+        id: ingredient_id,
+      },
+    });
+
+    if (!ingredient) {
+      throw new AppError(
+        `ingredient id: ${ingredient_id} not found`,
+        StatusCodes.NOT_FOUND,
+      );
+    }
+
+    await db.favoriteIngredient.upsert({
+      where: {
+        user_id_ingredient_id: {
+          user_id: user_id,
+          ingredient_id: ingredient_id,
+        },
+      },
+      create: {
+        user_id: user_id,
+        ingredient_id: ingredient_id,
+      },
+      update: {},
+    });
+
+    return;
+  }
+
+  async unfavorite(user_id: string, ingredient_id: string) {
+    const ingredient = await db.ingredient.findUnique({
+      where: {
+        id: ingredient_id,
+      },
+    });
+
+    if (!ingredient) {
+      throw new AppError(
+        `ingredient id: ${ingredient_id} not found`,
+        StatusCodes.NOT_FOUND,
+      );
+    }
+
+    await db.favoriteIngredient.delete({
+      where: {
+        user_id_ingredient_id: {
+          user_id: user_id,
+          ingredient_id: ingredient_id,
+        },
+      },
+    });
+    return;
+  }
+
+  async get_users_history(
+    user_id: string,
+    page: number = 1,
+    limit: number = 10,
+  ) {
+    const skip = (page - 1) * limit;
+
+    const [entries, total] = await Promise.all([
+      db.dailyLogIngredient.findMany({
+        where: { daily_log: { user_id } },
+        include: {
+          ingredient: { include: { type: true } },
+          daily_log: { select: { date: true } },
+        },
+        orderBy: { daily_log: { date: "desc" } },
+        skip,
+        take: limit,
+      }),
+      db.dailyLogIngredient.count({ where: { daily_log: { user_id } } }),
+    ]);
+
+    const history = await Promise.all(
+      entries.map(async ({ ingredient, ...rest }) => ({
+        ...rest,
+        ingredient: ingredient ? await addImageURL(ingredient, MEAL_BUCKET) : null,
+      })),
+    );
+
+    return {
+      history,
+      meta: {
+        total,
+        page,
+        limit,
+        total_pages: Math.ceil(total / limit),
+        has_next: page * limit < total,
+        has_prev: page > 1,
+      },
+    };
+  }
 }

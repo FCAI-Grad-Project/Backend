@@ -25,7 +25,12 @@ const ing_service = new IngredientService();
 export const ingredients_router: Router = express.Router();
 
 ingredients_router.get("/", async (req, res) => {
-  const { page, limit, search, type } = req.query as Record<string, string>;
+  const {
+    page = "1",
+    limit = "10",
+    search,
+    type,
+  } = req.query as Record<string, string>;
 
   const ingredients = await ing_service.get_ingredients(
     Number(page),
@@ -39,6 +44,7 @@ ingredients_router.get("/", async (req, res) => {
     data: ingredients,
   });
 });
+
 ingredients_router.post(
   "/",
   auth_middleware,
@@ -55,6 +61,43 @@ ingredients_router.post(
     });
   },
 );
+
+ingredients_router.get(
+  "/favorites",
+  auth_middleware,
+  async (req: Request, res) => {
+    const user = req.user!;
+
+    const ingredients = await ing_service.get_users_fav_ingredients(user.id);
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.OK,
+      data: ingredients,
+    });
+  },
+);
+
+ingredients_router.get(
+  "/history",
+  auth_middleware,
+  async (req: Request, res) => {
+    const user = req.user!;
+    const { page = "1", limit = "10" } = req.query as Record<string, string>;
+
+    const ingredients = await ing_service.get_users_history(
+      user.id,
+      Number(page),
+      Number(limit),
+    );
+
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.OK,
+      data: ingredients,
+    });
+  },
+);
+
 ingredients_router.post(
   "/:id/upload",
   auth_middleware,
@@ -130,7 +173,7 @@ ingredients_router.get("/:ingredient_id", async (req, res) => {
 ingredients_router.put(
   "/:ingredient_id",
   auth_middleware,
-  adminOrCreator(db.ingredient, "created_by"),
+  adminOrCreator(db.ingredient, "created_by", "ingredient_id"),
   validateRequest(UpdateIngredientSchema),
   async (req: Request, res) => {
     const id = req.params.ingredient_id as string;
@@ -149,7 +192,7 @@ ingredients_router.put(
 ingredients_router.delete(
   "/:ingredient_id",
   auth_middleware,
-  adminOrCreator(db.ingredient, "created_by"),
+  adminOrCreator(db.ingredient, "created_by", "ingredient_id"),
   async (req: Request, res) => {
     const id = req.params.ingredient_id as string;
     const result = await ing_service.delete_ingredient(id);
@@ -210,6 +253,38 @@ ingredients_router.delete(
       res,
       statusCode: StatusCodes.ACCEPTED,
       message: `deleted successfully`,
+    });
+  },
+);
+
+ingredients_router.post(
+  "/:ingredient_id/favorites",
+  auth_middleware,
+  async (req: Request, res) => {
+    const user = req.user!;
+    const ingredient_id = req.params.ingredient_id as string;
+
+    await ing_service.favorite(user.id, ingredient_id);
+
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.OK,
+    });
+  },
+);
+
+ingredients_router.delete(
+  "/:ingredient_id/favorites",
+  auth_middleware,
+  async (req: Request, res) => {
+    const user = req.user!;
+    const ingredient_id = req.params.ingredient_id as string;
+
+    await ing_service.unfavorite(user.id, ingredient_id);
+
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.ACCEPTED,
     });
   },
 );

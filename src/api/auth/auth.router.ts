@@ -1,15 +1,16 @@
 import express, { type Request, Router } from "express";
 import { auth_middleware } from "../../middleware/auth.middleware";
+import { auth_limiter } from "../../middleware/rateLimiter";
 import { AuthController } from "./auth.controller";
 
 export const auth_router: Router = express.Router();
 const controller = new AuthController();
 
-auth_router.post("/login", async (req, res) => {
+auth_router.post("/login", auth_limiter, async (req, res) => {
   await controller.login(req, res);
 });
 
-auth_router.post("/register", async (req, res) => {
+auth_router.post("/register", auth_limiter, async (req, res) => {
   await controller.register(req, res);
 });
 
@@ -21,15 +22,15 @@ auth_router.post("/logout", async (req, res) => {
   await controller.logout(req, res);
 });
 
-auth_router.post("/forgot-password", async (req, res) => {
+auth_router.post("/forgot-password", auth_limiter, async (req, res) => {
   await controller.forgot_password(req, res);
 });
 
-auth_router.post("/reset-password", async (req, res) => {
+auth_router.post("/reset-password", auth_limiter, async (req, res) => {
   await controller.reset_password(req, res);
 });
 
-auth_router.post("/req-email-verification", async (req: Request, res) => {
+auth_router.post("/req-email-verification", auth_limiter, async (req: Request, res) => {
   await controller.request_email_verify(req, res);
 });
 

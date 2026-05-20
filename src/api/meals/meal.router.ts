@@ -28,7 +28,7 @@ export const meal_router: Router = express.Router();
 
 // NOTE: static routes FIRST
 
-meal_router.get("/", async (req, res) => {
+meal_router.get("/", optional_auth_middleware, async (req, res) => {
   const {
     page = "1",
     limit = "10",
@@ -38,7 +38,6 @@ meal_router.get("/", async (req, res) => {
     ingredients,
     min_coverage = "0",
   } = req.query as Record<string, string>;
-
   if (ingredients) {
     const ingredient_list = ingredients
       .split(",")
@@ -65,12 +64,12 @@ meal_router.get("/", async (req, res) => {
         message: "min_coverage must be a number between 0 and 1",
       });
     }
-
     const result = await meal_service.search_meals_by_ingredients(
       ingredient_list,
       Number(page),
       Number(limit),
       min_coverage_num,
+      req.user?.id,
     );
 
     return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
@@ -82,6 +81,7 @@ meal_router.get("/", async (req, res) => {
     search,
     type,
     tag,
+    req.user?.id,
   );
 
   return sendSuccess({
@@ -113,6 +113,22 @@ meal_router.get("/favorites", auth_middleware, async (req: Request, res) => {
   const user_id = req.user!.id;
 
   const meals = await meal_service.get_users_fav_meals(user_id);
+  return sendSuccess({
+    res,
+    data: meals,
+    statusCode: StatusCodes.OK,
+  });
+});
+
+meal_router.get("/history", auth_middleware, async (req: Request, res) => {
+  const user_id = req.user!.id;
+  const { page = "1", limit = "10" } = req.query as Record<string, string>;
+
+  const meals = await meal_service.get_users_history_meals(
+    user_id,
+    Number(page),
+    Number(limit),
+  );
   return sendSuccess({
     res,
     statusCode: StatusCodes.OK,
@@ -183,7 +199,7 @@ meal_router.put(
     const tag_id = req.params.tag_id as string;
     const data: UpdateTagInput = req.body;
 
-    if (user.role === Role.ADMIN) {
+    if (user.role !== Role.ADMIN) {
       return sendError({
         res,
         statusCode: StatusCodes.FORBIDDEN,
@@ -445,7 +461,7 @@ meal_router.delete(
 meal_router.post(
   "/:meal_id/photo",
   auth_middleware,
-  adminOrCreator(db.meal, "created_by"),
+  adminOrCreator(db.meal, "created_by", "meal_id"),
   upload.single("file"),
   async (req: Request, res) => {
     const user_id = req.user!.id;
@@ -479,7 +495,7 @@ meal_router.post(
 meal_router.delete(
   "/:meal_id/photo",
   auth_middleware,
-  adminOrCreator(db.meal, "created_by"),
+  adminOrCreator(db.meal, "created_by", "meal_id"),
   async (req: Request, res) => {
     const meal_id = req.params.meal_id as string;
 

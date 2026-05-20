@@ -17,10 +17,6 @@ interface Config {
     client_secret: string;
     redirect_uri: string;
   };
-  rate_limiter: {
-    max_requests: number;
-    window_ms: number;
-  };
   mail: {
     api_key: string | undefined;
     is_sandbox: boolean | undefined;
@@ -52,6 +48,9 @@ interface Config {
     refresh_secret: string;
     jwt_expires_in: string;
     refresh_expires_in: number;
+    email_verify_token_expires_in: number;
+    password_reset_token_expires_in: number;
+    token_resend_cooldown: number;
   };
 }
 
@@ -64,10 +63,6 @@ const envSchema = z.object({
   PORT: z.string().transform(Number).default(3000),
   CORS_ORIGIN: z.string(),
 
-  // Rate Limiting
-  COMMON_RATE_LIMIT_MAX_REQUESTS: z.string().transform(Number).default(1000),
-  COMMON_RATE_LIMIT_WINDOW_MS: z.string().transform(Number).default(20),
-
   // Google OAuth (required in production, optional in development/testing)
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
@@ -77,7 +72,13 @@ const envSchema = z.object({
   JWT_SECRET: z.string(),
   REFRESH_SECRET: z.string(),
   JWT_EXPIRES_IN: z.string().default("1d"),
-  REFRESH_EXPIRES_IN: z.string().transform(Number).default(604800000),
+  REFRESH_EXPIRES_IN: z.string().transform(Number).default(604800000), // 7 days
+  EMAIL_VERIFY_TOKEN_EXPIRES_IN: z.string().transform(Number).default(86400000), // 24 hours
+  PASSWORD_RESET_TOKEN_EXPIRES_IN: z
+    .string()
+    .transform(Number)
+    .default(3600000), // 1 hour
+  TOKEN_RESEND_COOLDOWN: z.string().transform(Number).default(60000), // 60 seconds
 
   // MAIL
   MAIL_API_KEY: z.string().optional(),
@@ -107,19 +108,35 @@ const envSchema = z.object({
   REDIS_PORT: z.string().transform(Number).default(6379),
 });
 
-const parsed = envSchema.superRefine((data, ctx) => {
-  if (data.ENV_TYPE === "production") {
-    if (!data.GOOGLE_CLIENT_ID)
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "GOOGLE_CLIENT_ID is required in production", path: ["GOOGLE_CLIENT_ID"] });
-    if (!data.GOOGLE_CLIENT_SECRET)
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "GOOGLE_CLIENT_SECRET is required in production", path: ["GOOGLE_CLIENT_SECRET"] });
-    if (!data.GOOGLE_REDIRECT_URI)
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "GOOGLE_REDIRECT_URI is required in production", path: ["GOOGLE_REDIRECT_URI"] });
-  }
-}).parse(process.env);
+const parsed = envSchema
+  .superRefine((data, ctx) => {
+    if (data.ENV_TYPE === "production") {
+      if (!data.GOOGLE_CLIENT_ID)
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "GOOGLE_CLIENT_ID is required in production",
+          path: ["GOOGLE_CLIENT_ID"],
+        });
+      if (!data.GOOGLE_CLIENT_SECRET)
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "GOOGLE_CLIENT_SECRET is required in production",
+          path: ["GOOGLE_CLIENT_SECRET"],
+        });
+      if (!data.GOOGLE_REDIRECT_URI)
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "GOOGLE_REDIRECT_URI is required in production",
+          path: ["GOOGLE_REDIRECT_URI"],
+        });
+    }
+  })
+  .parse(process.env);
 
 const google_configured =
-  parsed.GOOGLE_CLIENT_ID && parsed.GOOGLE_CLIENT_SECRET && parsed.GOOGLE_REDIRECT_URI;
+  parsed.GOOGLE_CLIENT_ID &&
+  parsed.GOOGLE_CLIENT_SECRET &&
+  parsed.GOOGLE_REDIRECT_URI;
 
 export const env: Config = {
   google: google_configured
@@ -134,10 +151,6 @@ export const env: Config = {
     host: parsed.HOST,
     port: parsed.PORT,
     cors_origin: parsed.CORS_ORIGIN,
-  },
-  rate_limiter: {
-    max_requests: parsed.COMMON_RATE_LIMIT_MAX_REQUESTS,
-    window_ms: parsed.COMMON_RATE_LIMIT_WINDOW_MS,
   },
   mail: {
     api_key: parsed.MAIL_API_KEY,
@@ -171,5 +184,8 @@ export const env: Config = {
     refresh_secret: parsed.REFRESH_SECRET,
     jwt_expires_in: parsed.JWT_EXPIRES_IN,
     refresh_expires_in: parsed.REFRESH_EXPIRES_IN,
+    email_verify_token_expires_in: parsed.EMAIL_VERIFY_TOKEN_EXPIRES_IN,
+    password_reset_token_expires_in: parsed.PASSWORD_RESET_TOKEN_EXPIRES_IN,
+    token_resend_cooldown: parsed.TOKEN_RESEND_COOLDOWN,
   },
 };

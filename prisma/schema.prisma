@@ -112,23 +112,24 @@ model User {
   settings     UserSettings?
   goals        UserGoals?
 
-  sessions        Session[]
-  tokens          Token[]
-  ai_interactions AIInteraction[]
-  daily_logs      DailyLog[]
-  meal_plans      MealPlan[]
-  favorites       FavoriteMeal[]
-  notes           MealNote[]
-  allergies       UserAllergy[]
-  preferences     UserIngredientPreference[]
-  log_images      LogImage[]
-  mealRatings     MealRating[]
-  mealReports     MealReport[]
+  sessions             Session[]
+  tokens               Token[]
+  ai_interactions      AIInteraction[]
+  daily_logs           DailyLog[]
+  meal_plans           MealPlan[]
+  favorites            FavoriteMeal[]
+  ingredient_favorites FavoriteIngredient[]
+  notes                MealNote[]
+  allergies            UserAllergy[]
+  preferences          UserIngredientPreference[]
+  log_images           LogImage[]
+  mealReports          MealReport[]
 
   // Meals created by this user
   created_meals  Meal[]
   ingredients    Ingredient[]
   oauth_accounts OAuthAccount[]
+  device_tokens  DeviceToken[]
 
   @@index([email])
 }
@@ -180,8 +181,11 @@ model UserSettings {
   user_id            String   @id
   user               User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
   breakfast_reminder Boolean  @default(false)
+  breakfast_time     String   @default("08:00")
   lunch_reminder     Boolean  @default(false)
+  lunch_time         String   @default("12:00")
   dinner_reminder    Boolean  @default(false)
+  dinner_time        String   @default("19:00")
   updated_at         DateTime @updatedAt
 }
 
@@ -319,7 +323,6 @@ model Meal {
   plans       MealPlanMeal[]
   favorites   FavoriteMeal[]
   notes       MealNote[]
-  mealRatings MealRating[]
   mealReports MealReport[]
   logImages   LogImage[]
 }
@@ -348,11 +351,12 @@ model Ingredient {
   created_by String?
   creator    User?   @relation(fields: [created_by], references: [id], onDelete: SetNull)
 
-  meals            MealIngredient[]
-  daily_logs       DailyLogIngredient[]
-  user_preferences UserIngredientPreference[]
-  alternatives     IngredientAlternative[]    @relation("MainIngredient")
-  alternative_for  IngredientAlternative[]    @relation("AltIngredient")
+  meals               MealIngredient[]
+  daily_logs          DailyLogIngredient[]
+  user_preferences    UserIngredientPreference[]
+  alternatives        IngredientAlternative[]    @relation("MainIngredient")
+  alternative_for     IngredientAlternative[]    @relation("AltIngredient")
+  favoriteIngredients FavoriteIngredient[]
 }
 
 model MealIngredient {
@@ -484,6 +488,18 @@ model Token {
   created_at DateTime  @default(now())
 }
 
+model DeviceToken {
+  id         String   @id @default(cuid())
+  user_id    String
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  token      String   @unique
+  platform   String // "android" | "ios"
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([user_id])
+}
+
 model OAuthAccount {
   id               String   @id @default(cuid())
   user_id          String
@@ -517,18 +533,16 @@ model FavoriteMeal {
   @@id([user_id, meal_id])
 }
 
-model MealRating {
-  user_id    String
-  meal_id    String
-  // rate should be 1–5; enforce in application layer (Prisma has no CHECK constraints)
-  rate       Int
+model FavoriteIngredient {
+  user_id       String
+  ingredient_id String
+
   created_at DateTime @default(now())
-  updated_at DateTime @updatedAt
 
-  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  meal Meal @relation(fields: [meal_id], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  ingredient Ingredient @relation(fields: [ingredient_id], references: [id], onDelete: Cascade)
 
-  @@id([user_id, meal_id])
+  @@id([user_id, ingredient_id])
 }
 
 model MealReport {

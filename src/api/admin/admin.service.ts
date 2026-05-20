@@ -195,7 +195,6 @@ export class AdminService {
           _count: {
             select: {
               favorites: true,
-              mealRatings: true,
               mealReports: true,
             },
           },
@@ -219,7 +218,10 @@ export class AdminService {
 
   async get_pending_meals(page: number = 1, limit: number = 10) {
     const skip = (page - 1) * limit;
-    const where: Prisma.MealWhereInput = { is_public_requested: true, is_approved: false };
+    const where: Prisma.MealWhereInput = {
+      is_public_requested: true,
+      is_approved: false,
+    };
 
     const [meals, total] = await Promise.all([
       db.meal.findMany({
@@ -258,8 +260,18 @@ export class AdminService {
     return db.meal.update({
       where: { id: meal_id },
       data: is_approved
-        ? { is_approved: true, is_public: true, is_public_requested: false, is_public_rejected: false }
-        : { is_approved: false, is_public: false, is_public_requested: false, is_public_rejected: true },
+        ? {
+            is_approved: true,
+            is_public: true,
+            is_public_requested: false,
+            is_public_rejected: false,
+          }
+        : {
+            is_approved: false,
+            is_public: false,
+            is_public_requested: false,
+            is_public_rejected: true,
+          },
       select: {
         id: true,
         name: true,
@@ -426,11 +438,7 @@ export class AdminService {
 
   // ─── Allergies Catalog ────────────────────────────────────────────────────
 
-  async get_allergies(
-    page: number = 1,
-    limit: number = 10,
-    search?: string,
-  ) {
+  async get_allergies(page: number = 1, limit: number = 10, search?: string) {
     const skip = (page - 1) * limit;
     const where: Prisma.AllergyWhereInput = {
       ...(search && { name: { contains: search, mode: "insensitive" } }),

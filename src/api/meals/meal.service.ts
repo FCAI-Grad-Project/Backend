@@ -28,7 +28,11 @@ async function transformMeals(meals: any[]) {
 }
 
 export class MealService {
-  async get_meal_by_id(meal_id: string, requester_id?: string, requester_role?: string) {
+  async get_meal_by_id(
+    meal_id: string,
+    requester_id?: string,
+    requester_role?: string,
+  ) {
     const meal = await db.meal.findUnique({
       where: { id: meal_id },
       include: {
@@ -107,11 +111,14 @@ export class MealService {
     search?: string,
     type?: string,
     tag?: string,
+    user_id?: string,
   ) {
     const skip = (page - 1) * limit;
     const where: Prisma.MealWhereInput = {
-      is_public: true,
-      is_approved: true,
+      OR: [
+        { is_public: true, is_approved: true },
+        ...(user_id ? [{ created_by: user_id }] : []),
+      ],
       ...(search && {
         name: { contains: search, mode: "insensitive" },
       }),
@@ -136,7 +143,7 @@ export class MealService {
         include: {
           tags: { include: { tag: true } },
           ingredients: { include: { ingredient: true } },
-          _count: { select: { favorites: true, mealRatings: true } },
+          _count: { select: { favorites: true } },
         },
       }),
       db.meal.count({ where }),
@@ -160,6 +167,7 @@ export class MealService {
     page: number = 1,
     limit: number = 10,
     min_coverage: number = 0,
+    user_id?: string,
   ) {
     const skip = (page - 1) * limit;
     const patterns = ingredients.map((i) => `%${i}%`);
@@ -190,7 +198,8 @@ export class MealService {
           SUM(mi2.is_matched)::float / NULLIF(COUNT(*)::float, 0)       AS coverage_ratio
         FROM "Meal" m
         JOIN matched_ingredients mi2 ON m.id = mi2.meal_id
-        WHERE m.is_public = true
+        WHERE (m.is_public = true AND m.is_approved = true)
+           OR (${user_id ?? null}::text IS NOT NULL AND m.created_by = ${user_id ?? null}::text)
         GROUP BY m.id, m.created_at
         HAVING SUM(mi2.is_matched)::float / NULLIF(COUNT(*)::float, 0) >= ${min_coverage}
       )
@@ -210,7 +219,7 @@ export class MealService {
       include: {
         tags: { include: { tag: true } },
         ingredients: { include: { ingredient: true } },
-        _count: { select: { favorites: true, mealRatings: true } },
+        _count: { select: { favorites: true } },
       },
     });
 
@@ -305,10 +314,19 @@ export class MealService {
     if (!existing) throw new AppError("Meal not found", StatusCodes.NOT_FOUND);
 
     const user = await db.user.findUnique({ where: { id: user_id } });
-    const isAdmin = user?.role === Role.ADMIN;
+    if (!user) throw new AppError("User not found", StatusCodes.NOT_FOUND);
 
-    if (user!.role !== Role.ADMIN && existing.created_by !== user_id) {
+    const isAdmin = user.role === Role.ADMIN;
+
+    if (!isAdmin && existing.created_by !== user_id) {
       throw new AppError("Forbidden", StatusCodes.FORBIDDEN);
+    }
+
+    if (!isAdmin && existing.is_public && existing.is_approved) {
+      throw new AppError(
+        "Cannot edit a public approved meal",
+        StatusCodes.FORBIDDEN,
+      );
     }
 
     // Handle ingredient updates inside a transaction to keep contributions in sync
@@ -419,18 +437,25 @@ export class MealService {
   }
 
   async delete_meal(user_id: string, meal_id: string) {
-    const user = await db.user.findUnique({
-      where: { id: user_id },
-    });
-    const meal = await db.meal.findUnique({
-      where: { id: meal_id },
-    });
+    const [user, meal] = await Promise.all([
+      db.user.findUnique({ where: { id: user_id } }),
+      db.meal.findUnique({ where: { id: meal_id } }),
+    ]);
 
-    if (!meal) {
-      throw new AppError("Meal not found", StatusCodes.NOT_FOUND);
-    }
-    if (user!.role !== Role.ADMIN && meal.created_by !== user!.id) {
+    if (!user) throw new AppError("User not found", StatusCodes.NOT_FOUND);
+    if (!meal) throw new AppError("Meal not found", StatusCodes.NOT_FOUND);
+
+    const isAdmin = user.role === Role.ADMIN;
+
+    if (!isAdmin && meal.created_by !== user.id) {
       throw new AppError("Unauthorized", StatusCodes.UNAUTHORIZED);
+    }
+
+    if (!isAdmin && meal.is_public && meal.is_approved) {
+      throw new AppError(
+        "Cannot delete a public approved meal",
+        StatusCodes.FORBIDDEN,
+      );
     }
     if (meal.image_key) {
       await deleteFromStorage(meal.image_key, MEAL_BUCKET);
@@ -499,6 +524,47 @@ export class MealService {
     });
 
     return created_note;
+  }
+
+  async get_users_history_meals(
+    user_id: string,
+    page: number = 1,
+    limit: number = 10,
+  ) {
+    const skip = (page - 1) * limit;
+
+    const [entries, total] = await Promise.all([
+      db.dailyLogMeal.findMany({
+        where: { daily_log: { user_id } },
+        include: {
+          meal: true,
+          daily_log: { select: { date: true } },
+        },
+        orderBy: { daily_log: { date: "desc" } },
+        skip,
+        take: limit,
+      }),
+      db.dailyLogMeal.count({ where: { daily_log: { user_id } } }),
+    ]);
+
+    const history = await Promise.all(
+      entries.map(async ({ meal, ...rest }) => ({
+        ...rest,
+        meal: meal ? await transformMeal(meal) : null,
+      })),
+    );
+
+    return {
+      history,
+      meta: {
+        total,
+        page,
+        limit,
+        total_pages: Math.ceil(total / limit),
+        has_next: page * limit < total,
+        has_prev: page > 1,
+      },
+    };
   }
 
   async delete_notes(user_id: string, meal_id: string) {

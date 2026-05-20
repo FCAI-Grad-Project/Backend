@@ -10,7 +10,7 @@ RUN apt-get update && \
 # ---------- Dependencies ----------
 FROM base AS deps
 
-COPY package.json bun.lockb* ./
+COPY package.json bun.lock* bun.lockb* ./
 
 RUN bun install --frozen-lockfile
 
@@ -32,4 +32,4 @@ COPY --from=build /app /app
 
 EXPOSE 3000
 
-CMD ["sh", "-c", "bunx prisma migrate deploy && bunx prisma db seed && bun src/server.ts"]
+CMD ["sh", "-c", "bunx prisma db push && bunx prisma db seed && bun src/server.ts"]

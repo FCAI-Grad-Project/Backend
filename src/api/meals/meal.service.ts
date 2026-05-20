@@ -264,14 +264,29 @@ export class MealService {
       }
     }
 
+    // Calculate ingredient contributions as fallback for any macro not explicitly provided
+    let calc_protein = 0,
+      calc_carb = 0,
+      calc_fat = 0;
+    for (const ing of meal.ingredients ?? []) {
+      const record = ingredientMap.get(ing.ingredient_id)!;
+      const factor = ing.quantity / 100;
+      calc_protein += record.protein_per_100g * factor;
+      calc_carb += record.carbs_per_100g * factor;
+      calc_fat += record.fat_per_100g * factor;
+    }
+    const protein_grams = meal.protein_grams ?? calc_protein;
+    const carb_grams = meal.carb_grams ?? calc_carb;
+    const fat_grams = meal.fat_grams ?? calc_fat;
+
     return db.meal.create({
       data: {
         name: meal.name,
         description: meal.description,
         type: meal.type,
-        protein_grams: meal.protein_grams,
-        carb_grams: meal.carb_grams,
-        fat_grams: meal.fat_grams,
+        protein_grams,
+        carb_grams,
+        fat_grams,
         serving_size: meal.serving_size,
         serving_unit: meal.serving_unit,
         estimated_time_to_prepare_min: meal.estimated_time_to_prepare_min,
@@ -349,7 +364,24 @@ export class MealService {
           }
         }
 
+        let calc_protein = 0,
+          calc_carb = 0,
+          calc_fat = 0;
+        for (const ing of meal.ingredients) {
+          const record = ingredientMap.get(ing.ingredient_id)!;
+          const factor = ing.quantity / 100;
+          calc_protein += record.protein_per_100g * factor;
+          calc_carb += record.carbs_per_100g * factor;
+          calc_fat += record.fat_per_100g * factor;
+        }
+
         ingredientUpdate = {
+          // Only use calculated value when user did not explicitly provide the macro
+          ...(meal.protein_grams === undefined && {
+            protein_grams: calc_protein,
+          }),
+          ...(meal.carb_grams === undefined && { carb_grams: calc_carb }),
+          ...(meal.fat_grams === undefined && { fat_grams: calc_fat }),
           ingredients: {
             // Wipe existing and replace — keeps contribution data consistent
             deleteMany: { meal_id },

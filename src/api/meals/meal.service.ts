@@ -526,6 +526,47 @@ export class MealService {
     return created_note;
   }
 
+  async get_users_history_meals(
+    user_id: string,
+    page: number = 1,
+    limit: number = 10,
+  ) {
+    const skip = (page - 1) * limit;
+
+    const [entries, total] = await Promise.all([
+      db.dailyLogMeal.findMany({
+        where: { daily_log: { user_id } },
+        include: {
+          meal: true,
+          daily_log: { select: { date: true } },
+        },
+        orderBy: { daily_log: { date: "desc" } },
+        skip,
+        take: limit,
+      }),
+      db.dailyLogMeal.count({ where: { daily_log: { user_id } } }),
+    ]);
+
+    const history = await Promise.all(
+      entries.map(async ({ meal, ...rest }) => ({
+        ...rest,
+        meal: meal ? await transformMeal(meal) : null,
+      })),
+    );
+
+    return {
+      history,
+      meta: {
+        total,
+        page,
+        limit,
+        total_pages: Math.ceil(total / limit),
+        has_next: page * limit < total,
+        has_prev: page > 1,
+      },
+    };
+  }
+
   async delete_notes(user_id: string, meal_id: string) {
     await db.mealNote.delete({
       where: {

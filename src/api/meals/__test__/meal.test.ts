@@ -508,6 +508,78 @@ describe("Tags - admin-only CRUD", () => {
   });
 });
 
+// ─── GET /history ────────────────────────────────────────────────────────────
+
+describe("GET /meals/history", () => {
+  const LOG_DATE = "2099-01-15";
+  let meal_id: string;
+  let user_id: string;
+
+  beforeAll(async () => {
+    const user = await db.user.findUnique({ where: { email: USER.email } });
+    user_id = user!.id;
+
+    const meal = await createMeal(admin_token, { name: `HistoryMeal-${Date.now()}` });
+    meal_id = meal.id;
+
+    await request(app)
+      .post(`/api/logs/${LOG_DATE}/meals`)
+      .set(authHeader(user_token))
+      .send({ meal_id, meal_type: "LUNCH", portion_multiplier: 1 });
+  });
+
+  afterAll(async () => {
+    await db.dailyLog.deleteMany({ where: { user_id, date: new Date(LOG_DATE) } });
+    await db.meal.deleteMany({ where: { id: meal_id } });
+  });
+
+  it("401: unauthenticated cannot access history", async () => {
+    const { status } = await request(app).get(`${BASE}/history`);
+    expect(status).toBe(StatusCodes.UNAUTHORIZED);
+  });
+
+  it("200: authenticated user gets their history", async () => {
+    const { status, body } = await request(app)
+      .get(`${BASE}/history`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.OK);
+    expect(body.data.history).toBeArray();
+    expect(body.data.meta).toBeDefined();
+  });
+
+  it("200: logged meal appears in history with correct shape", async () => {
+    const { body } = await request(app)
+      .get(`${BASE}/history`)
+      .set(authHeader(user_token));
+    const entry = body.data.history.find((e: any) => e.meal?.id === meal_id);
+    expect(entry).toBeDefined();
+    expect(entry.meal_type).toBe("LUNCH");
+    expect(entry.daily_log.date).toBeDefined();
+  });
+
+  it("200: other user does not see the meal in their own history", async () => {
+    const { body } = await request(app)
+      .get(`${BASE}/history`)
+      .set(authHeader(other_user_token));
+    const meal_ids = body.data.history.map((e: any) => e.meal?.id);
+    expect(meal_ids).not.toContain(meal_id);
+  });
+
+  it("200: pagination meta is present and correctly shaped", async () => {
+    const { status, body } = await request(app)
+      .get(`${BASE}/history?page=1&limit=5`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.OK);
+    const { meta } = body.data;
+    expect(meta.page).toBe(1);
+    expect(meta.limit).toBe(5);
+    expect(typeof meta.total).toBe("number");
+    expect(typeof meta.total_pages).toBe("number");
+    expect(typeof meta.has_next).toBe("boolean");
+    expect(typeof meta.has_prev).toBe("boolean");
+  });
+});
+
 // ─── Creator deleted ──────────────────────────────────────────────────────────
 
 describe("meal behaviour after creator is deleted", () => {

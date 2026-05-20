@@ -400,6 +400,79 @@ describe("DELETE /ingredients/:ingredient_id/favorites", () => {
   });
 });
 
+// ─── GET /history ────────────────────────────────────────────────────────────
+
+describe("GET /ingredients/history", () => {
+  const LOG_DATE = "2099-02-15";
+  let ingredient_id: string;
+  let user_id: string;
+
+  beforeAll(async () => {
+    const user = await db.user.findUnique({ where: { email: USER.email } });
+    user_id = user!.id;
+
+    const ing = await createIngredient(user_token, { name: `HistoryIng-${Date.now()}` });
+    ingredient_id = ing.id;
+
+    await request(app)
+      .post(`/api/logs/${LOG_DATE}/ingredients`)
+      .set(authHeader(user_token))
+      .send({ ingredient_id, quantity: 100, unit: "g" });
+  });
+
+  afterAll(async () => {
+    await db.dailyLog.deleteMany({ where: { user_id, date: new Date(LOG_DATE) } });
+    await db.ingredient.deleteMany({ where: { id: ingredient_id } });
+  });
+
+  it("401: unauthenticated cannot access history", async () => {
+    const { status } = await request(app).get(`${BASE}/history`);
+    expect(status).toBe(StatusCodes.UNAUTHORIZED);
+  });
+
+  it("200: authenticated user gets their ingredient history", async () => {
+    const { status, body } = await request(app)
+      .get(`${BASE}/history`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.OK);
+    expect(body.data.history).toBeArray();
+    expect(body.data.meta).toBeDefined();
+  });
+
+  it("200: logged ingredient appears in history with correct shape", async () => {
+    const { body } = await request(app)
+      .get(`${BASE}/history`)
+      .set(authHeader(user_token));
+    const entry = body.data.history.find((e: any) => e.ingredient?.id === ingredient_id);
+    expect(entry).toBeDefined();
+    expect(entry.quantity).toBe(100);
+    expect(entry.unit).toBe("g");
+    expect(entry.daily_log.date).toBeDefined();
+  });
+
+  it("200: other user does not see the ingredient in their own history", async () => {
+    const { body } = await request(app)
+      .get(`${BASE}/history`)
+      .set(authHeader(other_user_token));
+    const ingredient_ids = body.data.history.map((e: any) => e.ingredient?.id);
+    expect(ingredient_ids).not.toContain(ingredient_id);
+  });
+
+  it("200: pagination meta is present and correctly shaped", async () => {
+    const { status, body } = await request(app)
+      .get(`${BASE}/history?page=1&limit=5`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.OK);
+    const { meta } = body.data;
+    expect(meta.page).toBe(1);
+    expect(meta.limit).toBe(5);
+    expect(typeof meta.total).toBe("number");
+    expect(typeof meta.total_pages).toBe("number");
+    expect(typeof meta.has_next).toBe("boolean");
+    expect(typeof meta.has_prev).toBe("boolean");
+  });
+});
+
 // ─── Creator deleted ──────────────────────────────────────────────────────────
 
 describe("ingredient behaviour after creator is deleted", () => {

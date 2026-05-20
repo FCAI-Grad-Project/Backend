@@ -339,29 +339,44 @@ export class IngredientService {
     return;
   }
 
-  // TODO: work on the history
+  async get_users_history(
+    user_id: string,
+    page: number = 1,
+    limit: number = 10,
+  ) {
+    const skip = (page - 1) * limit;
 
-  // async get_users_history(
-  //   user_id: string,
-  //   page: number = 1,
-  //   limit: number = 10,
-  // ) {
-  //   const skip = (page - 1) * limit;
-  //   const ingredients = await db.dailyLogIngredient.findMany({
-  //     where: {
-  //       kk
-  //     }
-  //   })
-  //   return {
-  //     ingredients: ingredients_with_image,
-  //     meta: {
-  //       total,
-  //       page: Number(page),
-  //       limit: Number(limit),
-  //       total_pages: Math.ceil(total / Number(limit)),
-  //       has_next: page * limit < total,
-  //       has_prev: page > 1,
-  //     },
-  //   };
-  // }
+    const [entries, total] = await Promise.all([
+      db.dailyLogIngredient.findMany({
+        where: { daily_log: { user_id } },
+        include: {
+          ingredient: { include: { type: true } },
+          daily_log: { select: { date: true } },
+        },
+        orderBy: { daily_log: { date: "desc" } },
+        skip,
+        take: limit,
+      }),
+      db.dailyLogIngredient.count({ where: { daily_log: { user_id } } }),
+    ]);
+
+    const history = await Promise.all(
+      entries.map(async ({ ingredient, ...rest }) => ({
+        ...rest,
+        ingredient: ingredient ? await addImageURL(ingredient, MEAL_BUCKET) : null,
+      })),
+    );
+
+    return {
+      history,
+      meta: {
+        total,
+        page,
+        limit,
+        total_pages: Math.ceil(total / limit),
+        has_next: page * limit < total,
+        has_prev: page > 1,
+      },
+    };
+  }
 }

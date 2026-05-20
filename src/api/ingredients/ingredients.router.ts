@@ -77,28 +77,26 @@ ingredients_router.get(
   },
 );
 
-// TODO: work on the history
+ingredients_router.get(
+  "/history",
+  auth_middleware,
+  async (req: Request, res) => {
+    const user = req.user!;
+    const { page = "1", limit = "10" } = req.query as Record<string, string>;
 
-// ingredients_router.get(
-//   "/history",
-//   auth_middleware,
-//   async (req: Request, res) => {
-//     const user = req.user!;
-//     const { page = "1", limit = "10" } = req.query as Record<string, string>;
-//
-//     const ingredients = await ing_service.get_users_history(
-//       user.id,
-//       Number(page),
-//       Number(limit),
-//     );
-//
-//     return sendSuccess({
-//       res,
-//       statusCode: StatusCodes.OK,
-//       data: ingredients,
-//     });
-//   },
-// );
+    const ingredients = await ing_service.get_users_history(
+      user.id,
+      Number(page),
+      Number(limit),
+    );
+
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.OK,
+      data: ingredients,
+    });
+  },
+);
 
 ingredients_router.post(
   "/:id/upload",

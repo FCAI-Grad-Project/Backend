@@ -2,124 +2,62 @@ services:
   app:
     build:
       context: .
-      dockerfile: Dockerfile.dev
-
-    container_name: bun-app
-
+      dockerfile: Dockerfile
     restart: unless-stopped
-
     ports:
-      - "${PORT}:3000"
-
+      - "3000:3000"
     env_file:
       - .env
-
-    # environment:
-    #   GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase-service-account.json
-
     volumes:
-      - ./secrets/firebase-service-account.json:/run/secrets/firebase-service-account.json:ro
       - .:/app
       - /app/node_modules
-
     depends_on:
       postgres:
         condition: service_healthy
-      redis:
-        condition: service_started
-      minio:
-        condition: service_started
-
-  # worker:
-  #   build:
-  #     context: .
-  #     dockerfile: Dockerfile
-  #
-  #   container_name: bun-worker
-  #
-  #   command: bun src/workers/reminder.worker.ts
-  #
-  #   restart: unless-stopped
-  #
-  #   env_file:
-  #     - .env
-  #
-  #   environment:
-  #     GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase-service-account.json
-  #
-  #   volumes:
-  #     - ./secrets/firebase-service-account.json:/run/secrets/firebase-service-account.json:ro
-  #
-  #   depends_on:
-  #     postgres:
-  #       condition: service_healthy
-
   postgres:
-    image: postgres:16-alpine
-
+    image: postgres:16
     container_name: dev-postgres
-
     restart: unless-stopped
-
     env_file:
       - .env
-
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
-
     ports:
       - "${POSTGRES_PORT}:5432"
-
     volumes:
       - postgres_data:/var/lib/postgresql/data
-
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB "]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
-  redis:
-    image: redis:7-alpine
-
-    container_name: dev-redis
-
-    restart: unless-stopped
-
-    ports:
-      - "${REDIS_PORT}:6379"
-
-    volumes:
-      - redis_data:/data
-
-  minio:
-    image: minio/minio:latest
-
-    container_name: minio
-
-    restart: unless-stopped
-
-    ports:
-      - "9000:9000"
-      - "9001:9001"
-
-    environment:
-      MINIO_ROOT_USER: ${OBJECT_STORAGE_ACCESS_KEY}
-      MINIO_ROOT_PASSWORD: ${OBJECT_STORAGE_SECRET_KEY}
-
-    command: server /data --console-address ":9001"
-
-    volumes:
-      - minio_data:/data
-
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
       timeout: 5s
       retries: 5
-
+  redis:
+    image: redis:7
+    container_name: dev-redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT}:6379"
+    volumes:
+      - redis_data:/data
+  minio:
+    image: minio/minio:latest
+    container_name: minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: ${OBJECT_STORAGE_ACCESS_KEY}
+      MINIO_ROOT_PASSWORD: ${OBJECT_STORAGE_SECRET_KEY}
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 volumes:
   postgres_data:
   redis_data:

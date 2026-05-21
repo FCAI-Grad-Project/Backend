@@ -170,6 +170,48 @@ export const updateSettings = async (req: Request, res: Response) => {
   });
 };
 
+export const getWaterSettings = async (req: Request, res: Response) => {
+  const userId = req.user!.id;
+  const settings = await db.userSettings.findUnique({
+    where: { user_id: userId },
+    select: { water_goal_ml: true, water_cup_size_ml: true },
+  });
+  if (!settings) {
+    return sendError({ res, statusCode: StatusCodes.NOT_FOUND, message: "Settings not found" });
+  }
+  return sendSuccess({
+    res,
+    statusCode: StatusCodes.OK,
+    data: { goal_ml: settings.water_goal_ml, cup_size_ml: settings.water_cup_size_ml },
+  });
+};
+
+export const updateWaterSettings = async (req: Request, res: Response) => {
+  const userId = req.user!.id;
+  const { goal_ml, cup_size_ml } = req.body as { goal_ml?: number; cup_size_ml?: number };
+
+  if (goal_ml !== undefined && goal_ml <= 0) {
+    return sendError({ res, statusCode: StatusCodes.BAD_REQUEST, message: "goal_ml must be positive" });
+  }
+  if (cup_size_ml !== undefined && cup_size_ml <= 0) {
+    return sendError({ res, statusCode: StatusCodes.BAD_REQUEST, message: "cup_size_ml must be positive" });
+  }
+
+  const settings = await db.userSettings.update({
+    where: { user_id: userId },
+    data: {
+      ...(goal_ml !== undefined && { water_goal_ml: goal_ml }),
+      ...(cup_size_ml !== undefined && { water_cup_size_ml: cup_size_ml }),
+    },
+    select: { water_goal_ml: true, water_cup_size_ml: true },
+  });
+  return sendSuccess({
+    res,
+    statusCode: StatusCodes.OK,
+    data: { goal_ml: settings.water_goal_ml, cup_size_ml: settings.water_cup_size_ml },
+  });
+};
+
 export const getAllergies = async (req: Request, res: Response) => {
   const userId = req.user!.id;
 

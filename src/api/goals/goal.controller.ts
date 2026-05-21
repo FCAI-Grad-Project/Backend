@@ -152,6 +152,7 @@ export const setupProfile = async (req: Request, res: Response) => {
           breakfast_reminder: false,
           lunch_reminder: false,
           dinner_reminder: false,
+          water_goal_ml: Math.round(payload.weight * 35),
         },
       }),
     ]);

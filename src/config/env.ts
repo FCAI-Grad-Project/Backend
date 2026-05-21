@@ -87,6 +87,7 @@ const envSchema = z.object({
 
   // connection strings
   POSTGRES_URL: z.string(),
+  TEST_POSTGRES_URL: z.string().optional(),
 
   // postgreSQL
   POSTGRES_USER: z.string(),
@@ -165,7 +166,10 @@ export const env: Config = {
     name: parsed.POSTGRES_DB,
     user: parsed.POSTGRES_USER,
     password: parsed.POSTGRES_PASSWORD,
-    connection_string: parsed.POSTGRES_URL,
+    connection_string:
+      parsed.ENV_TYPE === "testing" && parsed.TEST_POSTGRES_URL
+        ? parsed.TEST_POSTGRES_URL
+        : parsed.POSTGRES_URL,
   },
   object_storage: {
     endpoint: parsed.OBJECT_STORAGE_URL,

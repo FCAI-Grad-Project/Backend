@@ -10,6 +10,9 @@ export default defineConfig({
     seed: "bun prisma/seed.ts",
   },
   datasource: {
-    url: process.env["POSTGRES_URL"],
+    url:
+      process.env["ENV_TYPE"] === "testing" && process.env["TEST_POSTGRES_URL"]
+        ? process.env["TEST_POSTGRES_URL"]
+        : process.env["POSTGRES_URL"],
   },
 });

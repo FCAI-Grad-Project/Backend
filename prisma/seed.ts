@@ -12,7 +12,12 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import fs from "fs";
 import path from "path";
 
-const pool = new PrismaPg({ connectionString: `${process.env.POSTGRES_URL}` });
+const connectionString =
+  process.env.ENV_TYPE === "testing" && process.env.TEST_POSTGRES_URL
+    ? process.env.TEST_POSTGRES_URL
+    : process.env.POSTGRES_URL;
+
+const pool = new PrismaPg({ connectionString: `${connectionString}` });
 const prisma = new PrismaClient({ adapter: pool });
 
 interface IngredientEntry {

@@ -251,7 +251,11 @@ export class AdminService {
     };
   }
 
-  async approve_meal(meal_id: string, is_approved: boolean) {
+  async approve_meal(
+    meal_id: string,
+    is_public: boolean,
+    is_approved: boolean,
+  ) {
     const meal = await db.meal.findUnique({ where: { id: meal_id } });
     if (!meal) {
       throw new AppError(`Meal ${meal_id} not found`, StatusCodes.NOT_FOUND);
@@ -259,16 +263,16 @@ export class AdminService {
 
     return db.meal.update({
       where: { id: meal_id },
-      data: is_approved
+      data: is_public
         ? {
-            is_approved: true,
             is_public: true,
+            is_approved,
             is_public_requested: false,
             is_public_rejected: false,
           }
         : {
-            is_approved: false,
             is_public: false,
+            is_approved: false,
             is_public_requested: false,
             is_public_rejected: true,
           },

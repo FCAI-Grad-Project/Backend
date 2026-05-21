@@ -62,9 +62,9 @@ const MealBaseSchema = z.object({
   name: z.string().min(1, "Name is required").max(120),
   description: z.string().max(500).optional(),
   type: MealTypeEnum,
-  protein_grams: z.number().nonnegative(),
-  carb_grams: z.number().nonnegative(),
-  fat_grams: z.number().nonnegative(),
+  protein_grams: z.number().nonnegative().optional(),
+  carb_grams: z.number().nonnegative().optional(),
+  fat_grams: z.number().nonnegative().optional(),
   serving_size: z.number().positive(),
   serving_unit: z.string().min(1).max(30),
   estimated_time_to_prepare_min: z.number().int().nonnegative(),
@@ -74,7 +74,15 @@ const MealBaseSchema = z.object({
   tag_ids: z.array(z.string().cuid("Invalid tag ID")).optional(),
 });
 
-export const CreateMealSchema = MealBaseSchema;
+export const CreateMealSchema = MealBaseSchema.superRefine((data, ctx) => {
+  const hasIngredients = !!data.ingredients?.length;
+  if (data.protein_grams === undefined && !hasIngredients)
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["protein_grams"], message: "protein_grams is required when no ingredients are provided" });
+  if (data.carb_grams === undefined && !hasIngredients)
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["carb_grams"], message: "carb_grams is required when no ingredients are provided" });
+  if (data.fat_grams === undefined && !hasIngredients)
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["fat_grams"], message: "fat_grams is required when no ingredients are provided" });
+});
 export type CreateMealInput = z.infer<typeof CreateMealSchema>;
 
 export const UpdateMealSchema = MealBaseSchema.partial();

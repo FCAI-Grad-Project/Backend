@@ -580,6 +580,153 @@ describe("GET /meals/history", () => {
   });
 });
 
+// ─── Macro calculation from ingredients ──────────────────────────────────────
+
+describe("POST /meals - macro calculation from ingredients", () => {
+  let ingredient_id: string;
+  const created_meal_ids: string[] = [];
+
+  // Ingredient: protein 20g, carbs 10g, fat 5g per 100g
+  // At 200g quantity → factor 2 → protein: 40, carbs: 20, fat: 10
+  const QUANTITY = 200;
+
+  beforeAll(async () => {
+    const type = await db.ingredientType.findFirst();
+    const ingredient = await db.ingredient.create({
+      data: {
+        name: `MacroTestIng-${Date.now()}`,
+        protein_per_100g: 20,
+        fat_per_100g: 5,
+        carbs_per_100g: 10,
+        calories_per_100g: 165,
+        ingredient_type_id: type!.id,
+      },
+    });
+    ingredient_id = ingredient.id;
+  });
+
+  afterAll(async () => {
+    if (created_meal_ids.length)
+      await db.meal.deleteMany({ where: { id: { in: created_meal_ids } } });
+    await db.ingredient.delete({ where: { id: ingredient_id } });
+  });
+
+  const BASE_PAYLOAD = {
+    name: "Macro Test Meal",
+    type: "LUNCH",
+    serving_size: 200,
+    serving_unit: "g",
+    estimated_time_to_prepare_min: 10,
+  };
+
+  it("201: macros only (no ingredients) stores provided values", async () => {
+    const { status, body } = await request(app)
+      .post(BASE)
+      .set(authHeader(user_token))
+      .send({ ...BASE_PAYLOAD, protein_grams: 35, carb_grams: 45, fat_grams: 15 });
+    expect(status).toBe(StatusCodes.CREATED);
+    expect(body.data.protein_grams).toBe(35);
+    expect(body.data.carb_grams).toBe(45);
+    expect(body.data.fat_grams).toBe(15);
+    created_meal_ids.push(body.data.id);
+  });
+
+  it("201: ingredients only (no macros) auto-calculates macros from contributions", async () => {
+    const { status, body } = await request(app)
+      .post(BASE)
+      .set(authHeader(user_token))
+      .send({
+        ...BASE_PAYLOAD,
+        ingredients: [{ ingredient_id, quantity: QUANTITY, unit: "g" }],
+      });
+    expect(status).toBe(StatusCodes.CREATED);
+    expect(body.data.protein_grams).toBeCloseTo(40);
+    expect(body.data.carb_grams).toBeCloseTo(20);
+    expect(body.data.fat_grams).toBeCloseTo(10);
+    created_meal_ids.push(body.data.id);
+  });
+
+  it("201: both provided — explicit macros win over calculated", async () => {
+    const { status, body } = await request(app)
+      .post(BASE)
+      .set(authHeader(user_token))
+      .send({
+        ...BASE_PAYLOAD,
+        protein_grams: 99,
+        carb_grams: 88,
+        fat_grams: 77,
+        ingredients: [{ ingredient_id, quantity: QUANTITY, unit: "g" }],
+      });
+    expect(status).toBe(StatusCodes.CREATED);
+    expect(body.data.protein_grams).toBe(99);
+    expect(body.data.carb_grams).toBe(88);
+    expect(body.data.fat_grams).toBe(77);
+    created_meal_ids.push(body.data.id);
+  });
+
+  it("400: no macros and no ingredients fails validation", async () => {
+    const { status } = await request(app)
+      .post(BASE)
+      .set(authHeader(user_token))
+      .send(BASE_PAYLOAD);
+    expect(status).toBe(StatusCodes.BAD_REQUEST);
+  });
+});
+
+describe("PUT /meals/:meal_id - macro recalculation from ingredients", () => {
+  let ingredient_id: string;
+  let meal_id: string;
+
+  beforeAll(async () => {
+    const type = await db.ingredientType.findFirst();
+    const ingredient = await db.ingredient.create({
+      data: {
+        name: `MacroUpdateIng-${Date.now()}`,
+        protein_per_100g: 20,
+        fat_per_100g: 5,
+        carbs_per_100g: 10,
+        calories_per_100g: 165,
+        ingredient_type_id: type!.id,
+      },
+    });
+    ingredient_id = ingredient.id;
+    const m = await createMeal(user_token, { name: `MacroUpdateMeal-${Date.now()}` });
+    meal_id = m.id;
+  });
+
+  afterAll(async () => {
+    await db.meal.deleteMany({ where: { id: meal_id } });
+    await db.ingredient.delete({ where: { id: ingredient_id } });
+  });
+
+  it("202: updating ingredients without macros recalculates macros", async () => {
+    const { status, body } = await request(app)
+      .put(`${BASE}/${meal_id}`)
+      .set(authHeader(user_token))
+      .send({ ingredients: [{ ingredient_id, quantity: 200, unit: "g" }] });
+    expect(status).toBe(StatusCodes.ACCEPTED);
+    expect(body.data.protein_grams).toBeCloseTo(40);
+    expect(body.data.carb_grams).toBeCloseTo(20);
+    expect(body.data.fat_grams).toBeCloseTo(10);
+  });
+
+  it("202: updating with both ingredients and explicit macros keeps provided macros", async () => {
+    const { status, body } = await request(app)
+      .put(`${BASE}/${meal_id}`)
+      .set(authHeader(user_token))
+      .send({
+        protein_grams: 55,
+        carb_grams: 66,
+        fat_grams: 77,
+        ingredients: [{ ingredient_id, quantity: 200, unit: "g" }],
+      });
+    expect(status).toBe(StatusCodes.ACCEPTED);
+    expect(body.data.protein_grams).toBe(55);
+    expect(body.data.carb_grams).toBe(66);
+    expect(body.data.fat_grams).toBe(77);
+  });
+});
+
 // ─── Creator deleted ──────────────────────────────────────────────────────────
 
 describe("meal behaviour after creator is deleted", () => {

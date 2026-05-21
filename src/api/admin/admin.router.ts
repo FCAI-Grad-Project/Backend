@@ -191,23 +191,31 @@ admin_router.get("/meals/pending", async (req, res) => {
 
 admin_router.patch("/meals/:meal_id/approve", async (req, res) => {
   const meal_id = req.params.meal_id;
-  const { is_approved } = req.body;
+  const { is_public, is_approved = false } = req.body;
 
-  if (is_approved === undefined || typeof is_approved !== "boolean") {
+  if (is_public === undefined || typeof is_public !== "boolean") {
     return sendError({
       res,
       statusCode: StatusCodes.BAD_REQUEST,
-      message: "is_approved (boolean) is required",
+      message: "is_public (boolean) is required",
     });
   }
 
-  const meal = await admin_service.approve_meal(meal_id, is_approved);
+  if (typeof is_approved !== "boolean") {
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_REQUEST,
+      message: "is_approved must be a boolean",
+    });
+  }
+
+  const meal = await admin_service.approve_meal(meal_id, is_public, is_approved);
 
   return sendSuccess({
     res,
     statusCode: StatusCodes.OK,
     data: meal,
-    message: `Meal ${is_approved ? "approved" : "rejected"}`,
+    message: `Meal ${is_public ? (is_approved ? "approved and made public" : "made public") : "rejected"}`,
   });
 });
 

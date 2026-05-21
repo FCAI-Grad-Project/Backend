@@ -301,45 +301,6 @@ meal_router.put(
   },
 );
 
-meal_router.put(
-  "/:meal_id/approve",
-  auth_middleware,
-  async (req: Request, res) => {
-    const user = req.user!;
-    const meal_id = req.params.meal_id as string;
-    const is_approved = req.body.is_approved;
-
-    if (
-      is_approved === undefined ||
-      is_approved === null ||
-      typeof is_approved !== "boolean"
-    ) {
-      return sendError({
-        res,
-        statusCode: StatusCodes.BAD_REQUEST,
-        message: `is_approved field is required`,
-      });
-    }
-
-    if (user.role !== Role.ADMIN) {
-      return sendError({
-        res,
-        statusCode: StatusCodes.FORBIDDEN,
-        message: `only an admin can approve please contact an admin`,
-      });
-    }
-
-    const meal = await meal_service.approve_meal(meal_id, is_approved);
-
-    return sendSuccess({
-      res,
-      statusCode: StatusCodes.ACCEPTED,
-      message: `meal ${meal_id} edited Successufully`,
-      data: meal,
-    });
-  },
-);
-
 meal_router.delete("/:meal_id", auth_middleware, async (req: Request, res) => {
   const user = req.user!;
   const meal_id = req.params.meal_id;

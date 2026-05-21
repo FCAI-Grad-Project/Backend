@@ -6,13 +6,16 @@ import { app } from "../../../app";
 import { db } from "../../../lib/db";
 
 const BASE = "/api/meals";
+const ADMIN_BASE = "/api/admin/meals";
 const AUTH_BASE = "/api/auth";
 
 const ADMIN = { email: "admin@app.com", password: "Admin@123456" };
 const USER = { email: "user@app.com", password: "User@123456" };
 
 async function login(credentials: { email: string; password: string }) {
-  const { body } = await request(app).post(`${AUTH_BASE}/login`).send(credentials);
+  const { body } = await request(app)
+    .post(`${AUTH_BASE}/login`)
+    .send(credentials);
   return body.data as { access_token: string; refresh_token: string };
 }
 
@@ -48,10 +51,17 @@ beforeAll(async () => {
 
   const hashed = await Bun.password.hash(other_password);
   const other = await db.user.create({
-    data: { email: other_email, hashed_password: hashed, account_status: AccountStatus.ACTIVE },
+    data: {
+      email: other_email,
+      hashed_password: hashed,
+      account_status: AccountStatus.ACTIVE,
+    },
   });
   other_user_id = other.id;
-  const otherAuth = await login({ email: other_email, password: other_password });
+  const otherAuth = await login({
+    email: other_email,
+    password: other_password,
+  });
   other_user_token = otherAuth.access_token;
 });
 
@@ -69,11 +79,15 @@ async function createMeal(token: string, overrides: object = {}) {
   return body.data as { id: string; is_public: boolean; is_approved: boolean };
 }
 
-async function approveMeal(meal_id: string, is_approved = true) {
+async function approveMeal(
+  meal_id: string,
+  is_public = true,
+  is_approved = true,
+) {
   return request(app)
-    .put(`${BASE}/${meal_id}/approve`)
+    .patch(`${ADMIN_BASE}/${meal_id}/approve`)
     .set(authHeader(admin_token))
-    .send({ is_approved });
+    .send({ is_public, is_approved });
 }
 
 async function makePublicApproved(token: string) {
@@ -100,7 +114,9 @@ describe("GET /meals", () => {
   });
 
   afterAll(async () => {
-    await db.meal.deleteMany({ where: { id: { in: [public_meal_id, private_meal_id] } } });
+    await db.meal.deleteMany({
+      where: { id: { in: [public_meal_id, private_meal_id] } },
+    });
   });
 
   it("200: unauthenticated sees public+approved meals", async () => {
@@ -117,9 +133,7 @@ describe("GET /meals", () => {
   });
 
   it("200: owner sees their own private meals in listing", async () => {
-    const { body } = await request(app)
-      .get(BASE)
-      .set(authHeader(user_token));
+    const { body } = await request(app).get(BASE).set(authHeader(user_token));
     const ids = body.data.meals.map((m: any) => m.id);
     expect(ids).toContain(private_meal_id);
   });
@@ -139,7 +153,8 @@ describe("POST /meals", () => {
   const created_ids: string[] = [];
 
   afterAll(async () => {
-    if (created_ids.length) await db.meal.deleteMany({ where: { id: { in: created_ids } } });
+    if (created_ids.length)
+      await db.meal.deleteMany({ where: { id: { in: created_ids } } });
   });
 
   it("401: unauthenticated cannot create", async () => {
@@ -190,7 +205,9 @@ describe("GET /meals/:meal_id", () => {
   });
 
   afterAll(async () => {
-    await db.meal.deleteMany({ where: { id: { in: [public_meal_id, private_meal_id] } } });
+    await db.meal.deleteMany({
+      where: { id: { in: [public_meal_id, private_meal_id] } },
+    });
   });
 
   it("200: public+approved meal visible to unauthenticated", async () => {
@@ -307,55 +324,6 @@ describe("PUT /meals/:meal_id - permissions", () => {
   });
 });
 
-// ─── PUT /:meal_id/approve ────────────────────────────────────────────────────
-
-describe("PUT /meals/:meal_id/approve", () => {
-  let meal_id: string;
-
-  beforeAll(async () => {
-    const m = await createMeal(user_token);
-    meal_id = m.id;
-  });
-
-  afterAll(async () => {
-    await db.meal.deleteMany({ where: { id: meal_id } });
-  });
-
-  it("403: non-admin cannot approve", async () => {
-    const { status } = await request(app)
-      .put(`${BASE}/${meal_id}/approve`)
-      .set(authHeader(user_token))
-      .send({ is_approved: true });
-    expect(status).toBe(StatusCodes.FORBIDDEN);
-  });
-
-  it("400: missing is_approved field", async () => {
-    const { status } = await request(app)
-      .put(`${BASE}/${meal_id}/approve`)
-      .set(authHeader(admin_token))
-      .send({});
-    expect(status).toBe(StatusCodes.BAD_REQUEST);
-  });
-
-  it("202: admin can approve a meal", async () => {
-    const { status, body } = await request(app)
-      .put(`${BASE}/${meal_id}/approve`)
-      .set(authHeader(admin_token))
-      .send({ is_approved: true });
-    expect(status).toBe(StatusCodes.ACCEPTED);
-    expect(body.data.is_approved).toBe(true);
-  });
-
-  it("202: admin can revoke approval", async () => {
-    const { status, body } = await request(app)
-      .put(`${BASE}/${meal_id}/approve`)
-      .set(authHeader(admin_token))
-      .send({ is_approved: false });
-    expect(status).toBe(StatusCodes.ACCEPTED);
-    expect(body.data.is_approved).toBe(false);
-  });
-});
-
 // ─── DELETE /:meal_id ─────────────────────────────────────────────────────────
 
 describe("DELETE /meals/:meal_id - permissions", () => {
@@ -425,7 +393,9 @@ describe("POST /meals/:meal_id/request-public", () => {
   });
 
   afterAll(async () => {
-    await db.meal.deleteMany({ where: { id: { in: [meal_id, other_meal_id] } } });
+    await db.meal.deleteMany({
+      where: { id: { in: [meal_id, other_meal_id] } },
+    });
   });
 
   it("200: owner can request public status", async () => {
@@ -519,7 +489,9 @@ describe("GET /meals/history", () => {
     const user = await db.user.findUnique({ where: { email: USER.email } });
     user_id = user!.id;
 
-    const meal = await createMeal(admin_token, { name: `HistoryMeal-${Date.now()}` });
+    const meal = await createMeal(admin_token, {
+      name: `HistoryMeal-${Date.now()}`,
+    });
     meal_id = meal.id;
 
     await request(app)
@@ -529,7 +501,9 @@ describe("GET /meals/history", () => {
   });
 
   afterAll(async () => {
-    await db.dailyLog.deleteMany({ where: { user_id, date: new Date(LOG_DATE) } });
+    await db.dailyLog.deleteMany({
+      where: { user_id, date: new Date(LOG_DATE) },
+    });
     await db.meal.deleteMany({ where: { id: meal_id } });
   });
 
@@ -623,7 +597,12 @@ describe("POST /meals - macro calculation from ingredients", () => {
     const { status, body } = await request(app)
       .post(BASE)
       .set(authHeader(user_token))
-      .send({ ...BASE_PAYLOAD, protein_grams: 35, carb_grams: 45, fat_grams: 15 });
+      .send({
+        ...BASE_PAYLOAD,
+        protein_grams: 35,
+        carb_grams: 45,
+        fat_grams: 15,
+      });
     expect(status).toBe(StatusCodes.CREATED);
     expect(body.data.protein_grams).toBe(35);
     expect(body.data.carb_grams).toBe(45);
@@ -690,7 +669,9 @@ describe("PUT /meals/:meal_id - macro recalculation from ingredients", () => {
       },
     });
     ingredient_id = ingredient.id;
-    const m = await createMeal(user_token, { name: `MacroUpdateMeal-${Date.now()}` });
+    const m = await createMeal(user_token, {
+      name: `MacroUpdateMeal-${Date.now()}`,
+    });
     meal_id = m.id;
   });
 
@@ -739,7 +720,11 @@ describe("meal behaviour after creator is deleted", () => {
     const email = `ephemeral-meal-${Date.now()}@test.com`;
     const hashed = await Bun.password.hash("Temp@123456");
     const user = await db.user.create({
-      data: { email, hashed_password: hashed, account_status: AccountStatus.ACTIVE },
+      data: {
+        email,
+        hashed_password: hashed,
+        account_status: AccountStatus.ACTIVE,
+      },
     });
     ephemeral_id = user.id;
     const auth = await login({ email, password: "Temp@123456" });
@@ -815,7 +800,9 @@ describe("meal behaviour after creator is deleted", () => {
   });
 
   it("200: orphan public+approved meal is still publicly accessible", async () => {
-    const { status } = await request(app).get(`${BASE}/${orphan_public_meal_id}`);
+    const { status } = await request(app).get(
+      `${BASE}/${orphan_public_meal_id}`,
+    );
     expect(status).toBe(StatusCodes.OK);
   });
 });

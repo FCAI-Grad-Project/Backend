@@ -644,11 +644,11 @@ export class LogService {
     entryId: string,
     body: UpdateBodyMeasurementsType,
   ) {
-    const [existing, profile] = await Promise.all([
-      db.bodyMeasurement.findFirst({ where: { id: entryId, user_id } }),
-      db.userProfile.findUnique({ where: { user_id } }),
-    ]);
+    const existing = await db.bodyMeasurement.findUnique({ where: { id: entryId } });
     if (!existing) throw new NotFoundError("Body measurement not found");
+    if (existing.user_id !== user_id) throw new AppError("Forbidden", StatusCodes.FORBIDDEN);
+
+    const profile = await db.userProfile.findUnique({ where: { user_id } });
     if (!profile) throw new NotFoundError("Profile not found");
 
     // Merge incoming fields with existing values
@@ -697,11 +697,11 @@ export class LogService {
   }
 
   async delete_body_measurement(user_id: string, entryId: string) {
-    const [existing, profile] = await Promise.all([
-      db.bodyMeasurement.findFirst({ where: { id: entryId, user_id } }),
-      db.userProfile.findUnique({ where: { user_id } }),
-    ]);
+    const existing = await db.bodyMeasurement.findUnique({ where: { id: entryId } });
     if (!existing) throw new NotFoundError("Body measurement not found");
+    if (existing.user_id !== user_id) throw new AppError("Forbidden", StatusCodes.FORBIDDEN);
+
+    const profile = await db.userProfile.findUnique({ where: { user_id } });
     if (!profile) throw new NotFoundError("Profile not found");
 
     // Find the most recent entry overall so we know if deletion requires
@@ -769,9 +769,12 @@ export class LogService {
       where: { user_id_date: { user_id, date: new Date(date) } },
       select: { water_ml: true },
     });
+    if (!log) return { water_ml: 0 };
+
+    const new_water = Math.max(0, (log.water_ml ?? 0) - cup_size_ml);
     return db.dailyLog.update({
       where: { user_id_date: { user_id, date: new Date(date) } },
-      data: { water_ml: { decrement: cup_size_ml } },
+      data: { water_ml: new_water },
       select: { water_ml: true },
     });
   }

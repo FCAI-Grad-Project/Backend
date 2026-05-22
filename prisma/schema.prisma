@@ -231,7 +231,7 @@ model DailyLog {
   total_fiber    Float? @default(0)
 
   // Health section — logged by user each day
-  water_ml       Float?
+  water_ml Float @default(0)
 
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt

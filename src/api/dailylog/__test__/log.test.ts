@@ -636,11 +636,12 @@ describe("POST /logs/:date/ingredients", () => {
     const { status, body } = await request(app)
       .post(`${BASE}/${TEST_DATE}/ingredients`)
       .set(authHeader(user_token))
-      .send({ ingredient_id, quantity: 100, unit: "g" });
+      .send({ ingredient_id, type: "LUNCH", quantity: 100, unit: "g" });
 
     expect(status).toBe(StatusCodes.ACCEPTED);
     expect(body.success).toBeTrue();
     expect(body.data.ingredient_id).toBe(ingredient_id);
+    expect(body.data.type).toBe("LUNCH");
     expect(body.data.quantity).toBe(100);
     expect(body.data.unit).toBe("g");
     expect(body.data.id).toBeString();
@@ -661,7 +662,7 @@ describe("POST /logs/:date/ingredients", () => {
     await request(app)
       .post(`${BASE}/${TEST_DATE_3}/ingredients`)
       .set(authHeader(user_token))
-      .send({ ingredient_id, quantity: 1, unit: "pcs" });
+      .send({ ingredient_id, type: "SNACK", quantity: 1, unit: "pcs" });
 
     const log = await db.dailyLog.findUnique({
       where: { user_id_date: { user_id, date: new Date(TEST_DATE_3) } },
@@ -673,7 +674,7 @@ describe("POST /logs/:date/ingredients", () => {
     const { status } = await request(app)
       .post(`${BASE}/${TEST_DATE}/ingredients`)
       .set(authHeader(user_token))
-      .send({ ingredient_id: "clxxxxxxxxxxxxxxxxxxxxxxxxx", quantity: 100, unit: "g" });
+      .send({ ingredient_id: "clxxxxxxxxxxxxxxxxxxxxxxxxx", type: "LUNCH", quantity: 100, unit: "g" });
 
     expect(status).toBe(StatusCodes.NOT_FOUND);
   });
@@ -682,7 +683,25 @@ describe("POST /logs/:date/ingredients", () => {
     const { status } = await request(app)
       .post(`${BASE}/${TEST_DATE}/ingredients`)
       .set(authHeader(user_token))
-      .send({ quantity: 100, unit: "g" });
+      .send({ type: "LUNCH", quantity: 100, unit: "g" });
+
+    expect(status).toBe(StatusCodes.BAD_REQUEST);
+  });
+
+  it("400: missing type is rejected", async () => {
+    const { status } = await request(app)
+      .post(`${BASE}/${TEST_DATE}/ingredients`)
+      .set(authHeader(user_token))
+      .send({ ingredient_id, quantity: 100, unit: "g" });
+
+    expect(status).toBe(StatusCodes.BAD_REQUEST);
+  });
+
+  it("400: invalid type is rejected", async () => {
+    const { status } = await request(app)
+      .post(`${BASE}/${TEST_DATE}/ingredients`)
+      .set(authHeader(user_token))
+      .send({ ingredient_id, type: "BRUNCH", quantity: 100, unit: "g" });
 
     expect(status).toBe(StatusCodes.BAD_REQUEST);
   });
@@ -691,7 +710,7 @@ describe("POST /logs/:date/ingredients", () => {
     const { status } = await request(app)
       .post(`${BASE}/${TEST_DATE}/ingredients`)
       .set(authHeader(user_token))
-      .send({ ingredient_id, quantity: 0, unit: "g" });
+      .send({ ingredient_id, type: "LUNCH", quantity: 0, unit: "g" });
 
     expect(status).toBe(StatusCodes.BAD_REQUEST);
   });
@@ -700,7 +719,7 @@ describe("POST /logs/:date/ingredients", () => {
     const { status } = await request(app)
       .post(`${BASE}/${TEST_DATE}/ingredients`)
       .set(authHeader(user_token))
-      .send({ ingredient_id, quantity: -50, unit: "g" });
+      .send({ ingredient_id, type: "LUNCH", quantity: -50, unit: "g" });
 
     expect(status).toBe(StatusCodes.BAD_REQUEST);
   });
@@ -709,7 +728,7 @@ describe("POST /logs/:date/ingredients", () => {
     const { status } = await request(app)
       .post(`${BASE}/${TEST_DATE}/ingredients`)
       .set(authHeader(user_token))
-      .send({ ingredient_id, quantity: 10001, unit: "g" });
+      .send({ ingredient_id, type: "LUNCH", quantity: 10001, unit: "g" });
 
     expect(status).toBe(StatusCodes.BAD_REQUEST);
   });
@@ -718,7 +737,7 @@ describe("POST /logs/:date/ingredients", () => {
     const { status } = await request(app)
       .post(`${BASE}/${TEST_DATE}/ingredients`)
       .set(authHeader(user_token))
-      .send({ ingredient_id, quantity: 100, unit: "gallon" });
+      .send({ ingredient_id, type: "LUNCH", quantity: 100, unit: "gallon" });
 
     expect(status).toBe(StatusCodes.BAD_REQUEST);
   });
@@ -726,7 +745,7 @@ describe("POST /logs/:date/ingredients", () => {
   it("401: missing token returns unauthorized", async () => {
     const { status } = await request(app)
       .post(`${BASE}/${TEST_DATE}/ingredients`)
-      .send({ ingredient_id, quantity: 100, unit: "g" });
+      .send({ ingredient_id, type: "LUNCH", quantity: 100, unit: "g" });
 
     expect(status).toBe(StatusCodes.UNAUTHORIZED);
   });
@@ -742,7 +761,7 @@ describe("PUT /logs/:date/ingredients/:entryId", () => {
     const res = await request(app)
       .post(`${BASE}/${TEST_DATE}/ingredients`)
       .set(authHeader(user_token))
-      .send({ ingredient_id, quantity: 100, unit: "g" });
+      .send({ ingredient_id, type: "LUNCH", quantity: 100, unit: "g" });
     entry_id = res.body.data.id;
 
     await db.dailyLog.upsert({
@@ -754,6 +773,7 @@ describe("PUT /logs/:date/ingredients/:entryId", () => {
       data: {
         daily_log: { connect: { user_id_date: { user_id: other_user_id, date: new Date(TEST_DATE) } } },
         ingredient: { connect: { id: ingredient_id } },
+        type: "LUNCH",
         quantity: 100,
         unit: "g",
       },
@@ -851,7 +871,7 @@ describe("DELETE /logs/:date/ingredients/:entryId", () => {
     const res = await request(app)
       .post(`${BASE}/${TEST_DATE}/ingredients`)
       .set(authHeader(user_token))
-      .send({ ingredient_id, quantity: 100, unit: "g" });
+      .send({ ingredient_id, type: "LUNCH", quantity: 100, unit: "g" });
     entry_id = res.body.data.id;
 
     await db.dailyLog.upsert({
@@ -863,6 +883,7 @@ describe("DELETE /logs/:date/ingredients/:entryId", () => {
       data: {
         daily_log: { connect: { user_id_date: { user_id: other_user_id, date: new Date(TEST_DATE) } } },
         ingredient: { connect: { id: ingredient_id } },
+        type: "LUNCH",
         quantity: 100,
         unit: "g",
       },

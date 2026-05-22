@@ -32,6 +32,7 @@ const LOG_SELECTS = {
     select: {
       id: true,
       ingredient_id: true,
+      type: true,
       quantity: true,
       unit: true,
       created_at: true,
@@ -366,6 +367,7 @@ export class LogService {
           daily_log: {
             connect: { user_id_date: { user_id, date: new Date(date) } },
           },
+          type: ingredient_entry.type,
           ingredient: { connect: { id: ingredient_entry.ingredient_id } },
           quantity: ingredient_entry.quantity,
           unit: ingredient_entry.unit,
@@ -416,6 +418,7 @@ export class LogService {
         : existing.quantity * ing.base_unit_weight;
     const new_quantity = ingredient_entry.quantity ?? existing.quantity;
     const new_unit = ingredient_entry.unit ?? existing.unit;
+    const new_type = ingredient_entry.type ?? existing.type;
     const new_grams =
       new_unit === "g" ? new_quantity : new_quantity * ing.base_unit_weight;
 
@@ -441,6 +444,7 @@ export class LogService {
         data: {
           ...(ingredient_entry.quantity && { quantity: new_quantity }),
           ...(ingredient_entry.unit && { unit: new_unit }),
+          ...(ingredient_entry.type && { type: new_type }),
         },
         select: LOG_SELECTS.ingredients.select,
       }),
@@ -644,9 +648,12 @@ export class LogService {
     entryId: string,
     body: UpdateBodyMeasurementsType,
   ) {
-    const existing = await db.bodyMeasurement.findUnique({ where: { id: entryId } });
+    const existing = await db.bodyMeasurement.findUnique({
+      where: { id: entryId },
+    });
     if (!existing) throw new NotFoundError("Body measurement not found");
-    if (existing.user_id !== user_id) throw new AppError("Forbidden", StatusCodes.FORBIDDEN);
+    if (existing.user_id !== user_id)
+      throw new AppError("Forbidden", StatusCodes.FORBIDDEN);
 
     const profile = await db.userProfile.findUnique({ where: { user_id } });
     if (!profile) throw new NotFoundError("Profile not found");
@@ -697,9 +704,12 @@ export class LogService {
   }
 
   async delete_body_measurement(user_id: string, entryId: string) {
-    const existing = await db.bodyMeasurement.findUnique({ where: { id: entryId } });
+    const existing = await db.bodyMeasurement.findUnique({
+      where: { id: entryId },
+    });
     if (!existing) throw new NotFoundError("Body measurement not found");
-    if (existing.user_id !== user_id) throw new AppError("Forbidden", StatusCodes.FORBIDDEN);
+    if (existing.user_id !== user_id)
+      throw new AppError("Forbidden", StatusCodes.FORBIDDEN);
 
     const profile = await db.userProfile.findUnique({ where: { user_id } });
     if (!profile) throw new NotFoundError("Profile not found");

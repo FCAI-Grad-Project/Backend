@@ -34,13 +34,17 @@ export const formatUserProfile =  ( user : UserWithProfile): userDto.UserProfile
     email: user.email,
     profile: {
       name: user.profile.name,
+      image_key: user.profile.image_key,
       gender: user.profile.gender,
-      age:calculateAge(user.profile.date_of_birth),
+      date_of_birth: user.profile.date_of_birth.toISOString().split("T")[0] ?? "",
+      age: calculateAge(user.profile.date_of_birth),
       height: user.profile.height,
       weight: user.profile.weight,
+      waist_cm: user.profile.waist_cm,
       activity_level: user.profile.activity_level,
       progress_pace: user.profile.progress_pace,
       cooking_skill: user.profile.cooking_skill,
+      body_type: user.profile.body_type,
       time_zone: user.profile.time_zone,
     },
   };

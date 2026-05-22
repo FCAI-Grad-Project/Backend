@@ -1,4 +1,5 @@
 import type { Gender, ActivityLevel, ProgressPace, CookingSkill } from "./shared.types";
+import type { BodyType } from "./setup.types";
 
 // ─────────────────────────────────────────────
 // PROFILE DTOs
@@ -11,13 +12,17 @@ export interface UserProfileResponse {
   email: string;
   profile: {
     name: string;
+    image_key: string | null;
     gender: Gender;
-    age?: number;
-    height: number; // in cm
-    weight: number; // in kg
+    date_of_birth: string;
+    age: number;
+    height: number;
+    weight: number;
+    waist_cm: number | null;
     activity_level: ActivityLevel;
     progress_pace: ProgressPace;
     cooking_skill: CookingSkill | null;
+    body_type: BodyType | null;
     time_zone: string;
   };
 }

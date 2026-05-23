@@ -18,6 +18,8 @@ import { devices_router } from "./api/devices/devices.router.ts";
 
 const app: Express = express();
 
+app.set("trust proxy", 1);
+
 // Middlewares
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));

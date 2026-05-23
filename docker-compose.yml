@@ -22,6 +22,10 @@ services:
       - .:/app
       - /app/node_modules
 
+    networks:
+      - project
+      - internal
+
     depends_on:
       postgres:
         condition: service_healthy
@@ -43,9 +47,9 @@ services:
   #
   #   env_file:
   #     - .env
+  #     GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase-service-account.json
   #
   #   environment:
-  #     GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase-service-account.json
   #
   #   volumes:
   #     - ./secrets/firebase-service-account.json:/run/secrets/firebase-service-account.json:ro
@@ -75,6 +79,9 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
+    networks:
+      - internal
+
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB "]
       interval: 5s
@@ -90,6 +97,9 @@ services:
 
     ports:
       - "${REDIS_PORT}:6379"
+
+    networks:
+      - internal
 
     volumes:
       - redis_data:/data
@@ -110,6 +120,9 @@ services:
       MINIO_ROOT_PASSWORD: ${OBJECT_STORAGE_SECRET_KEY}
 
     command: server /data --console-address ":9001"
+    
+    networks:
+      - internal
 
     volumes:
       - minio_data:/data
@@ -119,6 +132,15 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+
+
+# docker network create grad-project
+networks:
+  project:
+    external: true
+    name: grad-project
+  internal:
+    driver: bridge
 
 volumes:
   postgres_data:

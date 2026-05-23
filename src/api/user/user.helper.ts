@@ -1,5 +1,6 @@
 import type { Prisma, User } from "@prisma/client";
 import * as userDto from "../../models/DTOs/index";
+import { getPresignedUrl, USER_BUCKET } from "../../lib/s3";
 
 
 type UserWithProfile = Prisma.UserGetPayload<{
@@ -25,16 +26,18 @@ function calculateAge(dateOfBirth: string | Date): number {
   return age;
 }
 
-export const formatUserProfile =  ( user : UserWithProfile): userDto.UserProfileResponse => {
-     if (!user.profile) {
+export const formatUserProfile = async (user: UserWithProfile): Promise<userDto.UserProfileResponse> => {
+  if (!user.profile) {
     throw new Error("User profile not found");
   }
-    return {
+  return {
     id: user.id,
     email: user.email,
     profile: {
       name: user.profile.name,
-      image_key: user.profile.image_key,
+      image_url: user.profile.image_key
+        ? await getPresignedUrl(user.profile.image_key, USER_BUCKET)
+        : null,
       gender: user.profile.gender,
       date_of_birth: user.profile.date_of_birth.toISOString().split("T")[0] ?? "",
       age: calculateAge(user.profile.date_of_birth),

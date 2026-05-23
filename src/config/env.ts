@@ -37,6 +37,7 @@ interface Config {
   };
   object_storage: {
     endpoint: string;
+    public_endpoint: string;
     access_key: string;
     secret_key: string;
     user_bucket: string;
@@ -98,6 +99,7 @@ const envSchema = z.object({
 
   // Object Storage
   OBJECT_STORAGE_URL: z.string(),
+  OBJECT_STORAGE_PUBLIC_URL: z.string().optional(),
   OBJECT_STORAGE_ACCESS_KEY: z.string(),
   OBJECT_STORAGE_SECRET_KEY: z.string(),
   OBJECT_STORAGE_USER_BUCKET: z.string().default("user"),
@@ -173,6 +175,7 @@ export const env: Config = {
   },
   object_storage: {
     endpoint: parsed.OBJECT_STORAGE_URL,
+    public_endpoint: parsed.OBJECT_STORAGE_PUBLIC_URL ?? parsed.OBJECT_STORAGE_URL,
     access_key: parsed.OBJECT_STORAGE_ACCESS_KEY,
     secret_key: parsed.OBJECT_STORAGE_SECRET_KEY,
     user_bucket: parsed.OBJECT_STORAGE_USER_BUCKET,

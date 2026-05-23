@@ -13,6 +13,12 @@ import * as preferencesDto from "../../models/DTOs/preferences.types";
 
 import { formatUserProfile } from "./user.helper";
 import { Severity } from "@prisma/client";
+import {
+  deleteFromStorage,
+  getPresignedUrl,
+  uploadToStorage,
+  USER_BUCKET,
+} from "../../lib/s3";
 
 export const getUser = async (req: Request, res: Response) => {
   const userId = req.user!.id;
@@ -31,7 +37,7 @@ export const getUser = async (req: Request, res: Response) => {
         message: `user with id ${userId} not found.`,
       });
     }
-    const fullUser = formatUserProfile(user);
+    const fullUser = await formatUserProfile(user);
 
     return sendSuccess<userDto.UserProfileResponse>({
       res,
@@ -375,6 +381,64 @@ export const addPreferences = async (req: Request, res: Response) => {
       data: preference,
       statusCode: StatusCodes.OK,
       message: "Prefrence added successfully.",
+    });
+  } catch (err) {
+    return sendError({
+      res,
+      statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
+      errors: [err as Error],
+    });
+  }
+};
+
+export const uploadAvatar = async (req: Request, res: Response) => {
+  const userId = req.user!.id;
+
+  if (!req.file) {
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_REQUEST,
+      message: "No image file provided.",
+    });
+  }
+
+  try {
+    const profile = await db.userProfile.findUnique({
+      where: { user_id: userId },
+      select: { image_key: true },
+    });
+
+    if (!profile) {
+      return sendError({
+        res,
+        statusCode: StatusCodes.NOT_FOUND,
+        message: "User profile not found.",
+      });
+    }
+
+    if (profile.image_key) {
+      await deleteFromStorage(profile.image_key, USER_BUCKET);
+    }
+
+    const newKey = await uploadToStorage(
+      userId,
+      req.file.buffer,
+      req.file.mimetype,
+      USER_BUCKET,
+    );
+
+    await db.userProfile.update({
+      where: { user_id: userId },
+      data: { image_key: newKey },
+    });
+
+    const image_url = await getPresignedUrl(newKey, USER_BUCKET);
+
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.OK,
+      message: "Avatar uploaded successfully.",
+      data: { image_url },
     });
   } catch (err) {
     return sendError({

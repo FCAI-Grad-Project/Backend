@@ -12,7 +12,7 @@ export interface UserProfileResponse {
   email: string;
   profile: {
     name: string;
-    image_key: string | null;
+    image_url: string | null;
     gender: Gender;
     date_of_birth: string;
     age: number;

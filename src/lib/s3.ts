@@ -20,6 +20,18 @@ export const s3 = new S3Client({
   forcePathStyle: true, // required for MinIO
 });
 
+// Separate client used only for presigned URL generation, signed with the
+// public-facing host so URLs are reachable outside the Docker network.
+const s3Public = new S3Client({
+  endpoint: env.object_storage.public_endpoint,
+  region: "us-east-1",
+  credentials: {
+    accessKeyId: env.object_storage.access_key,
+    secretAccessKey: env.object_storage.secret_key,
+  },
+  forcePathStyle: true,
+});
+
 export const USER_BUCKET = env.object_storage.user_bucket;
 export const MEAL_BUCKET = env.object_storage.meal_bucket;
 export const LOG_BUCKET = env.object_storage.log_bucket;
@@ -95,7 +107,7 @@ export async function getPresignedUrl(
   expiresInSeconds = 3600,
 ): Promise<string> {
   const command = new GetObjectCommand({ Bucket: bucket, Key: key });
-  return getSignedUrl(s3, command, { expiresIn: expiresInSeconds });
+  return getSignedUrl(s3Public, command, { expiresIn: expiresInSeconds });
 }
 
 export async function deleteFromStorage(

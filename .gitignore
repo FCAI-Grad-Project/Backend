@@ -50,3 +50,4 @@ secrets/
 *.json
 firebase-admin.json
 test-notifications
+plan.md

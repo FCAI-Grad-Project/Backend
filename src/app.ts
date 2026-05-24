@@ -15,6 +15,7 @@ import { daily_log } from "./api/dailylog/log.router.ts";
 import { admin_router } from "./api/admin/admin.router.ts";
 import { analytics_router } from "./api/analytics/analytics.router.ts";
 import { devices_router } from "./api/devices/devices.router.ts";
+import { mealplans_router } from "./api/mealplans/mealplans.router.ts";
 
 const app: Express = express();
 
@@ -41,6 +42,7 @@ app.use("/api/logs", daily_log);
 app.use("/api/admin", admin_router);
 app.use("/api/analytics", analytics_router);
 app.use("/api/devices", devices_router);
+app.use("/api/meal-plans", mealplans_router);
 
 // Error handlers
 app.use(errorHandler);

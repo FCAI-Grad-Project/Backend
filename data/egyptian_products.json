@@ -1584,6 +1584,19 @@
     "base_unit_weight": 100
   },
   {
+  "barcode": "unknown",
+  "name": "Fava Beans Plain",
+  "brand": "Americana",
+  "ingredient_type": "Grain",
+  "calories_per_100g": 111,
+  "protein_per_100g": 8,
+  "fat_per_100g": 0,
+  "carbs_per_100g": 17,
+  "fiber_per_100g": 0,
+  "base_unit_weight": 100
+}
+,
+  {
     "barcode": "6335003120504",
     "name": "Oat Tortilla",
     "brand": "Beit Gedi",

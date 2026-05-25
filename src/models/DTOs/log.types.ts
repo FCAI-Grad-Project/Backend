@@ -133,6 +133,7 @@ const IngredientUnit = z.enum([
  */
 export const AddIngredientEntryBody = z.object({
   ingredient_id: Cuid,
+  type: MealType,
   quantity: z
     .number({ invalid_type_error: "Quantity must be a number" })
     .positive("Quantity must be greater than 0")
@@ -145,6 +146,7 @@ export const AddIngredientEntryBody = z.object({
  */
 export const UpdateIngredientEntryBody = z
   .object({
+    type: MealType.optional(),
     quantity: z
       .number()
       .positive("Quantity must be greater than 0")
@@ -267,7 +269,7 @@ export const BodyMeasurementsSchema = z.object({
 
 export const WaterSchema = z.object({
   water_ml: z.number().positive("water amount must be a positive number"),
-})
+});
 
 export const UpdateBodyMeasurementsScema = BodyMeasurementsSchema.partial();
 
@@ -283,7 +285,6 @@ export type UpdateIngredientEntryBodyType = z.infer<
 export type AnalyzeImageBodyType = z.infer<typeof AnalyzeImageBody>;
 export type AIMealAnalysisResultType = z.infer<typeof AIMealAnalysisResult>;
 export type ConfirmImageLogBodyType = z.infer<typeof ConfirmImageLogBody>;
-
 
 export type AddBodyMeasurementsType = z.infer<typeof BodyMeasurementsSchema>;
 export type UpdateBodyMeasurementsType = z.infer<

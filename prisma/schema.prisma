@@ -231,7 +231,7 @@ model DailyLog {
   total_fiber    Float? @default(0)
 
   // Health section — logged by user each day
-  water_ml       Float?
+  water_ml Float @default(0)
 
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
@@ -261,11 +261,13 @@ model DailyLogMeal {
 }
 
 model DailyLogIngredient {
-  id            String  @id @default(cuid())
+  id            String   @id @default(cuid())
   daily_log_id  String
   ingredient_id String?
-  quantity      Float
-  unit          String
+  type          MealType
+
+  quantity Float
+  unit     String
 
   daily_log  DailyLog    @relation(fields: [daily_log_id], references: [id], onDelete: Cascade)
   // SetNull so the log entry is preserved even if the ingredient is deleted

@@ -7,6 +7,7 @@ import {
   AddIngredientEntryBody,
   AddMealEntryBody,
   BodyMeasurementsSchema,
+  UpdateBodyMeasurementsScema,
   DailyLogBodyEntryParam,
   DailyLogDateParam,
   DailyLogIngredientEntryParam,
@@ -224,7 +225,7 @@ daily_log.delete(
 daily_log.post("/:date/photo", auth_middleware, async (req: Request, res) => {
   return sendError({
     res,
-    statusCode: StatusCodes.BAD_GATEWAY,
+    statusCode: StatusCodes.NOT_IMPLEMENTED,
     message: "WIP: NOT IMPLEMENTED YET",
   });
 });
@@ -235,7 +236,7 @@ daily_log.put(
   async (req: Request, res) => {
     return sendError({
       res,
-      statusCode: StatusCodes.BAD_GATEWAY,
+      statusCode: StatusCodes.NOT_IMPLEMENTED,
       message: "WIP: NOT IMPLEMENTED YET",
     });
   },
@@ -247,7 +248,7 @@ daily_log.delete(
   async (req: Request, res) => {
     return sendError({
       res,
-      statusCode: StatusCodes.BAD_GATEWAY,
+      statusCode: StatusCodes.NOT_IMPLEMENTED,
       message: "WIP: NOT IMPLEMENTED YET",
     });
   },
@@ -281,7 +282,7 @@ daily_log.put(
   "/:date/body/:entryId",
   auth_middleware,
   validateRequest(DailyLogBodyEntryParam, "params"),
-  validateRequest(BodyMeasurementsSchema, "body"),
+  validateRequest(UpdateBodyMeasurementsScema, "body"),
   async (req: Request, res) => {
     const user_id = req.user!.id;
     const { date, entryId } = req.parsed.params;

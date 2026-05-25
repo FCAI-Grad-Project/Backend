@@ -417,7 +417,7 @@ describe("GET /ingredients/history", () => {
     await request(app)
       .post(`/api/logs/${LOG_DATE}/ingredients`)
       .set(authHeader(user_token))
-      .send({ ingredient_id, quantity: 100, unit: "g" });
+      .send({ ingredient_id, type: "LUNCH", quantity: 100, unit: "g" });
   });
 
   afterAll(async () => {

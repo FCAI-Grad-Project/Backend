@@ -47,6 +47,11 @@ describe("GET /users/me", () => {
     expect(typeof body.data.profile.age).toBe("number");
     expect(body.data.profile.height).toBeDefined();
     expect(body.data.profile.weight).toBeDefined();
+    expect(body.data.profile).not.toHaveProperty("image_key");
+    expect(
+      body.data.profile.image_url === null ||
+        typeof body.data.profile.image_url === "string",
+    ).toBeTrue();
   });
 
   it("401: missing token returns unauthorized", async () => {
@@ -319,6 +324,45 @@ describe("DELETE /users/me/allergies/:allergy_id", () => {
     const { status } = await request(app).delete(
       `${BASE}/me/allergies/${nuts_id}`,
     );
+    expect(status).toBe(StatusCodes.UNAUTHORIZED);
+  });
+});
+
+// ─── PUT /me/avatar ───────────────────────────────────────────────────────────
+
+describe("PUT /users/me/avatar", () => {
+  it("200: uploads a valid JPEG image and returns image_url", async () => {
+    // 1x1 white JPEG
+    const minimalJpeg = Buffer.from(
+      "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8U" +
+        "HRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgN" +
+        "DRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIy" +
+        "MjIyMjL/wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAA" +
+        "AAAAAAAAAAAAAAAAAP/EABQBAQAAAAAAAAAAAAAAAAAAAAD/xAAUEQEAAAAAAAAAAAAAAAAA" +
+        "AAAA/9oADAMBAAIRAxEAPwCwABmX/9k=",
+      "base64",
+    );
+
+    const { status, body } = await request(app)
+      .put(`${BASE}/me/avatar`)
+      .set(authHeader(user_token))
+      .attach("image", minimalJpeg, { filename: "avatar.jpg", contentType: "image/jpeg" });
+
+    expect(status).toBe(StatusCodes.OK);
+    expect(body.success).toBeTrue();
+    expect(typeof body.data.image_url).toBe("string");
+  });
+
+  it("400: missing file returns bad request", async () => {
+    const { status } = await request(app)
+      .put(`${BASE}/me/avatar`)
+      .set(authHeader(user_token));
+
+    expect(status).toBe(StatusCodes.BAD_REQUEST);
+  });
+
+  it("401: missing token returns unauthorized", async () => {
+    const { status } = await request(app).put(`${BASE}/me/avatar`);
     expect(status).toBe(StatusCodes.UNAUTHORIZED);
   });
 });

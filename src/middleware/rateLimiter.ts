@@ -1,7 +1,7 @@
 import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import { RedisStore } from "rate-limit-redis";
 import { redis } from "../lib/redis";
-const skip_in_test = () => process.env.NODE_ENV === "testing";
+const skip_in_test = () => process.env.ENV_TYPE === "testing";
 
 // Strict limiter for auth endpoints — brute-force / credential stuffing protection
 export const auth_limiter = rateLimit({

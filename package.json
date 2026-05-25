@@ -17,7 +17,8 @@
     "prisma:generate": "prisma generate --schema=prisma/schema.prisma",
     "prisma:migrate": "prisma migrate dev --schema=prisma/schema.prisma",
     "prisma:migrate:reset": "prisma migrate reset --schema=prisma/schema.prisma",
-    "prisma:push": "prisma db push --schema=prisma/schema.prisma"
+    "prisma:push": "prisma db push --schema=prisma/schema.prisma",
+    "test": "docker compose exec -T app sh -c \"ENV_TYPE=testing bun scripts/create-test-db.ts && ENV_TYPE=testing bunx prisma db push --force-reset --schema=prisma/schema.prisma && ENV_TYPE=testing bunx prisma db seed && ENV_TYPE=testing bun test\""
   },
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",
@@ -25,6 +26,7 @@
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
+    "@types/luxon": "^3.7.1",
     "@types/multer": "^2.1.0",
     "@types/node-cron": "^3.0.11",
     "@types/pg": "^8.20.0",
@@ -41,6 +43,7 @@
     "@prisma/adapter-pg": "^7.7.0",
     "@prisma/client": "^7.7.0",
     "bcrypt": "^6.0.0",
+    "bullmq": "^5.77.2",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
@@ -51,6 +54,7 @@
     "http-status-codes": "^2.3.0",
     "ioredis": "^5.10.1",
     "jsonwebtoken": "^9.0.3",
+    "luxon": "^3.7.2",
     "mailtrap": "^4.5.1",
     "multer": "^2.1.1",
     "node-cron": "^4.2.1",

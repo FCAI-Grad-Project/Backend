@@ -1,6 +1,4 @@
 import type { Request, Response } from "express";
-import crypto from "crypto";
-import { env } from "../../config/env";
 import { db } from "../../lib/db";
 import { sendError, sendSuccess } from "../../utils/send_response";
 import { StatusCodes } from "http-status-codes";
@@ -13,6 +11,13 @@ import * as preferencesDto from "../../models/DTOs/preferences.types";
 
 import { formatUserProfile } from "./user.helper";
 import { Severity } from "@prisma/client";
+import { reschedule_user_reminders } from "../../queues/reminder.scheduler";
+import {
+  deleteFromStorage,
+  getPresignedUrl,
+  uploadToStorage,
+  USER_BUCKET,
+} from "../../lib/s3";
 
 export const getUser = async (req: Request, res: Response) => {
   const userId = req.user!.id;
@@ -31,7 +36,7 @@ export const getUser = async (req: Request, res: Response) => {
         message: `user with id ${userId} not found.`,
       });
     }
-    const fullUser = formatUserProfile(user);
+    const fullUser = await formatUserProfile(user);
 
     return sendSuccess<userDto.UserProfileResponse>({
       res,
@@ -87,6 +92,12 @@ export const updateProfile = async (req: Request, res: Response) => {
       data: updatedData,
     });
 
+    if (payload.time_zone !== undefined) {
+      reschedule_user_reminders(userId).catch((err) =>
+        logger.error(`Failed to reschedule reminders for ${userId}: ${err}`),
+      );
+    }
+
     return sendSuccess<profileDto.UpdateProfileResponse>({
       res,
       data: { profile: updatedProfile },
@@ -139,7 +150,11 @@ export const updateSettings = async (req: Request, res: Response) => {
   const payload: settingsDto.UpdateSettingsRequest = req.body;
 
   const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
-  for (const field of ["breakfast_time", "lunch_time", "dinner_time"] as const) {
+  for (const field of [
+    "breakfast_time",
+    "lunch_time",
+    "dinner_time",
+  ] as const) {
     const val = payload[field];
     if (val !== undefined && !TIME_RE.test(val)) {
       return sendError({
@@ -153,14 +168,30 @@ export const updateSettings = async (req: Request, res: Response) => {
   const settings = await db.userSettings.update({
     where: { user_id: userId },
     data: {
-      ...(payload.breakfast_reminder !== undefined && { breakfast_reminder: payload.breakfast_reminder }),
-      ...(payload.breakfast_time !== undefined && { breakfast_time: payload.breakfast_time }),
-      ...(payload.lunch_reminder !== undefined && { lunch_reminder: payload.lunch_reminder }),
-      ...(payload.lunch_time !== undefined && { lunch_time: payload.lunch_time }),
-      ...(payload.dinner_reminder !== undefined && { dinner_reminder: payload.dinner_reminder }),
-      ...(payload.dinner_time !== undefined && { dinner_time: payload.dinner_time }),
+      ...(payload.breakfast_reminder !== undefined && {
+        breakfast_reminder: payload.breakfast_reminder,
+      }),
+      ...(payload.breakfast_time !== undefined && {
+        breakfast_time: payload.breakfast_time,
+      }),
+      ...(payload.lunch_reminder !== undefined && {
+        lunch_reminder: payload.lunch_reminder,
+      }),
+      ...(payload.lunch_time !== undefined && {
+        lunch_time: payload.lunch_time,
+      }),
+      ...(payload.dinner_reminder !== undefined && {
+        dinner_reminder: payload.dinner_reminder,
+      }),
+      ...(payload.dinner_time !== undefined && {
+        dinner_time: payload.dinner_time,
+      }),
     },
   });
+
+  reschedule_user_reminders(userId).catch((err) =>
+    logger.error(`Failed to reschedule reminders for ${userId}: ${err}`),
+  );
 
   return sendSuccess<settingsDto.UpdateSettingsResponse>({
     res,
@@ -177,24 +208,42 @@ export const getWaterSettings = async (req: Request, res: Response) => {
     select: { water_goal_ml: true, water_cup_size_ml: true },
   });
   if (!settings) {
-    return sendError({ res, statusCode: StatusCodes.NOT_FOUND, message: "Settings not found" });
+    return sendError({
+      res,
+      statusCode: StatusCodes.NOT_FOUND,
+      message: "Settings not found",
+    });
   }
   return sendSuccess({
     res,
     statusCode: StatusCodes.OK,
-    data: { goal_ml: settings.water_goal_ml, cup_size_ml: settings.water_cup_size_ml },
+    data: {
+      goal_ml: settings.water_goal_ml,
+      cup_size_ml: settings.water_cup_size_ml,
+    },
   });
 };
 
 export const updateWaterSettings = async (req: Request, res: Response) => {
   const userId = req.user!.id;
-  const { goal_ml, cup_size_ml } = req.body as { goal_ml?: number; cup_size_ml?: number };
+  const { goal_ml, cup_size_ml } = req.body as {
+    goal_ml?: number;
+    cup_size_ml?: number;
+  };
 
   if (goal_ml !== undefined && goal_ml <= 0) {
-    return sendError({ res, statusCode: StatusCodes.BAD_REQUEST, message: "goal_ml must be positive" });
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_REQUEST,
+      message: "goal_ml must be positive",
+    });
   }
   if (cup_size_ml !== undefined && cup_size_ml <= 0) {
-    return sendError({ res, statusCode: StatusCodes.BAD_REQUEST, message: "cup_size_ml must be positive" });
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_REQUEST,
+      message: "cup_size_ml must be positive",
+    });
   }
 
   const settings = await db.userSettings.update({
@@ -208,7 +257,10 @@ export const updateWaterSettings = async (req: Request, res: Response) => {
   return sendSuccess({
     res,
     statusCode: StatusCodes.OK,
-    data: { goal_ml: settings.water_goal_ml, cup_size_ml: settings.water_cup_size_ml },
+    data: {
+      goal_ml: settings.water_goal_ml,
+      cup_size_ml: settings.water_cup_size_ml,
+    },
   });
 };
 
@@ -375,6 +427,64 @@ export const addPreferences = async (req: Request, res: Response) => {
       data: preference,
       statusCode: StatusCodes.OK,
       message: "Prefrence added successfully.",
+    });
+  } catch (err) {
+    return sendError({
+      res,
+      statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
+      errors: [err as Error],
+    });
+  }
+};
+
+export const uploadAvatar = async (req: Request, res: Response) => {
+  const userId = req.user!.id;
+
+  if (!req.file) {
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_REQUEST,
+      message: "No image file provided.",
+    });
+  }
+
+  try {
+    const profile = await db.userProfile.findUnique({
+      where: { user_id: userId },
+      select: { image_key: true },
+    });
+
+    if (!profile) {
+      return sendError({
+        res,
+        statusCode: StatusCodes.NOT_FOUND,
+        message: "User profile not found.",
+      });
+    }
+
+    if (profile.image_key) {
+      await deleteFromStorage(profile.image_key, USER_BUCKET);
+    }
+
+    const newKey = await uploadToStorage(
+      userId,
+      req.file.buffer,
+      req.file.mimetype,
+      USER_BUCKET,
+    );
+
+    await db.userProfile.update({
+      where: { user_id: userId },
+      data: { image_key: newKey },
+    });
+
+    const image_url = await getPresignedUrl(newKey, USER_BUCKET);
+
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.OK,
+      message: "Avatar uploaded successfully.",
+      data: { image_url },
     });
   } catch (err) {
     return sendError({

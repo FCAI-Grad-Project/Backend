@@ -39,13 +39,18 @@ export async function send_notification(
   // Remove tokens that are no longer valid
   const stale_tokens: string[] = [];
   response.responses.forEach((r, i) => {
-    if (!r.success && r.error?.code === "messaging/registration-token-not-registered") {
+    if (
+      !r.success &&
+      r.error?.code === "messaging/registration-token-not-registered"
+    ) {
       stale_tokens.push(fcm_tokens[i]);
     }
   });
 
   if (stale_tokens.length > 0) {
     await db.deviceToken.deleteMany({ where: { token: { in: stale_tokens } } });
-    logger.debug(`Removed ${stale_tokens.length} stale FCM token(s) for user ${user_id}`);
+    logger.debug(
+      `Removed ${stale_tokens.length} stale FCM token(s) for user ${user_id}`,
+    );
   }
 }

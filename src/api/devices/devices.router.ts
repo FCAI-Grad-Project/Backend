@@ -3,6 +3,8 @@ import { auth_middleware } from "../../middleware/auth.middleware";
 import { sendError, sendSuccess } from "../../utils/send_response";
 import { StatusCodes } from "http-status-codes";
 import { db } from "../../lib/db";
+import { send_notification } from "../../lib/notifications/notification.service";
+import { env } from "../../config/env";
 
 export const devices_router: Router = express.Router();
 
@@ -40,6 +42,44 @@ devices_router.post("/token", auth_middleware, async (req: Request, res) => {
     message: "Device token registered",
   });
 });
+
+// POST /api/devices/debug/notify  — dev/test only: send a push notification to any user
+if (env.server.env_type !== "production") {
+  devices_router.post(
+    "/debug/notify",
+    auth_middleware,
+    async (req: Request, res) => {
+      const { user_id, title, body, data } = req.body;
+
+      if (!user_id || !title || !body) {
+        return sendError({
+          res,
+          statusCode: StatusCodes.BAD_REQUEST,
+          message: "user_id, title, and body are required",
+        });
+      }
+
+      if (
+        data !== undefined &&
+        (typeof data !== "object" || Array.isArray(data))
+      ) {
+        return sendError({
+          res,
+          statusCode: StatusCodes.BAD_REQUEST,
+          message: "data must be a flat key-value object of strings",
+        });
+      }
+
+      await send_notification(user_id, title, body, data);
+
+      return sendSuccess({
+        res,
+        statusCode: StatusCodes.OK,
+        message: "Notification sent",
+      });
+    },
+  );
+}
 
 // DELETE /api/devices/token  — unregister on logout
 devices_router.delete("/token", auth_middleware, async (req: Request, res) => {

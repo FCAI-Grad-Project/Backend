@@ -1,6 +1,4 @@
 import type { Request, Response } from "express";
-import crypto from "crypto";
-import { env } from "../../config/env";
 import { db } from "../../lib/db";
 import { sendError, sendSuccess } from "../../utils/send_response";
 import { StatusCodes } from "http-status-codes";
@@ -13,6 +11,7 @@ import * as preferencesDto from "../../models/DTOs/preferences.types";
 
 import { formatUserProfile } from "./user.helper";
 import { Severity } from "@prisma/client";
+import { reschedule_user_reminders } from "../../queues/reminder.scheduler";
 import {
   deleteFromStorage,
   getPresignedUrl,
@@ -93,6 +92,12 @@ export const updateProfile = async (req: Request, res: Response) => {
       data: updatedData,
     });
 
+    if (payload.time_zone !== undefined) {
+      reschedule_user_reminders(userId).catch((err) =>
+        logger.error(`Failed to reschedule reminders for ${userId}: ${err}`),
+      );
+    }
+
     return sendSuccess<profileDto.UpdateProfileResponse>({
       res,
       data: { profile: updatedProfile },
@@ -145,7 +150,11 @@ export const updateSettings = async (req: Request, res: Response) => {
   const payload: settingsDto.UpdateSettingsRequest = req.body;
 
   const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
-  for (const field of ["breakfast_time", "lunch_time", "dinner_time"] as const) {
+  for (const field of [
+    "breakfast_time",
+    "lunch_time",
+    "dinner_time",
+  ] as const) {
     const val = payload[field];
     if (val !== undefined && !TIME_RE.test(val)) {
       return sendError({
@@ -159,14 +168,30 @@ export const updateSettings = async (req: Request, res: Response) => {
   const settings = await db.userSettings.update({
     where: { user_id: userId },
     data: {
-      ...(payload.breakfast_reminder !== undefined && { breakfast_reminder: payload.breakfast_reminder }),
-      ...(payload.breakfast_time !== undefined && { breakfast_time: payload.breakfast_time }),
-      ...(payload.lunch_reminder !== undefined && { lunch_reminder: payload.lunch_reminder }),
-      ...(payload.lunch_time !== undefined && { lunch_time: payload.lunch_time }),
-      ...(payload.dinner_reminder !== undefined && { dinner_reminder: payload.dinner_reminder }),
-      ...(payload.dinner_time !== undefined && { dinner_time: payload.dinner_time }),
+      ...(payload.breakfast_reminder !== undefined && {
+        breakfast_reminder: payload.breakfast_reminder,
+      }),
+      ...(payload.breakfast_time !== undefined && {
+        breakfast_time: payload.breakfast_time,
+      }),
+      ...(payload.lunch_reminder !== undefined && {
+        lunch_reminder: payload.lunch_reminder,
+      }),
+      ...(payload.lunch_time !== undefined && {
+        lunch_time: payload.lunch_time,
+      }),
+      ...(payload.dinner_reminder !== undefined && {
+        dinner_reminder: payload.dinner_reminder,
+      }),
+      ...(payload.dinner_time !== undefined && {
+        dinner_time: payload.dinner_time,
+      }),
     },
   });
+
+  reschedule_user_reminders(userId).catch((err) =>
+    logger.error(`Failed to reschedule reminders for ${userId}: ${err}`),
+  );
 
   return sendSuccess<settingsDto.UpdateSettingsResponse>({
     res,
@@ -183,24 +208,42 @@ export const getWaterSettings = async (req: Request, res: Response) => {
     select: { water_goal_ml: true, water_cup_size_ml: true },
   });
   if (!settings) {
-    return sendError({ res, statusCode: StatusCodes.NOT_FOUND, message: "Settings not found" });
+    return sendError({
+      res,
+      statusCode: StatusCodes.NOT_FOUND,
+      message: "Settings not found",
+    });
   }
   return sendSuccess({
     res,
     statusCode: StatusCodes.OK,
-    data: { goal_ml: settings.water_goal_ml, cup_size_ml: settings.water_cup_size_ml },
+    data: {
+      goal_ml: settings.water_goal_ml,
+      cup_size_ml: settings.water_cup_size_ml,
+    },
   });
 };
 
 export const updateWaterSettings = async (req: Request, res: Response) => {
   const userId = req.user!.id;
-  const { goal_ml, cup_size_ml } = req.body as { goal_ml?: number; cup_size_ml?: number };
+  const { goal_ml, cup_size_ml } = req.body as {
+    goal_ml?: number;
+    cup_size_ml?: number;
+  };
 
   if (goal_ml !== undefined && goal_ml <= 0) {
-    return sendError({ res, statusCode: StatusCodes.BAD_REQUEST, message: "goal_ml must be positive" });
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_REQUEST,
+      message: "goal_ml must be positive",
+    });
   }
   if (cup_size_ml !== undefined && cup_size_ml <= 0) {
-    return sendError({ res, statusCode: StatusCodes.BAD_REQUEST, message: "cup_size_ml must be positive" });
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_REQUEST,
+      message: "cup_size_ml must be positive",
+    });
   }
 
   const settings = await db.userSettings.update({
@@ -214,7 +257,10 @@ export const updateWaterSettings = async (req: Request, res: Response) => {
   return sendSuccess({
     res,
     statusCode: StatusCodes.OK,
-    data: { goal_ml: settings.water_goal_ml, cup_size_ml: settings.water_cup_size_ml },
+    data: {
+      goal_ml: settings.water_goal_ml,
+      cup_size_ml: settings.water_cup_size_ml,
+    },
   });
 };
 

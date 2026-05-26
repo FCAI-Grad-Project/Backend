@@ -11,7 +11,7 @@ import * as preferencesDto from "../../models/DTOs/preferences.types";
 
 import { formatUserProfile } from "./user.helper";
 import { Severity } from "@prisma/client";
-import { reschedule_user_reminders } from "../../queues/reminder.scheduler";
+import { publish_reminder_preferences } from "../../queues/reminder.publisher";
 import {
   deleteFromStorage,
   getPresignedUrl,
@@ -93,8 +93,10 @@ export const updateProfile = async (req: Request, res: Response) => {
     });
 
     if (payload.time_zone !== undefined) {
-      reschedule_user_reminders(userId).catch((err) =>
-        logger.error(`Failed to reschedule reminders for ${userId}: ${err}`),
+      publish_reminder_preferences(userId).catch((err) =>
+        logger.error(
+          `Failed to publish reminder preferences for ${userId}: ${err}`,
+        ),
       );
     }
 
@@ -189,8 +191,10 @@ export const updateSettings = async (req: Request, res: Response) => {
     },
   });
 
-  reschedule_user_reminders(userId).catch((err) =>
-    logger.error(`Failed to reschedule reminders for ${userId}: ${err}`),
+  publish_reminder_preferences(userId).catch((err) =>
+    logger.error(
+      `Failed to publish reminder preferences for ${userId}: ${err}`,
+    ),
   );
 
   return sendSuccess<settingsDto.UpdateSettingsResponse>({

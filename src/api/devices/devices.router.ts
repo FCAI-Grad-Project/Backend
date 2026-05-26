@@ -3,8 +3,10 @@ import { auth_middleware } from "../../middleware/auth.middleware";
 import { sendError, sendSuccess } from "../../utils/send_response";
 import { StatusCodes } from "http-status-codes";
 import { db } from "../../lib/db";
-import { send_notification } from "../../lib/notifications/notification.service";
 import { env } from "../../config/env";
+import { send_notification } from "../../queues/reminder.publisher";
+import { sendEmail } from "../../queues/email.publisher";
+import { reset_password_token_template } from "../../lib/mail/templates/reset_password";
 
 export const devices_router: Router = express.Router();
 
@@ -69,13 +71,31 @@ if (env.server.env_type !== "production") {
           message: "data must be a flat key-value object of strings",
         });
       }
-
       await send_notification(user_id, title, body, data);
-
       return sendSuccess({
         res,
         statusCode: StatusCodes.OK,
-        message: "Notification sent",
+        message: "Notification queued",
+      });
+    },
+  );
+}
+
+// POST /api/devices/debug/email  — dev/test only: send an  any user
+if (env.server.env_type !== "production") {
+  devices_router.post(
+    "/debug/email",
+    auth_middleware,
+    async (req: Request, res) => {
+      await sendEmail({
+        to: req.user!.email,
+        subject: "Hello",
+        text: "Hi! there, this is an email test",
+      });
+      return sendSuccess({
+        res,
+        statusCode: StatusCodes.OK,
+        message: "Email queued",
       });
     },
   );

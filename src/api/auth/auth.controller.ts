@@ -7,7 +7,7 @@ import { db } from "../../lib/db";
 import { sendError, sendSuccess } from "../../utils/send_response";
 import { StatusCodes } from "http-status-codes";
 import logger from "../../utils/logger";
-import { sendEmail } from "../../lib/mail/mail.ts";
+import { sendEmail } from "../../queues/email.publisher";
 import { verify_token_template } from "../../lib/mail/templates/verify_email";
 import { reset_password_token_template } from "../../lib/mail/templates/reset_password.ts";
 import { AccountStatus } from "@prisma/client";

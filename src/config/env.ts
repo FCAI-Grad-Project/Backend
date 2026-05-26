@@ -35,6 +35,9 @@ interface Config {
     host: string;
     port: number;
   };
+  rabbitmq: {
+    url: string;
+  };
   object_storage: {
     endpoint: string;
     public_endpoint: string;
@@ -109,6 +112,9 @@ const envSchema = z.object({
   // Redis
   REDIS_HOST: z.string().default("localhost"),
   REDIS_PORT: z.string().transform(Number).default(6379),
+
+  // RabbitMQ
+  RABBITMQ_URL: z.string().default("amqp://guest:guest@localhost:5672"),
 });
 
 const parsed = envSchema
@@ -185,6 +191,9 @@ export const env: Config = {
   redis: {
     host: parsed.REDIS_HOST,
     port: parsed.REDIS_PORT,
+  },
+  rabbitmq: {
+    url: parsed.RABBITMQ_URL,
   },
   auth: {
     jwt_secret: parsed.JWT_SECRET,

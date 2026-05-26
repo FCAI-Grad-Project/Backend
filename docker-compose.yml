@@ -34,30 +34,6 @@ services:
       minio:
         condition: service_started
 
-  # worker:
-  #   build:
-  #     context: .
-  #     dockerfile: Dockerfile
-  #
-  #   container_name: bun-worker
-  #
-  #   command: bun src/workers/reminder.worker.ts
-  #
-  #   restart: unless-stopped
-  #
-  #   env_file:
-  #     - .env
-  #     GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase-service-account.json
-  #
-  #   environment:
-  #
-  #   volumes:
-  #     - ./secrets/firebase-service-account.json:/run/secrets/firebase-service-account.json:ro
-  #
-  #   depends_on:
-  #     postgres:
-  #       condition: service_healthy
-
   postgres:
     image: postgres:16-alpine
 
@@ -80,6 +56,7 @@ services:
       - postgres_data:/var/lib/postgresql/data
 
     networks:
+      - project
       - internal
 
     healthcheck:
@@ -99,10 +76,27 @@ services:
       - "${REDIS_PORT}:6379"
 
     networks:
+      - project
       - internal
 
     volumes:
       - redis_data:/data
+
+  rabbitmq:
+    image: rabbitmq:management-alpine
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER} 
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS} 
+    networks:
+      - project
+
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - rabbitmq_log:/var/log/rabbitmq
 
   minio:
     image: minio/minio:latest
@@ -146,3 +140,6 @@ volumes:
   postgres_data:
   redis_data:
   minio_data:
+  rabbitmq_data:
+  rabbitmq_log:
+

@@ -3,6 +3,7 @@ import { get_amqp_channel } from "../lib/rabbitmq";
 import { env } from "../config/env";
 
 const QUEUE = "email_queue";
+const RETRY_QUEUE = "email_retry_queue";
 const FROM_EMAIL = env.mail.from ?? "noreply@example.com";
 const FROM_NAME = "App";
 
@@ -18,7 +19,13 @@ let _initializedChannel: amqplib.Channel | null = null;
 async function getChannel(): Promise<amqplib.Channel> {
   const ch = await get_amqp_channel();
   if (ch !== _initializedChannel) {
-    await ch.assertQueue(QUEUE, { durable: true });
+    await ch.assertQueue(QUEUE, {
+      durable: true,
+      arguments: {
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": RETRY_QUEUE,
+      },
+    });
     _initializedChannel = ch;
   }
   return ch;

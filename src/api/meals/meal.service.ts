@@ -1,4 +1,9 @@
-import { Prisma, Role, type MealType } from "@prisma/client";
+import {
+  MealPublicRequestStatus,
+  Prisma,
+  Role,
+  type MealType,
+} from "@prisma/client";
 import { db } from "../../lib/db";
 import { AppError } from "../../errors/app.error";
 import { StatusCodes } from "http-status-codes";
@@ -14,6 +19,9 @@ import {
   MEAL_BUCKET,
   uploadToStorage,
 } from "../../lib/s3";
+import { publishMealForApproval } from "../../queues/mealApprovalPublisher";
+import logger from "../../utils/logger";
+import { env } from "../../config/env";
 
 async function transformMeal(meal: any) {
   const { image_key, ...rest } = meal;
@@ -36,67 +44,140 @@ export class MealService {
     const meal = await db.meal.findUnique({
       where: { id: meal_id },
       include: {
-        tags: {
-          include: {
-            tag: true,
-          },
-        },
-        ingredients: {
-          include: {
-            ingredient: true,
-          },
-        },
-        creator: {
-          select: {
-            id: true,
-            role: true,
-          },
+        tags: { include: { tag: true } },
+        ingredients: { include: { ingredient: true } },
+        creator: { select: { id: true, role: true } },
+        visibility: true,
+        publicRequests: {
+          orderBy: { requested_at: "desc" },
+          take: 1,
+          include: { rejector: { select: { id: true, email: true } } },
         },
       },
     });
 
     if (!meal) return null;
 
-    if (!meal.is_public) {
-      const isOwner = requester_id && meal.created_by === requester_id;
-      const isAdmin = requester_role === Role.ADMIN;
+    const isOwner = requester_id && meal.created_by === requester_id;
+    const isAdmin = requester_role === Role.ADMIN;
+
+    if (!meal.visibility?.is_public) {
       if (!isOwner && !isAdmin) {
         throw new AppError("Forbidden", StatusCodes.FORBIDDEN);
       }
     }
 
-    return await transformMeal(meal);
+    const { publicRequests, ...mealRest } = meal;
+    return await transformMeal({
+      ...mealRest,
+      // Only the creator and admins see request audit info
+      latest_public_request:
+        isOwner || isAdmin ? (publicRequests[0] ?? null) : undefined,
+    });
   }
 
   async request_public(meal_id: string, user_id: string) {
-    const meal = await db.meal.findUnique({ where: { id: meal_id } });
+    const meal = await db.meal.findUnique({
+      where: { id: meal_id },
+      include: { visibility: true, tags: { select: { tag_id: true } } },
+    });
     if (!meal) throw new AppError("Meal not found", StatusCodes.NOT_FOUND);
 
     if (meal.created_by !== user_id) {
       throw new AppError("Forbidden", StatusCodes.FORBIDDEN);
     }
-    if (meal.is_public && meal.is_approved) {
+    if (meal.visibility?.is_public && meal.visibility?.is_approved) {
       throw new AppError("Meal is already public", StatusCodes.BAD_REQUEST);
     }
-    if (meal.is_public_requested) {
+
+    const active = await db.mealPublicRequest.findFirst({
+      where: {
+        meal_id,
+        status: {
+          in: [
+            MealPublicRequestStatus.PENDING_AUTO,
+            MealPublicRequestStatus.PENDING_ADMIN,
+          ],
+        },
+      },
+    });
+    if (active) {
       throw new AppError(
         "Public request is already pending",
         StatusCodes.BAD_REQUEST,
       );
     }
 
-    return db.meal.update({
-      where: { id: meal_id },
-      data: { is_public_requested: true, is_public_rejected: false },
-      select: {
-        id: true,
-        name: true,
-        is_public: true,
-        is_approved: true,
-        is_public_requested: true,
-        is_public_rejected: true,
-      },
-    });
+    if (env.server.env_type === "production") {
+      if (!meal.image_key) {
+        throw new AppError(
+          "Meal must have an image before requesting public status",
+          StatusCodes.UNPROCESSABLE_ENTITY,
+        );
+      }
+      if (!meal.tags.length) {
+        throw new AppError(
+          "Meal must have at least one tag before requesting public status",
+          StatusCodes.UNPROCESSABLE_ENTITY,
+        );
+      }
+    }
+
+    const [request, mealData] = await Promise.all([
+      db.mealPublicRequest.create({
+        data: {
+          meal_id,
+          requested_by: user_id,
+          status: MealPublicRequestStatus.PENDING_AUTO,
+        },
+        select: {
+          id: true,
+          status: true,
+          requested_at: true,
+          meal: { select: { id: true, name: true } },
+        },
+      }),
+      db.meal.findUnique({
+        where: { id: meal_id },
+        include: {
+          ingredients: {
+            select: {
+              ingredient: {
+                select: {
+                  name: true,
+                },
+              },
+            },
+          },
+          tags: {
+            select: {
+              tag: {
+                select: {
+                  name: true,
+                },
+              },
+            },
+          },
+        },
+      }),
+    ]);
+
+    if (env.server.env_type === "production") {
+      // Fire-and-forget — if RabbitMQ is down the request stays PENDING_AUTO
+      // and the failed-queue consumer will promote it to PENDING_ADMIN for admin review.
+      const { image_key, ...mealWithoutKey } = mealData as any;
+      const image_url = image_key
+        ? await getPresignedUrl(image_key, MEAL_BUCKET)
+        : null;
+      publishMealForApproval({
+        ...mealWithoutKey,
+        image_url,
+      } as Record<string, unknown>).catch((err) => {
+        logger.error({ err, meal_id }, "Failed to publish meal for approval");
+      });
+    }
+
+    return request;
   }
 
   async get_meals(
@@ -110,7 +191,7 @@ export class MealService {
     const skip = (page - 1) * limit;
     const where: Prisma.MealWhereInput = {
       OR: [
-        { is_public: true },
+        { visibility: { is_public: true } },
         ...(user_id ? [{ created_by: user_id }] : []),
       ],
       ...(search && {
@@ -137,6 +218,7 @@ export class MealService {
         include: {
           tags: { include: { tag: true } },
           ingredients: { include: { ingredient: true } },
+          visibility: true,
           _count: { select: { favorites: true } },
         },
       }),
@@ -192,7 +274,8 @@ export class MealService {
           SUM(mi2.is_matched)::float / NULLIF(COUNT(*)::float, 0)       AS coverage_ratio
         FROM "Meal" m
         JOIN matched_ingredients mi2 ON m.id = mi2.meal_id
-        WHERE m.is_public = true
+        LEFT JOIN "MealVisibility" mv ON m.id = mv.meal_id
+        WHERE mv.is_public = true
            OR (${user_id ?? null}::text IS NOT NULL AND m.created_by = ${user_id ?? null}::text)
         GROUP BY m.id, m.created_at
         HAVING SUM(mi2.is_matched)::float / NULLIF(COUNT(*)::float, 0) >= ${min_coverage}
@@ -285,9 +368,13 @@ export class MealService {
         serving_unit: meal.serving_unit,
         estimated_time_to_prepare_min: meal.estimated_time_to_prepare_min,
         recipe_instructions: meal.recipe_instructions,
-        is_public: isAdmin ? (meal.is_public ?? true) : false,
-        is_approved: isAdmin,
         creator: { connect: { id: user_id } },
+        visibility: {
+          create: {
+            is_public: isAdmin ? (meal.is_public ?? true) : false,
+            is_approved: isAdmin,
+          },
+        },
 
         ...(meal.ingredients?.length && {
           ingredients: {
@@ -315,11 +402,15 @@ export class MealService {
           },
         }),
       },
+      include: { visibility: true },
     });
   }
 
   async update_meal(meal: UpdateMealInput, meal_id: string, user_id: string) {
-    const existing = await db.meal.findUnique({ where: { id: meal_id } });
+    const existing = await db.meal.findUnique({
+      where: { id: meal_id },
+      include: { visibility: true },
+    });
     if (!existing) throw new AppError("Meal not found", StatusCodes.NOT_FOUND);
 
     const user = await db.user.findUnique({ where: { id: user_id } });
@@ -331,7 +422,11 @@ export class MealService {
       throw new AppError("Forbidden", StatusCodes.FORBIDDEN);
     }
 
-    if (!isAdmin && existing.is_public && existing.is_approved) {
+    if (
+      !isAdmin &&
+      existing.visibility?.is_public &&
+      existing.visibility?.is_approved
+    ) {
       throw new AppError(
         "Cannot edit a public approved meal",
         StatusCodes.FORBIDDEN,
@@ -434,16 +529,20 @@ export class MealService {
           ...(meal.recipe_instructions !== undefined && {
             recipe_instructions: meal.recipe_instructions,
           }),
-          // Only admins can flip is_public; non-admins sending it are ignored
+          // Only admins can flip is_public via update; non-admins sending it are ignored
           ...(meal.is_public !== undefined &&
-            isAdmin && { is_public: meal.is_public }),
-          // Clear rejection flag when creator edits a rejected meal so they can re-request
-          ...(!isAdmin && existing.is_public_rejected && {
-            is_public_rejected: false,
-          }),
+            isAdmin && {
+              visibility: {
+                upsert: {
+                  create: { is_public: meal.is_public },
+                  update: { is_public: meal.is_public },
+                },
+              },
+            }),
           ...ingredientUpdate,
           ...tagUpdate,
         },
+        include: { visibility: true },
       });
       return await transformMeal(updated_meal);
     });
@@ -453,6 +552,8 @@ export class MealService {
     meal_id: string,
     is_public: boolean,
     is_approved: boolean,
+    admin_id: string,
+    rejection_reason?: string,
   ) {
     const meal = await db.meal.findUnique({ where: { id: meal_id } });
 
@@ -463,37 +564,61 @@ export class MealService {
       );
     }
 
-    return await db.meal.update({
-      where: { id: meal_id },
-      data: is_public
-        ? {
-            is_public: true,
-            is_approved,
-            is_public_requested: false,
-            is_public_rejected: false,
-          }
-        : {
-            is_public: false,
-            is_approved: false,
-            is_public_requested: false,
-            is_public_rejected: true,
-          },
-      select: {
-        id: true,
-        name: true,
-        is_approved: true,
-        is_public: true,
-        is_public_requested: true,
-        is_public_rejected: true,
-        updated_at: true,
+    const pendingRequest = await db.mealPublicRequest.findFirst({
+      where: {
+        meal_id,
+        status: {
+          in: [
+            MealPublicRequestStatus.PENDING_AUTO,
+            MealPublicRequestStatus.PENDING_ADMIN,
+          ],
+        },
       },
+      orderBy: { requested_at: "desc" },
     });
+
+    const [visibility] = await Promise.all([
+      db.mealVisibility.upsert({
+        where: { meal_id },
+        create: {
+          meal_id,
+          is_public,
+          is_approved: is_public ? is_approved : false,
+        },
+        update: {
+          is_public,
+          is_approved: is_public ? is_approved : false,
+        },
+      }),
+      pendingRequest &&
+        db.mealPublicRequest.update({
+          where: { id: pendingRequest.id },
+          data: is_public
+            ? { status: MealPublicRequestStatus.APPROVED }
+            : {
+                status: MealPublicRequestStatus.REJECTED,
+                rejected_at: new Date(),
+                rejected_by: admin_id,
+                rejection_reason: rejection_reason ?? null,
+              },
+        }),
+    ]);
+
+    return {
+      id: meal_id,
+      name: meal.name,
+      visibility,
+      updated_at: visibility.updated_at,
+    };
   }
 
   async delete_meal(user_id: string, meal_id: string) {
     const [user, meal] = await Promise.all([
       db.user.findUnique({ where: { id: user_id } }),
-      db.meal.findUnique({ where: { id: meal_id } }),
+      db.meal.findUnique({
+        where: { id: meal_id },
+        include: { visibility: true },
+      }),
     ]);
 
     if (!user) throw new AppError("User not found", StatusCodes.NOT_FOUND);
@@ -505,7 +630,11 @@ export class MealService {
       throw new AppError("Unauthorized", StatusCodes.UNAUTHORIZED);
     }
 
-    if (!isAdmin && meal.is_public && meal.is_approved) {
+    if (
+      !isAdmin &&
+      meal.visibility?.is_public &&
+      meal.visibility?.is_approved
+    ) {
       throw new AppError(
         "Cannot delete a public approved meal",
         StatusCodes.FORBIDDEN,

@@ -189,9 +189,10 @@ admin_router.get("/meals/pending", async (req, res) => {
   return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
 });
 
-admin_router.patch("/meals/:meal_id/approve", async (req, res) => {
+admin_router.patch("/meals/:meal_id/approve", async (req: Request, res) => {
   const meal_id = req.params.meal_id;
-  const { is_public, is_approved = false } = req.body;
+  const admin_id = req.user!.id;
+  const { is_public, is_approved = false, rejection_reason } = req.body;
 
   if (is_public === undefined || typeof is_public !== "boolean") {
     return sendError({
@@ -209,7 +210,21 @@ admin_router.patch("/meals/:meal_id/approve", async (req, res) => {
     });
   }
 
-  const meal = await admin_service.approve_meal(meal_id, is_public, is_approved);
+  if (!is_public && rejection_reason !== undefined && typeof rejection_reason !== "string") {
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_REQUEST,
+      message: "rejection_reason must be a string",
+    });
+  }
+
+  const meal = await admin_service.approve_meal(
+    meal_id,
+    is_public,
+    is_approved,
+    admin_id,
+    rejection_reason,
+  );
 
   return sendSuccess({
     res,

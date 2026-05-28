@@ -6,7 +6,6 @@ import { db } from "../../lib/db";
 import { env } from "../../config/env";
 import { send_notification } from "../../queues/reminder.publisher";
 import { sendEmail } from "../../queues/email.publisher";
-import { reset_password_token_template } from "../../lib/mail/templates/reset_password";
 
 export const devices_router: Router = express.Router();
 

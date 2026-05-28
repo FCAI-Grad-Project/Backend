@@ -2,6 +2,7 @@ import { env } from "./config/env";
 import { app } from "./app";
 import logger from "./utils/logger";
 import { init_object_storage } from "./lib/s3";
+import { startMealApprovalConsumer } from "./queues/mealApprovalConsumer";
 
 init_object_storage().catch((err: any) => {
   if (env.server.env_type === "development") {
@@ -10,6 +11,11 @@ init_object_storage().catch((err: any) => {
     logger.error(err.message);
     process.exit(1);
   }
+});
+
+startMealApprovalConsumer().catch((err) => {
+  logger.error(err, "Failed to start meal approval consumer");
+  if (env.server.env_type === "production") process.exit(1);
 });
 
 const server = app.listen(env.server.port, () => {

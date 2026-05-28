@@ -1,4 +1,4 @@
-// schema.prisma
+// schema.prismasch
 
 generator client {
   provider = "prisma-client-js"
@@ -84,6 +84,14 @@ enum MealReportReason {
   OTHER
 }
 
+enum MealPublicRequestStatus {
+  PENDING_AUTO // Worker is processing the request
+  PENDING_ADMIN // Needs admin review (worker rejected or failed)
+  AUTO_APPROVED // Automatically approved by the worker
+  APPROVED // Manually approved by admin
+  REJECTED // Rejected by admin
+}
+
 enum Role {
   ADMIN
   USER
@@ -126,10 +134,12 @@ model User {
   mealReports          MealReport[]
 
   // Meals created by this user
-  created_meals  Meal[]
-  ingredients    Ingredient[]
-  oauth_accounts OAuthAccount[]
-  device_tokens  DeviceToken[]
+  created_meals   Meal[]
+  ingredients     Ingredient[]
+  oauth_accounts  OAuthAccount[]
+  device_tokens   DeviceToken[]
+  meal_requests   MealPublicRequest[] @relation("MealRequester")
+  meal_rejections MealPublicRequest[] @relation("MealRejector")
 
   @@index([email])
 }
@@ -309,26 +319,47 @@ model Meal {
   estimated_time_to_prepare_min Int
   recipe_instructions           String? @db.Text
 
-  is_public_requested Boolean @default(false)
-  is_public_rejected  Boolean @default(false)
-
-  is_public   Boolean @default(false)
-  is_approved Boolean @default(false)
-
   created_by String?
   creator    User?   @relation(fields: [created_by], references: [id], onDelete: SetNull)
 
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
-  ingredients MealIngredient[]
-  tags        MealTag[]
-  logs        DailyLogMeal[]
-  plans       MealPlanMeal[]
-  favorites   FavoriteMeal[]
-  notes       MealNote[]
-  mealReports MealReport[]
-  logImages   LogImage[]
+  ingredients      MealIngredient[]
+  tags             MealTag[]
+  logs             DailyLogMeal[]
+  plans            MealPlanMeal[]
+  favorites        FavoriteMeal[]
+  notes            MealNote[]
+  mealReports      MealReport[]
+  logImages        LogImage[]
+  visibility       MealVisibility?
+  publicRequests   MealPublicRequest[]
+  moderationResult MealModerationResult?
+}
+
+model MealVisibility {
+  meal_id     String   @id
+  meal        Meal     @relation(fields: [meal_id], references: [id], onDelete: Cascade)
+  is_public   Boolean  @default(false)
+  is_approved Boolean  @default(false)
+  updated_at  DateTime @updatedAt
+}
+
+model MealPublicRequest {
+  id               String                  @id @default(cuid())
+  meal_id          String
+  meal             Meal                    @relation(fields: [meal_id], references: [id], onDelete: Cascade)
+  requested_by     String
+  requester        User                    @relation("MealRequester", fields: [requested_by], references: [id], onDelete: Cascade)
+  requested_at     DateTime                @default(now())
+  status           MealPublicRequestStatus @default(PENDING_AUTO)
+  rejection_reason String?
+  rejected_at      DateTime?
+  rejected_by      String?
+  rejector         User?                   @relation("MealRejector", fields: [rejected_by], references: [id], onDelete: SetNull)
+
+  @@index([meal_id, status])
 }
 
 model Ingredient {
@@ -574,6 +605,18 @@ model MealNote {
   meal Meal @relation(fields: [meal_id], references: [id], onDelete: Cascade)
 
   @@id([user_id, meal_id])
+}
+
+model MealModerationResult {
+  id           String   @id @default(cuid())
+  meal_id      String   @unique
+  meal         Meal     @relation(fields: [meal_id], references: [id], onDelete: Cascade)
+  approved     Boolean
+  failed_stage String?
+  checks       Json?
+  llm          Json?
+  details      Json?
+  created_at   DateTime @default(now())
 }
 
 model UserIngredientPreference {

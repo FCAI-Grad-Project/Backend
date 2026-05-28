@@ -1,4 +1,4 @@
-import { MealType } from "@prisma/client";
+import { MealPublicRequestStatus, MealType } from "@prisma/client";
 import z from "zod";
 
 const MealTypeEnum = z.enum(["BREAKFAST", "LUNCH", "DINNER", "SNACK"]);
@@ -41,10 +41,19 @@ export interface MealResp {
   estimated_time_to_prepare_min: number;
   recipe_instructions: string | null;
 
-  is_public: boolean;
-  is_approved: boolean;
-  is_public_requested: boolean;
-  is_public_rejected: boolean;
+  visibility: {
+    is_public: boolean;
+    is_approved: boolean;
+  } | null;
+
+  latest_public_request: {
+    id: string;
+    status: MealPublicRequestStatus;
+    requested_at: Date;
+    rejection_reason: string | null;
+    rejected_at: Date | null;
+    rejector: { id: string; email: string } | null;
+  } | null;
 
   created_by: string | null;
   created_at: string; // ISO-8601

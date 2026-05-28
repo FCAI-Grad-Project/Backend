@@ -1,4 +1,4 @@
-import { AccountStatus, Prisma, Role } from "@prisma/client";
+import { AccountStatus, MealPublicRequestStatus, Prisma, Role } from "@prisma/client";
 import { db } from "../../lib/db";
 import { AppError } from "../../errors/app.error";
 import { StatusCodes } from "http-status-codes";
@@ -178,9 +178,35 @@ export class AdminService {
         name: { contains: search, mode: "insensitive" },
       }),
       ...(type && { type: type as Prisma.EnumMealTypeFilter }),
-      ...(is_approved !== undefined && { is_approved }),
-      ...(is_public !== undefined && { is_public }),
-      ...(is_public_requested !== undefined && { is_public_requested }),
+      ...((is_approved !== undefined || is_public !== undefined) && {
+        visibility: {
+          ...(is_approved !== undefined && { is_approved }),
+          ...(is_public !== undefined && { is_public }),
+        },
+      }),
+      ...(is_public_requested !== undefined && {
+        publicRequests: is_public_requested
+          ? {
+              some: {
+                status: {
+                  in: [
+                    MealPublicRequestStatus.PENDING_AUTO,
+                    MealPublicRequestStatus.PENDING_ADMIN,
+                  ],
+                },
+              },
+            }
+          : {
+              none: {
+                status: {
+                  in: [
+                    MealPublicRequestStatus.PENDING_AUTO,
+                    MealPublicRequestStatus.PENDING_ADMIN,
+                  ],
+                },
+              },
+            },
+      }),
     };
 
     const [meals, total] = await Promise.all([
@@ -192,6 +218,7 @@ export class AdminService {
         include: {
           tags: { include: { tag: true } },
           creator: { select: { id: true, email: true, role: true } },
+          visibility: true,
           _count: {
             select: {
               favorites: true,
@@ -219,8 +246,9 @@ export class AdminService {
   async get_pending_meals(page: number = 1, limit: number = 10) {
     const skip = (page - 1) * limit;
     const where: Prisma.MealWhereInput = {
-      is_public_requested: true,
-      is_approved: false,
+      publicRequests: {
+        some: { status: MealPublicRequestStatus.PENDING_ADMIN },
+      },
     };
 
     const [meals, total] = await Promise.all([
@@ -233,6 +261,15 @@ export class AdminService {
           tags: { include: { tag: true } },
           ingredients: { include: { ingredient: true } },
           creator: { select: { id: true, email: true, role: true } },
+          visibility: true,
+          publicRequests: {
+            where: { status: MealPublicRequestStatus.PENDING_ADMIN },
+            orderBy: { requested_at: "asc" },
+            take: 1,
+            include: {
+              requester: { select: { id: true, email: true } },
+            },
+          },
         },
       }),
       db.meal.count({ where }),
@@ -255,37 +292,60 @@ export class AdminService {
     meal_id: string,
     is_public: boolean,
     is_approved: boolean,
+    admin_id: string,
+    rejection_reason?: string,
   ) {
     const meal = await db.meal.findUnique({ where: { id: meal_id } });
     if (!meal) {
       throw new AppError(`Meal ${meal_id} not found`, StatusCodes.NOT_FOUND);
     }
 
-    return db.meal.update({
-      where: { id: meal_id },
-      data: is_public
-        ? {
-            is_public: true,
-            is_approved,
-            is_public_requested: false,
-            is_public_rejected: false,
-          }
-        : {
-            is_public: false,
-            is_approved: false,
-            is_public_requested: false,
-            is_public_rejected: true,
-          },
-      select: {
-        id: true,
-        name: true,
-        is_approved: true,
-        is_public: true,
-        is_public_requested: true,
-        is_public_rejected: true,
-        updated_at: true,
+    const pendingRequest = await db.mealPublicRequest.findFirst({
+      where: {
+        meal_id,
+        status: {
+          in: [
+            MealPublicRequestStatus.PENDING_AUTO,
+            MealPublicRequestStatus.PENDING_ADMIN,
+          ],
+        },
       },
+      orderBy: { requested_at: "desc" },
     });
+
+    const [visibility] = await Promise.all([
+      db.mealVisibility.upsert({
+        where: { meal_id },
+        create: {
+          meal_id,
+          is_public,
+          is_approved: is_public ? is_approved : false,
+        },
+        update: {
+          is_public,
+          is_approved: is_public ? is_approved : false,
+        },
+      }),
+      pendingRequest &&
+        db.mealPublicRequest.update({
+          where: { id: pendingRequest.id },
+          data: is_public
+            ? { status: MealPublicRequestStatus.APPROVED }
+            : {
+                status: MealPublicRequestStatus.REJECTED,
+                rejected_at: new Date(),
+                rejected_by: admin_id,
+                rejection_reason: rejection_reason ?? null,
+              },
+        }),
+    ]);
+
+    return {
+      id: meal_id,
+      name: meal.name,
+      visibility,
+      updated_at: visibility.updated_at,
+    };
   }
 
   // ─── Meal Reports ─────────────────────────────────────────────────────────
@@ -654,8 +714,14 @@ export class AdminService {
         where: { account_status: AccountStatus.PENDING_VERIFICATION },
       }),
       db.meal.count(),
-      db.meal.count({ where: { is_approved: true } }),
-      db.meal.count({ where: { is_approved: false } }),
+      db.meal.count({ where: { visibility: { is_approved: true } } }),
+      db.meal.count({
+        where: {
+          publicRequests: {
+            some: { status: MealPublicRequestStatus.PENDING_ADMIN },
+          },
+        },
+      }),
       db.ingredient.count(),
       db.mealReport.count(),
       db.user.count({

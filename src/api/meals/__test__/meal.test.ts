@@ -416,25 +416,25 @@ describe("POST /meals/:meal_id/request-public", () => {
     expect(status).toBe(StatusCodes.FORBIDDEN);
   });
 
-  it("200: owner can request public — creates PENDING_AUTO request", async () => {
+  it("200: owner can request public — creates PENDING_ADMIN request (non-production env)", async () => {
     const { status, body } = await request(app)
       .post(`${BASE}/${meal_id}/request-public`)
       .set(authHeader(user_token));
     expect(status).toBe(StatusCodes.OK);
-    expect(body.data.status).toBe("PENDING_AUTO");
+    expect(body.data.status).toBe("PENDING_ADMIN");
   });
 
-  it("400: duplicate request while PENDING_AUTO is rejected", async () => {
+  it("400: duplicate request while PENDING_ADMIN is rejected", async () => {
     const { status } = await request(app)
       .post(`${BASE}/${meal_id}/request-public`)
       .set(authHeader(user_token));
     expect(status).toBe(StatusCodes.BAD_REQUEST);
   });
 
-  it("400: duplicate request while PENDING_ADMIN is also rejected", async () => {
-    // Simulate worker rejection: PENDING_AUTO → PENDING_ADMIN
+  it("400: duplicate request while another PENDING_ADMIN is also rejected", async () => {
+    // No-op in non-production: request is already PENDING_ADMIN from the API
     await db.mealPublicRequest.updateMany({
-      where: { meal_id, status: "PENDING_AUTO" },
+      where: { meal_id, status: "PENDING_ADMIN" },
       data: { status: "PENDING_ADMIN" },
     });
     const { status } = await request(app)

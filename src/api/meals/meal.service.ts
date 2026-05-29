@@ -128,7 +128,10 @@ export class MealService {
         data: {
           meal_id,
           requested_by: user_id,
-          status: MealPublicRequestStatus.PENDING_AUTO,
+          status:
+            env.server.env_type === "production"
+              ? MealPublicRequestStatus.PENDING_AUTO
+              : MealPublicRequestStatus.PENDING_ADMIN,
         },
         select: {
           id: true,

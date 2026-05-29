@@ -97,6 +97,14 @@ enum Role {
   USER
 }
 
+enum AIReportReason {
+  WRONG_INFORMATION
+  HARMFUL_CONTENT
+  NOT_HELPFUL
+  IRRELEVANT_RESPONSE
+  OTHER
+}
+
 enum BodyType {
   LEAN
   AVERAGE
@@ -123,6 +131,7 @@ model User {
   sessions             Session[]
   tokens               Token[]
   ai_interactions      AIInteraction[]
+  chat_sessions        ChatSession[]
   daily_logs           DailyLog[]
   meal_plans           MealPlan[]
   favorites            FavoriteMeal[]
@@ -336,6 +345,7 @@ model Meal {
   visibility       MealVisibility?
   publicRequests   MealPublicRequest[]
   moderationResult MealModerationResult?
+  ai_interactions  AIInteraction[]
 }
 
 model MealVisibility {
@@ -547,14 +557,39 @@ model OAuthAccount {
   @@index([user_id])
 }
 
+model ChatSession {
+  id         String   @id @default(cuid())
+  user_id    String
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  title      String   @default("New Chat")
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  interactions AIInteraction[]
+
+  @@index([user_id, updated_at])
+}
+
 model AIInteraction {
-  id           String   @id @default(cuid())
-  user_id      String
-  user         User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  user_message String   @db.Text
-  ai_response  String   @db.Text
-  feedback     String?
-  created_at   DateTime @default(now())
+  id         String      @id @default(cuid())
+  user_id    String
+  user       User        @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  session_id String
+  session    ChatSession @relation(fields: [session_id], references: [id], onDelete: Cascade)
+  meal_id    String?
+  meal       Meal?       @relation(fields: [meal_id], references: [id], onDelete: SetNull)
+
+  user_message String @db.Text
+  ai_response  String @db.Text
+
+  is_reported    Boolean         @default(false)
+  report_reason  AIReportReason?
+  report_details String?         @db.Text
+
+  created_at DateTime @default(now())
+
+  @@index([session_id, created_at])
+  @@index([user_id])
 }
 
 model FavoriteMeal {

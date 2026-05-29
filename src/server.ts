@@ -3,6 +3,7 @@ import { app } from "./app";
 import logger from "./utils/logger";
 import { init_object_storage } from "./lib/s3";
 import { startMealApprovalConsumer } from "./queues/mealApprovalConsumer";
+import { attach_chat_websocket } from "./api/chat/chat.websocket";
 
 init_object_storage().catch((err: any) => {
   if (env.server.env_type === "development") {
@@ -24,6 +25,8 @@ const server = app.listen(env.server.port, () => {
   const HOST = env.server.host;
   logger.info(`Server (${NODE_ENV}) running on port http://${HOST}:${PORT}`);
 });
+
+attach_chat_websocket(server);
 
 const onCloseSignal = () => {
   logger.info("sigint received, shutting down");

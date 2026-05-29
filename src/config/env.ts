@@ -12,6 +12,11 @@ interface Config {
     port: number;
     cors_origin: string;
   };
+  llm: {
+    base_url: string;
+    api_key: string;
+    model: string;
+  };
   google?: {
     client_id: string;
     client_secret: string;
@@ -115,6 +120,11 @@ const envSchema = z.object({
 
   // RabbitMQ
   RABBITMQ_URL: z.string().default("amqp://guest:guest@localhost:5672"),
+
+  // LLM (OpenAI-compatible — works with Ollama, OpenAI, etc.)
+  LLM_BASE_URL: z.string().default("http://localhost:11434/v1"),
+  LLM_API_KEY: z.string().default("ollama"),
+  LLM_MODEL: z.string().default("llama3.2"),
 });
 
 const parsed = envSchema
@@ -181,7 +191,8 @@ export const env: Config = {
   },
   object_storage: {
     endpoint: parsed.OBJECT_STORAGE_URL,
-    public_endpoint: parsed.OBJECT_STORAGE_PUBLIC_URL ?? parsed.OBJECT_STORAGE_URL,
+    public_endpoint:
+      parsed.OBJECT_STORAGE_PUBLIC_URL ?? parsed.OBJECT_STORAGE_URL,
     access_key: parsed.OBJECT_STORAGE_ACCESS_KEY,
     secret_key: parsed.OBJECT_STORAGE_SECRET_KEY,
     user_bucket: parsed.OBJECT_STORAGE_USER_BUCKET,
@@ -194,6 +205,11 @@ export const env: Config = {
   },
   rabbitmq: {
     url: parsed.RABBITMQ_URL,
+  },
+  llm: {
+    base_url: parsed.LLM_BASE_URL,
+    api_key: parsed.LLM_API_KEY,
+    model: parsed.LLM_MODEL,
   },
   auth: {
     jwt_secret: parsed.JWT_SECRET,

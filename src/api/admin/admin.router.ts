@@ -463,3 +463,146 @@ admin_router.get("/ai-interactions", async (req, res) => {
   );
   return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
 });
+
+// ─── Analytics ─────────────────────────────────────────────────────────────
+
+admin_router.get("/analytics/user-growth", async (req, res) => {
+  const { granularity = "daily", days = "30" } = req.query as Record<string, string>;
+
+  if (!["daily", "weekly", "monthly"].includes(granularity)) {
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_REQUEST,
+      message: "granularity must be one of: daily, weekly, monthly",
+    });
+  }
+
+  const daysNum = Number(days);
+  if (isNaN(daysNum) || daysNum < 1 || daysNum > 365) {
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_REQUEST,
+      message: "days must be a number between 1 and 365",
+    });
+  }
+
+  const result = await admin_service.get_user_growth(
+    granularity as "daily" | "weekly" | "monthly",
+    daysNum,
+  );
+  return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+});
+
+admin_router.get("/analytics/meal-distribution", async (_req, res) => {
+  const result = await admin_service.get_meal_distribution();
+  return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+});
+
+// ─── Per-User Sub-Resources ────────────────────────────────────────────────
+
+admin_router.get("/users/:user_id/stats", async (req, res) => {
+  const { user_id } = req.params;
+  const result = await admin_service.get_user_stats(user_id);
+  return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+});
+
+admin_router.get("/users/:user_id/reports", async (req, res) => {
+  const { user_id } = req.params;
+  const { page = "1", limit = "10" } = req.query as Record<string, string>;
+
+  const result = await admin_service.get_user_meal_reports(
+    user_id,
+    Number(page),
+    Number(limit),
+  );
+  return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+});
+
+admin_router.get("/users/:user_id/ai-reports", async (req, res) => {
+  const { user_id } = req.params;
+  const { page = "1", limit = "10" } = req.query as Record<string, string>;
+
+  const result = await admin_service.get_user_ai_reports(
+    user_id,
+    Number(page),
+    Number(limit),
+  );
+  return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+});
+
+// ─── Quick Actions ──────────────────────────────────────────────────────────
+
+admin_router.post("/actions/send-email", async (req: Request, res) => {
+  const { user_id, subject, body } = req.body;
+
+  if (!user_id || typeof user_id !== "string") {
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_REQUEST,
+      message: "user_id is required",
+    });
+  }
+  if (!subject || typeof subject !== "string" || subject.trim() === "") {
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_REQUEST,
+      message: "subject is required",
+    });
+  }
+  if (!body || typeof body !== "string" || body.trim() === "") {
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_REQUEST,
+      message: "body is required",
+    });
+  }
+
+  const result = await admin_service.send_admin_email(user_id, subject.trim(), body);
+  return sendSuccess({
+    res,
+    statusCode: StatusCodes.OK,
+    data: result,
+    message: "Email queued",
+  });
+});
+
+admin_router.post("/actions/send-notification", async (req: Request, res) => {
+  const { user_id, title, body, data } = req.body;
+
+  if (!user_id || typeof user_id !== "string") {
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_REQUEST,
+      message: "user_id is required",
+    });
+  }
+  if (!title || typeof title !== "string" || title.trim() === "") {
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_REQUEST,
+      message: "title is required",
+    });
+  }
+  if (!body || typeof body !== "string" || body.trim() === "") {
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_REQUEST,
+      message: "body is required",
+    });
+  }
+  if (data !== undefined && (typeof data !== "object" || Array.isArray(data))) {
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_REQUEST,
+      message: "data must be a flat key-value object of strings",
+    });
+  }
+
+  const result = await admin_service.send_admin_notification(user_id, title.trim(), body, data);
+  return sendSuccess({
+    res,
+    statusCode: StatusCodes.OK,
+    data: result,
+    message: "Notification queued",
+  });
+});

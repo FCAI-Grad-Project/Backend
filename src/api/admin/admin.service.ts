@@ -2,6 +2,8 @@ import { AccountStatus, MealPublicRequestStatus, Prisma, Role } from "@prisma/cl
 import { db } from "../../lib/db";
 import { AppError } from "../../errors/app.error";
 import { StatusCodes } from "http-status-codes";
+import { sendEmail } from "../../queues/email.publisher";
+import { send_notification } from "../../queues/reminder.publisher";
 
 export class AdminService {
   // ─── Users ────────────────────────────────────────────────────────────────
@@ -88,6 +90,9 @@ export class AdminService {
             daily_logs: true,
             sessions: true,
             favorites: true,
+            chat_sessions: true,
+            ai_interactions: true,
+            mealReports: true,
           },
         },
       },
@@ -691,6 +696,204 @@ export class AdminService {
     };
   }
 
+  // ─── Analytics ────────────────────────────────────────────────────────────
+
+  async get_user_growth(
+    granularity: "daily" | "weekly" | "monthly",
+    days: number,
+  ) {
+    const since = new Date(Date.now() - days * 86400_000);
+    const trunc = granularity === "daily" ? "day" : granularity === "weekly" ? "week" : "month";
+
+    const rows = await db.$queryRaw<{ date: Date; count: bigint }[]>`
+      SELECT
+        date_trunc(${trunc}, created_at AT TIME ZONE 'UTC') AS date,
+        COUNT(*)::bigint                                      AS count
+      FROM "User"
+      WHERE created_at >= ${since}
+      GROUP BY 1
+      ORDER BY 1 ASC
+    `;
+
+    let cumulative = 0;
+    const buckets = rows.map((r) => {
+      const n = Number(r.count);
+      cumulative += n;
+      return { date: r.date.toISOString(), count: n, cumulative };
+    });
+
+    return { granularity, days, buckets };
+  }
+
+  async get_meal_distribution() {
+    const groups = await db.meal.groupBy({
+      by: ["type"],
+      _count: { type: true },
+    });
+
+    const total = groups.reduce((sum, g) => sum + g._count.type, 0);
+    const distribution = groups.map((g) => ({
+      type: g.type,
+      count: g._count.type,
+      percentage: total > 0 ? Math.round((g._count.type / total) * 10000) / 100 : 0,
+    }));
+
+    return { total, distribution };
+  }
+
+  // ─── Per-User Sub-Resources ───────────────────────────────────────────────
+
+  async get_user_stats(user_id: string) {
+    const user = await db.user.findUnique({ where: { id: user_id } });
+    if (!user) {
+      throw new AppError(`User ${user_id} not found`, StatusCodes.NOT_FOUND);
+    }
+
+    const [
+      total_meals_created,
+      public_meals_created,
+      total_daily_logs,
+      total_chat_sessions,
+      total_ai_interactions,
+      reported_ai_interactions,
+      total_meal_reports,
+      total_favorites,
+    ] = await Promise.all([
+      db.meal.count({ where: { created_by: user_id } }),
+      db.meal.count({ where: { created_by: user_id, visibility: { is_public: true } } }),
+      db.dailyLog.count({ where: { user_id } }),
+      db.chatSession.count({ where: { user_id } }),
+      db.aIInteraction.count({ where: { user_id } }),
+      db.aIInteraction.count({ where: { user_id, is_reported: true } }),
+      db.mealReport.count({ where: { user_id } }),
+      db.favoriteMeal.count({ where: { user_id } }),
+    ]);
+
+    const account_age_days = Math.floor(
+      (Date.now() - user.created_at.getTime()) / 86400_000,
+    );
+
+    return {
+      account_age_days,
+      meals: {
+        created: total_meals_created,
+        public: public_meals_created,
+        private: total_meals_created - public_meals_created,
+      },
+      daily_logs: {
+        total: total_daily_logs,
+      },
+      chat: {
+        sessions: total_chat_sessions,
+        interactions: total_ai_interactions,
+        reported_interactions: reported_ai_interactions,
+      },
+      reports_submitted: total_meal_reports,
+      favorites: total_favorites,
+    };
+  }
+
+  async get_user_meal_reports(
+    user_id: string,
+    page: number = 1,
+    limit: number = 10,
+  ) {
+    const user = await db.user.findUnique({ where: { id: user_id } });
+    if (!user) {
+      throw new AppError(`User ${user_id} not found`, StatusCodes.NOT_FOUND);
+    }
+
+    const skip = (page - 1) * limit;
+
+    const [reports, total] = await Promise.all([
+      db.mealReport.findMany({
+        where: { user_id },
+        skip,
+        take: limit,
+        orderBy: { created_at: "desc" },
+        include: {
+          meal: { select: { id: true, name: true } },
+        },
+      }),
+      db.mealReport.count({ where: { user_id } }),
+    ]);
+
+    return {
+      reports,
+      meta: {
+        total,
+        page,
+        limit,
+        total_pages: Math.ceil(total / limit),
+        has_next: page * limit < total,
+        has_prev: page > 1,
+      },
+    };
+  }
+
+  async get_user_ai_reports(
+    user_id: string,
+    page: number = 1,
+    limit: number = 10,
+  ) {
+    const user = await db.user.findUnique({ where: { id: user_id } });
+    if (!user) {
+      throw new AppError(`User ${user_id} not found`, StatusCodes.NOT_FOUND);
+    }
+
+    const skip = (page - 1) * limit;
+    const where: Prisma.AIInteractionWhereInput = { user_id, is_reported: true };
+
+    const [interactions, total] = await Promise.all([
+      db.aIInteraction.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { created_at: "desc" },
+      }),
+      db.aIInteraction.count({ where }),
+    ]);
+
+    return {
+      interactions,
+      meta: {
+        total,
+        page,
+        limit,
+        total_pages: Math.ceil(total / limit),
+        has_next: page * limit < total,
+        has_prev: page > 1,
+      },
+    };
+  }
+
+  // ─── Quick Actions ────────────────────────────────────────────────────────
+
+  async send_admin_email(user_id: string, subject: string, body: string) {
+    const user = await db.user.findUnique({ where: { id: user_id } });
+    if (!user) {
+      throw new AppError(`User ${user_id} not found`, StatusCodes.NOT_FOUND);
+    }
+
+    await sendEmail({ to: user.email, subject, html: body });
+    return { queued: true, to: user.email };
+  }
+
+  async send_admin_notification(
+    user_id: string,
+    title: string,
+    body: string,
+    data?: Record<string, string>,
+  ) {
+    const user = await db.user.findUnique({ where: { id: user_id } });
+    if (!user) {
+      throw new AppError(`User ${user_id} not found`, StatusCodes.NOT_FOUND);
+    }
+
+    await send_notification(user_id, title, body, data ?? {});
+    return { queued: true };
+  }
+
   // ─── Stats ────────────────────────────────────────────────────────────────
 
   async get_stats() {
@@ -706,6 +909,10 @@ export class AdminService {
       total_reports,
       users_created_last_7d,
       meals_created_last_7d,
+      total_daily_logs,
+      total_chat_sessions,
+      total_ai_interactions,
+      reported_ai_interactions,
     ] = await Promise.all([
       db.user.count(),
       db.user.count({ where: { account_status: AccountStatus.ACTIVE } }),
@@ -730,6 +937,10 @@ export class AdminService {
       db.meal.count({
         where: { created_at: { gte: new Date(Date.now() - 7 * 86400_000) } },
       }),
+      db.dailyLog.count(),
+      db.chatSession.count(),
+      db.aIInteraction.count(),
+      db.aIInteraction.count({ where: { is_reported: true } }),
     ]);
 
     return {
@@ -751,6 +962,16 @@ export class AdminService {
       },
       reports: {
         total: total_reports,
+      },
+      daily_logs: {
+        total: total_daily_logs,
+      },
+      chat_sessions: {
+        total: total_chat_sessions,
+      },
+      ai_interactions: {
+        total: total_ai_interactions,
+        reported: reported_ai_interactions,
       },
     };
   }

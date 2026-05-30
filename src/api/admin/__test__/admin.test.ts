@@ -10,6 +10,9 @@ import {
 } from "../../../queues/mealApprovalConsumer";
 
 const BASE = "/api/admin/meals";
+const ANALYTICS_BASE = "/api/admin/analytics";
+const USERS_BASE = "/api/admin/users";
+const ACTIONS_BASE = "/api/admin/actions";
 const AUTH_BASE = "/api/auth";
 
 const ADMIN = { email: "admin@app.com", password: "Admin@123456" };
@@ -364,5 +367,332 @@ describe("Consumer: handleApprovalFailed", () => {
     await expect(handleApprovalFailed(meal.id)).resolves.toBeUndefined();
 
     await db.meal.delete({ where: { id: meal.id } });
+  });
+});
+
+// ─── GET /admin/analytics/user-growth ────────────────────────────────────────
+
+describe("GET /admin/analytics/user-growth", () => {
+  it("401: unauthenticated", async () => {
+    const { status } = await request(app).get(`${ANALYTICS_BASE}/user-growth`);
+    expect(status).toBe(StatusCodes.UNAUTHORIZED);
+  });
+
+  it("403: regular user", async () => {
+    const { status } = await request(app)
+      .get(`${ANALYTICS_BASE}/user-growth`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.FORBIDDEN);
+  });
+
+  it("200: default params return buckets array", async () => {
+    const { status, body } = await request(app)
+      .get(`${ANALYTICS_BASE}/user-growth`)
+      .set(authHeader(admin_token));
+    expect(status).toBe(StatusCodes.OK);
+    expect(Array.isArray(body.data.buckets)).toBe(true);
+    expect(body.data.granularity).toBe("daily");
+    expect(body.data.days).toBe(30);
+  });
+
+  it("200: weekly granularity", async () => {
+    const { status, body } = await request(app)
+      .get(`${ANALYTICS_BASE}/user-growth?granularity=weekly&days=90`)
+      .set(authHeader(admin_token));
+    expect(status).toBe(StatusCodes.OK);
+    expect(body.data.granularity).toBe("weekly");
+  });
+
+  it("200: monthly granularity", async () => {
+    const { status, body } = await request(app)
+      .get(`${ANALYTICS_BASE}/user-growth?granularity=monthly&days=365`)
+      .set(authHeader(admin_token));
+    expect(status).toBe(StatusCodes.OK);
+    expect(body.data.granularity).toBe("monthly");
+  });
+
+  it("400: invalid granularity", async () => {
+    const { status } = await request(app)
+      .get(`${ANALYTICS_BASE}/user-growth?granularity=hourly`)
+      .set(authHeader(admin_token));
+    expect(status).toBe(StatusCodes.BAD_REQUEST);
+  });
+
+  it("400: days out of range", async () => {
+    const { status } = await request(app)
+      .get(`${ANALYTICS_BASE}/user-growth?days=999`)
+      .set(authHeader(admin_token));
+    expect(status).toBe(StatusCodes.BAD_REQUEST);
+  });
+
+  it("200: buckets have correct shape", async () => {
+    const { body } = await request(app)
+      .get(`${ANALYTICS_BASE}/user-growth?days=7`)
+      .set(authHeader(admin_token));
+    for (const bucket of body.data.buckets) {
+      expect(typeof bucket.date).toBe("string");
+      expect(typeof bucket.count).toBe("number");
+      expect(typeof bucket.cumulative).toBe("number");
+    }
+  });
+});
+
+// ─── GET /admin/analytics/meal-distribution ───────────────────────────────────
+
+describe("GET /admin/analytics/meal-distribution", () => {
+  it("401: unauthenticated", async () => {
+    const { status } = await request(app).get(`${ANALYTICS_BASE}/meal-distribution`);
+    expect(status).toBe(StatusCodes.UNAUTHORIZED);
+  });
+
+  it("403: regular user", async () => {
+    const { status } = await request(app)
+      .get(`${ANALYTICS_BASE}/meal-distribution`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.FORBIDDEN);
+  });
+
+  it("200: returns total and distribution array", async () => {
+    const { status, body } = await request(app)
+      .get(`${ANALYTICS_BASE}/meal-distribution`)
+      .set(authHeader(admin_token));
+    expect(status).toBe(StatusCodes.OK);
+    expect(typeof body.data.total).toBe("number");
+    expect(Array.isArray(body.data.distribution)).toBe(true);
+  });
+
+  it("200: distribution entries have type, count, percentage", async () => {
+    const { body } = await request(app)
+      .get(`${ANALYTICS_BASE}/meal-distribution`)
+      .set(authHeader(admin_token));
+    for (const entry of body.data.distribution) {
+      expect(typeof entry.type).toBe("string");
+      expect(typeof entry.count).toBe("number");
+      expect(typeof entry.percentage).toBe("number");
+      expect(entry.percentage).toBeGreaterThanOrEqual(0);
+      expect(entry.percentage).toBeLessThanOrEqual(100);
+    }
+  });
+});
+
+// ─── GET /admin/users/:user_id/stats ─────────────────────────────────────────
+
+describe("GET /admin/users/:user_id/stats", () => {
+  it("401: unauthenticated", async () => {
+    const { status } = await request(app).get(`${USERS_BASE}/${user_id}/stats`);
+    expect(status).toBe(StatusCodes.UNAUTHORIZED);
+  });
+
+  it("403: regular user", async () => {
+    const { status } = await request(app)
+      .get(`${USERS_BASE}/${user_id}/stats`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.FORBIDDEN);
+  });
+
+  it("200: returns user stats with expected shape", async () => {
+    const { status, body } = await request(app)
+      .get(`${USERS_BASE}/${user_id}/stats`)
+      .set(authHeader(admin_token));
+    expect(status).toBe(StatusCodes.OK);
+    expect(typeof body.data.account_age_days).toBe("number");
+    expect(typeof body.data.meals.created).toBe("number");
+    expect(typeof body.data.daily_logs.total).toBe("number");
+    expect(typeof body.data.chat.sessions).toBe("number");
+    expect(typeof body.data.reports_submitted).toBe("number");
+  });
+
+  it("404: non-existent user", async () => {
+    const { status } = await request(app)
+      .get(`${USERS_BASE}/non-existent-id/stats`)
+      .set(authHeader(admin_token));
+    expect(status).toBe(StatusCodes.NOT_FOUND);
+  });
+});
+
+// ─── GET /admin/users/:user_id/reports ────────────────────────────────────────
+
+describe("GET /admin/users/:user_id/reports", () => {
+  it("401: unauthenticated", async () => {
+    const { status } = await request(app).get(`${USERS_BASE}/${user_id}/reports`);
+    expect(status).toBe(StatusCodes.UNAUTHORIZED);
+  });
+
+  it("403: regular user", async () => {
+    const { status } = await request(app)
+      .get(`${USERS_BASE}/${user_id}/reports`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.FORBIDDEN);
+  });
+
+  it("200: returns paginated reports for user", async () => {
+    const { status, body } = await request(app)
+      .get(`${USERS_BASE}/${user_id}/reports`)
+      .set(authHeader(admin_token));
+    expect(status).toBe(StatusCodes.OK);
+    expect(Array.isArray(body.data.reports)).toBe(true);
+    expect(typeof body.data.meta.total).toBe("number");
+  });
+
+  it("404: non-existent user", async () => {
+    const { status } = await request(app)
+      .get(`${USERS_BASE}/non-existent-id/reports`)
+      .set(authHeader(admin_token));
+    expect(status).toBe(StatusCodes.NOT_FOUND);
+  });
+});
+
+// ─── GET /admin/users/:user_id/ai-reports ─────────────────────────────────────
+
+describe("GET /admin/users/:user_id/ai-reports", () => {
+  it("401: unauthenticated", async () => {
+    const { status } = await request(app).get(`${USERS_BASE}/${user_id}/ai-reports`);
+    expect(status).toBe(StatusCodes.UNAUTHORIZED);
+  });
+
+  it("403: regular user", async () => {
+    const { status } = await request(app)
+      .get(`${USERS_BASE}/${user_id}/ai-reports`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.FORBIDDEN);
+  });
+
+  it("200: returns only reported interactions", async () => {
+    const { status, body } = await request(app)
+      .get(`${USERS_BASE}/${user_id}/ai-reports`)
+      .set(authHeader(admin_token));
+    expect(status).toBe(StatusCodes.OK);
+    expect(Array.isArray(body.data.interactions)).toBe(true);
+    for (const interaction of body.data.interactions) {
+      expect(interaction.is_reported).toBe(true);
+    }
+  });
+
+  it("404: non-existent user", async () => {
+    const { status } = await request(app)
+      .get(`${USERS_BASE}/non-existent-id/ai-reports`)
+      .set(authHeader(admin_token));
+    expect(status).toBe(StatusCodes.NOT_FOUND);
+  });
+});
+
+// ─── POST /admin/actions/send-email ───────────────────────────────────────────
+
+describe("POST /admin/actions/send-email", () => {
+  it("401: unauthenticated", async () => {
+    const { status } = await request(app)
+      .post(`${ACTIONS_BASE}/send-email`)
+      .send({ user_id, subject: "Hi", body: "Hello" });
+    expect(status).toBe(StatusCodes.UNAUTHORIZED);
+  });
+
+  it("403: regular user", async () => {
+    const { status } = await request(app)
+      .post(`${ACTIONS_BASE}/send-email`)
+      .set(authHeader(user_token))
+      .send({ user_id, subject: "Hi", body: "Hello" });
+    expect(status).toBe(StatusCodes.FORBIDDEN);
+  });
+
+  it("400: missing subject", async () => {
+    const { status } = await request(app)
+      .post(`${ACTIONS_BASE}/send-email`)
+      .set(authHeader(admin_token))
+      .send({ user_id, body: "Hello" });
+    expect(status).toBe(StatusCodes.BAD_REQUEST);
+  });
+
+  it("400: missing body", async () => {
+    const { status } = await request(app)
+      .post(`${ACTIONS_BASE}/send-email`)
+      .set(authHeader(admin_token))
+      .send({ user_id, subject: "Hi" });
+    expect(status).toBe(StatusCodes.BAD_REQUEST);
+  });
+
+  it("400: missing user_id", async () => {
+    const { status } = await request(app)
+      .post(`${ACTIONS_BASE}/send-email`)
+      .set(authHeader(admin_token))
+      .send({ subject: "Hi", body: "Hello" });
+    expect(status).toBe(StatusCodes.BAD_REQUEST);
+  });
+
+  it("404: non-existent user_id", async () => {
+    const { status } = await request(app)
+      .post(`${ACTIONS_BASE}/send-email`)
+      .set(authHeader(admin_token))
+      .send({ user_id: "non-existent-id", subject: "Hi", body: "Hello" });
+    expect(status).toBe(StatusCodes.NOT_FOUND);
+  });
+
+  it("200: queues email successfully", async () => {
+    const { status, body } = await request(app)
+      .post(`${ACTIONS_BASE}/send-email`)
+      .set(authHeader(admin_token))
+      .send({ user_id, subject: "Test Subject", body: "<p>Test body</p>" });
+    expect(status).toBe(StatusCodes.OK);
+    expect(body.data.queued).toBe(true);
+    expect(typeof body.data.to).toBe("string");
+  });
+});
+
+// ─── POST /admin/actions/send-notification ────────────────────────────────────
+
+describe("POST /admin/actions/send-notification", () => {
+  it("401: unauthenticated", async () => {
+    const { status } = await request(app)
+      .post(`${ACTIONS_BASE}/send-notification`)
+      .send({ user_id, title: "Hi", body: "Hello" });
+    expect(status).toBe(StatusCodes.UNAUTHORIZED);
+  });
+
+  it("403: regular user", async () => {
+    const { status } = await request(app)
+      .post(`${ACTIONS_BASE}/send-notification`)
+      .set(authHeader(user_token))
+      .send({ user_id, title: "Hi", body: "Hello" });
+    expect(status).toBe(StatusCodes.FORBIDDEN);
+  });
+
+  it("400: missing title", async () => {
+    const { status } = await request(app)
+      .post(`${ACTIONS_BASE}/send-notification`)
+      .set(authHeader(admin_token))
+      .send({ user_id, body: "Hello" });
+    expect(status).toBe(StatusCodes.BAD_REQUEST);
+  });
+
+  it("400: missing body", async () => {
+    const { status } = await request(app)
+      .post(`${ACTIONS_BASE}/send-notification`)
+      .set(authHeader(admin_token))
+      .send({ user_id, title: "Hi" });
+    expect(status).toBe(StatusCodes.BAD_REQUEST);
+  });
+
+  it("400: invalid data field (array)", async () => {
+    const { status } = await request(app)
+      .post(`${ACTIONS_BASE}/send-notification`)
+      .set(authHeader(admin_token))
+      .send({ user_id, title: "Hi", body: "Hello", data: ["bad"] });
+    expect(status).toBe(StatusCodes.BAD_REQUEST);
+  });
+
+  it("404: non-existent user_id", async () => {
+    const { status } = await request(app)
+      .post(`${ACTIONS_BASE}/send-notification`)
+      .set(authHeader(admin_token))
+      .send({ user_id: "non-existent-id", title: "Hi", body: "Hello" });
+    expect(status).toBe(StatusCodes.NOT_FOUND);
+  });
+
+  it("200: queues notification successfully", async () => {
+    const { status, body } = await request(app)
+      .post(`${ACTIONS_BASE}/send-notification`)
+      .set(authHeader(admin_token))
+      .send({ user_id, title: "Test", body: "Test notification", data: { key: "value" } });
+    expect(status).toBe(StatusCodes.OK);
+    expect(body.data.queued).toBe(true);
   });
 });

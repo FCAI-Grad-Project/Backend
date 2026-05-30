@@ -16,7 +16,7 @@ const get_google_client = (() => {
   let client: OAuth2Client | null = null;
   return () => {
     if (!env.google) return null;
-    if (!client) client = new OAuth2Client(env.google.client_id);
+    if (!client) client = new OAuth2Client(env.google.client_id, env.google.client_secret, env.google.redirect_uri);
     return client;
   };
 })();

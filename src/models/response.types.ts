@@ -6,16 +6,18 @@ export interface IAPIResponse<T> {
   timestamp: string;
 }
 
+export type FieldError = { field?: string; message: string };
+
 export interface IErrorResponse extends IAPIResponse<never> {
   success: false;
-  errors?: Error[];
+  errors?: FieldError[];
 }
 
 interface ResponseParams<T> {
   statusCode: number;
   message?: string;
   data?: T;
-  errors?: Error[];
+  errors?: FieldError[];
 }
 
 export interface PaginationMeta {

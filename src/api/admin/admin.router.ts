@@ -77,7 +77,7 @@ admin_router.get("/users/:user_id", async (req, res) => {
 });
 
 admin_router.patch("/users/:user_id/status", async (req: Request, res) => {
-  const user_id = req.params.user_id;
+  const user_id = req.params.user_id as string;
   const { status } = req.body;
 
   if (
@@ -106,7 +106,7 @@ admin_router.patch("/users/:user_id/status", async (req: Request, res) => {
 
 admin_router.patch("/users/:user_id/role", async (req: Request, res) => {
   const admin_id = req.user!.id;
-  const user_id = req.params.user_id;
+  const user_id = req.params.user_id as string;
   const { role } = req.body;
 
   if (!role || !Object.values(Role).includes(role as Role)) {
@@ -133,7 +133,7 @@ admin_router.patch("/users/:user_id/role", async (req: Request, res) => {
 
 admin_router.delete("/users/:user_id", async (req: Request, res) => {
   const admin_id = req.user!.id;
-  const user_id = req.params.user_id;
+  const user_id = req.params.user_id as string;
 
   await admin_service.delete_user(admin_id, user_id);
 
@@ -201,7 +201,7 @@ admin_router.get("/meals/pending", async (req, res) => {
 });
 
 admin_router.patch("/meals/:meal_id/approve", async (req: Request, res) => {
-  const meal_id = req.params.meal_id;
+  const meal_id = req.params.meal_id as string;
   const admin_id = req.user!.id;
   const { is_public, is_approved = false, rejection_reason } = req.body;
 

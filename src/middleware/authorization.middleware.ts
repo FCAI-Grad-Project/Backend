@@ -84,7 +84,7 @@ export function adminOrCreator(
     }
 
     const recordId = req.params[idParam];
-    if (!recordId) {
+    if (!recordId || Array.isArray(recordId)) {
       return sendError({
         res,
         statusCode: StatusCodes.BAD_REQUEST,

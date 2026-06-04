@@ -34,13 +34,6 @@ export class AuthController {
 
   async login(req: Request, res: Response) {
     const { email, password } = req.body;
-    if (!email || !password)
-      return sendError({
-        res,
-        statusCode: StatusCodes.BAD_REQUEST,
-        message: "Email and password are required",
-      });
-
     const user = await this.repo.findUserByEmail(email);
     if (!user)
       return sendError({
@@ -98,13 +91,6 @@ export class AuthController {
 
   async register(req: Request, res: Response) {
     const { email, password } = req.body;
-    if (!email || !password)
-      return sendError({
-        res,
-        statusCode: StatusCodes.BAD_REQUEST,
-        message: "Email and password are required",
-      });
-
     const existing = await this.repo.findUserByEmail(email);
     if (existing)
       return sendError({
@@ -153,13 +139,6 @@ export class AuthController {
 
   async refresh(req: Request, res: Response) {
     const { refresh_token } = req.body;
-    if (!refresh_token)
-      return sendError({
-        res,
-        statusCode: StatusCodes.BAD_REQUEST,
-        message: "Refresh token is required",
-      });
-
     const session = await this.repo.findSessionWithUser(refresh_token);
     if (!session || session.expires_at < new Date())
       return sendError({
@@ -215,12 +194,6 @@ export class AuthController {
 
   async logout(req: Request, res: Response) {
     const { refresh_token } = req.body;
-    if (!refresh_token)
-      return sendError({
-        res,
-        statusCode: StatusCodes.BAD_REQUEST,
-        message: "Refresh token is required",
-      });
     await this.repo.deleteSessionsByToken(refresh_token);
     return sendSuccess({
       res,
@@ -231,13 +204,6 @@ export class AuthController {
 
   async forgot_password(req: Request, res: Response) {
     const { email } = req.body;
-    if (!email)
-      return sendError({
-        res,
-        statusCode: StatusCodes.BAD_REQUEST,
-        message: "Email is required",
-      });
-
     const user = await this.repo.findUserByEmail(email);
     if (!user)
       return sendSuccess({
@@ -288,13 +254,6 @@ export class AuthController {
 
   async reset_password(req: Request, res: Response) {
     const { token, new_password } = req.body;
-    if (!token || !new_password)
-      return sendError({
-        res,
-        statusCode: StatusCodes.BAD_REQUEST,
-        message: "Token and new password are required",
-      });
-
     const record = await this.repo.findToken(token, "PASSWORD_RESET");
     if (!record || record.expires_at < new Date() || record.used_at)
       return sendError({
@@ -314,13 +273,6 @@ export class AuthController {
 
   async request_email_verify(req: Request, res: Response) {
     const { email } = req.body;
-    if (!email)
-      return sendError({
-        res,
-        statusCode: StatusCodes.BAD_REQUEST,
-        message: "Email is required",
-      });
-
     const user = await this.repo.findUserByEmail(email);
     if (!user || user.account_status !== AccountStatus.PENDING_VERIFICATION)
       return sendSuccess({
@@ -376,13 +328,6 @@ export class AuthController {
 
   async verify_email(req: Request, res: Response) {
     const { token } = req.body;
-    if (!token)
-      return sendError({
-        res,
-        statusCode: StatusCodes.BAD_REQUEST,
-        message: "Token is required",
-      });
-
     const record = await this.repo.findToken(token, "EMAIL_VERIFICATION");
     if (!record || record.expires_at < new Date() || record.used_at)
       return sendError({
@@ -402,13 +347,6 @@ export class AuthController {
   async change_password(req: Request, res: Response) {
     const user_id = req.user!.id;
     const { current_password, new_password } = req.body;
-    if (!current_password || !new_password)
-      return sendError({
-        res,
-        statusCode: StatusCodes.BAD_REQUEST,
-        message: "Current and new passwords are required",
-      });
-
     const user = await this.repo.findUserById(user_id);
     if (!user)
       return sendError({
@@ -458,13 +396,6 @@ export class AuthController {
         message: "Google OAuth is not configured",
       });
     const { id_token } = req.body;
-    if (!id_token)
-      return sendError({
-        res,
-        statusCode: StatusCodes.BAD_REQUEST,
-        message: "id_token is required",
-      });
-
     let google_user: { sub: string; email: string; name?: string };
     try {
       const ticket = await this.googleClient.verifyIdToken({

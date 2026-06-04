@@ -16,7 +16,7 @@ export const auth_limiter = rateLimit({
     message: "Too many attempts, please try again in 15 minutes.",
   },
   store: new RedisStore({
-    sendCommand: (...args: string[]) => redis.call(...args),
+    sendCommand: ((...args: string[]) => (redis as any).call(...args)) as any,
     prefix: "rl:auth:",
   }),
 });
@@ -34,7 +34,7 @@ export const api_limiter = rateLimit({
     message: "Too many requests, please try again later.",
   },
   store: new RedisStore({
-    sendCommand: (...args: string[]) => redis.call(...args),
+    sendCommand: ((...args: string[]) => (redis as any).call(...args)) as any,
     prefix: "rl:api:",
   }),
 });

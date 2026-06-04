@@ -7,6 +7,19 @@ import { sendEmail } from "../../queues/email.publisher";
 import { db } from "../../lib/db";
 import { env } from "../../config/env";
 import { OAuth2Client } from "google-auth-library";
+import { validateRequest } from "../../middleware/validateRequest";
+import {
+  LoginSchema,
+  RegisterSchema,
+  RefreshTokenSchema,
+  LogoutSchema,
+  ForgotPasswordSchema,
+  ResetPasswordSchema,
+  RequestEmailVerifySchema,
+  VerifyEmailSchema,
+  ChangePasswordSchema,
+  GoogleTokenSchema,
+} from "../../models/DTOs";
 
 export const auth_router: Router = express.Router();
 
@@ -24,44 +37,78 @@ const controller = new AuthController(
   googleClient as any,
 );
 
-auth_router.post("/login", auth_limiter, async (req, res) => {
-  await controller.login(req, res);
-});
-auth_router.post("/register", auth_limiter, async (req, res) => {
-  await controller.register(req, res);
-});
-auth_router.post("/refresh", async (req, res) => {
-  await controller.refresh(req, res);
-});
-auth_router.post("/logout", async (req, res) => {
+auth_router.post(
+  "/login",
+  auth_limiter,
+  validateRequest(LoginSchema),
+  async (req, res) => {
+    await controller.login(req, res);
+  },
+);
+auth_router.post(
+  "/register",
+  auth_limiter,
+  validateRequest(RegisterSchema),
+  async (req, res) => {
+    await controller.register(req, res);
+  },
+);
+auth_router.post(
+  "/refresh",
+  validateRequest(RefreshTokenSchema),
+  async (req, res) => {
+    await controller.refresh(req, res);
+  },
+);
+auth_router.post("/logout", validateRequest(LogoutSchema), async (req, res) => {
   await controller.logout(req, res);
 });
-auth_router.post("/forgot-password", auth_limiter, async (req, res) => {
-  await controller.forgot_password(req, res);
-});
-auth_router.post("/reset-password", auth_limiter, async (req, res) => {
-  await controller.reset_password(req, res);
-});
+auth_router.post(
+  "/forgot-password",
+  auth_limiter,
+  validateRequest(ForgotPasswordSchema),
+  async (req, res) => {
+    await controller.forgot_password(req, res);
+  },
+);
+auth_router.post(
+  "/reset-password",
+  auth_limiter,
+  validateRequest(ResetPasswordSchema),
+  async (req, res) => {
+    await controller.reset_password(req, res);
+  },
+);
 auth_router.post(
   "/req-email-verification",
   auth_limiter,
+  validateRequest(RequestEmailVerifySchema),
   async (req: Request, res) => {
     await controller.request_email_verify(req, res);
   },
 );
-auth_router.post("/verify-email/", async (req, res) => {
-  await controller.verify_email(req, res);
-});
+auth_router.post(
+  "/verify-email/",
+  validateRequest(VerifyEmailSchema),
+  async (req, res) => {
+    await controller.verify_email(req, res);
+  },
+);
 auth_router.post(
   "/change-password",
   auth_middleware,
+  validateRequest(ChangePasswordSchema),
   async (req: Request, res) => {
     await controller.change_password(req, res);
   },
 );
-auth_router.post("/google/token", async (req, res) => {
-  await controller.google_token(req, res);
-});
+auth_router.post(
+  "/google/token",
+  validateRequest(GoogleTokenSchema),
+  async (req, res) => {
+    await controller.google_token(req, res);
+  },
+);
 auth_router.get("/google", async (req, res) => {
   await controller.google_redirect(req, res);
 });

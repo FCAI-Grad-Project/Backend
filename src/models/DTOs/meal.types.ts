@@ -107,3 +107,26 @@ export type CreateTagInput = z.infer<typeof CreateTagSchema>;
 
 export const UpdateTagSchema = TagBaseSchema.partial();
 export type UpdateTagInput = z.infer<typeof UpdateTagSchema>;
+
+export const MealSearchQuerySchema = z.object({
+  page: z.string().optional().transform((v) => (v ? Number(v) : 1)),
+  limit: z.string().optional().transform((v) => (v ? Number(v) : 10)),
+  search: z.string().optional(),
+  type: z.string().optional(),
+  tag: z.string().optional(),
+  ingredients: z
+    .string()
+    .optional()
+    .transform((v) =>
+      v ? v.split(",").map((s) => s.trim()).filter(Boolean) : undefined,
+    ),
+  min_coverage: z
+    .string()
+    .optional()
+    .transform((v) => (v !== undefined ? parseFloat(v) : 0))
+    .pipe(z.number().min(0).max(1)),
+});
+export type MealSearchQueryType = z.infer<typeof MealSearchQuerySchema>;
+
+export const MealNoteSchema = z.object({ note: z.string().min(1) });
+export type MealNoteInput = z.infer<typeof MealNoteSchema>;

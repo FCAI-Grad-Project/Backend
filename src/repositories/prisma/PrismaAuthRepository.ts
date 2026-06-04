@@ -1,6 +1,7 @@
 import type { PrismaClient, AccountStatus } from "@prisma/client";
+import type { IAuthRepository } from "../interfaces/IAuthRepository";
 
-export class PrismaAuthRepository {
+export class PrismaAuthRepository implements IAuthRepository {
   constructor(private db: PrismaClient) {}
 
   findUserByEmail(email: string) {

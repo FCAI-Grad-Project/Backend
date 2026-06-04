@@ -1,4 +1,4 @@
-import type { PrismaIngredientRepository } from "../../repositories/prisma/PrismaIngredientRepository";
+import type { IIngredientRepository } from "../../repositories/interfaces/IIngredientRepository";
 import type { IStorageService } from "../../interfaces/IStorageService";
 import type {
   CreateIngredientInput,
@@ -10,7 +10,7 @@ import { MEAL_BUCKET } from "../../lib/s3";
 
 export class IngredientService {
   constructor(
-    private repo: PrismaIngredientRepository,
+    private repo: IIngredientRepository,
     private storage: IStorageService,
   ) {}
 

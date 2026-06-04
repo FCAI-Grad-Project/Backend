@@ -14,12 +14,12 @@ import {
   deriveAge,
 } from "../../utils/equations";
 import type { Prisma } from "@prisma/client";
-import type { PrismaLogRepository } from "../../repositories/prisma/PrismaLogRepository";
+import type { ILogRepository } from "../../repositories/interfaces/ILogRepository";
 import type { IGoalAdaptationFn } from "../../repositories/interfaces/IAdaptationRepository";
 
 export class LogService {
   constructor(
-    private repo: PrismaLogRepository,
+    private repo: ILogRepository,
     private adaptGoals: IGoalAdaptationFn,
   ) {}
 

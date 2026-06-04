@@ -8,6 +8,7 @@ import type {
   CreateTagInput,
   UpdateTagInput,
 } from "../../models/DTOs/meal.types";
+import type { IMealRepository } from "../interfaces/IMealRepository";
 
 type IngredientContribution = {
   ingredient_id: string;
@@ -19,7 +20,7 @@ type IngredientContribution = {
   fat_contribution: number;
 };
 
-export class PrismaMealRepository {
+export class PrismaMealRepository implements IMealRepository {
   constructor(private db: PrismaClient) {}
 
   findById(meal_id: string) {
@@ -134,6 +135,7 @@ export class PrismaMealRepository {
       include: {
         tags: { include: { tag: true } },
         ingredients: { include: { ingredient: true } },
+        visibility: true,
         _count: { select: { favorites: true } },
       },
     });

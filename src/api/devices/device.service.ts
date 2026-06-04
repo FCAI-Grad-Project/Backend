@@ -1,4 +1,4 @@
-import type { PrismaDeviceRepository } from "../../repositories/prisma/PrismaDeviceRepository";
+import type { IDeviceRepository } from "../../repositories/interfaces/IDeviceRepository";
 import type { INotificationService } from "../../interfaces/INotificationService";
 import type { IEmailSender } from "../../interfaces/IEmailSender";
 import { AppError } from "../../errors/app.error";
@@ -6,7 +6,7 @@ import { StatusCodes } from "http-status-codes";
 
 export class DeviceService {
   constructor(
-    private repo: PrismaDeviceRepository,
+    private repo: IDeviceRepository,
     private notifications: INotificationService,
     private sendEmail: IEmailSender,
   ) {}

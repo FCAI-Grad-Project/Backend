@@ -28,7 +28,7 @@ export interface IAdminRepository {
   findMeals(where: Prisma.MealWhereInput, skip: number, take: number): Promise<any[]>;
   countMeals(where: Prisma.MealWhereInput): Promise<number>;
   findMealById(meal_id: string): Promise<{ id: string; name: string } | null>;
-  findPendingMeal(meal_id: string): Promise<{ id: string } | null>;
+  findPendingPublicRequest(meal_id: string): Promise<{ id: string } | null>;
   approveMeal(params: {
     meal_id: string;
     is_public: boolean;

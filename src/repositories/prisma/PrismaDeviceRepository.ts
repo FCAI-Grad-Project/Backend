@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
+import type { IDeviceRepository } from "../interfaces/IDeviceRepository";
 
-export class PrismaDeviceRepository {
+export class PrismaDeviceRepository implements IDeviceRepository {
   constructor(private db: PrismaClient) {}
 
   async upsertToken(

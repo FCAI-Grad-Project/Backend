@@ -4,6 +4,7 @@ import type {
   BodyMeasurement,
   UserProfile,
 } from "@prisma/client";
+import type { ILogRepository } from "../interfaces/ILogRepository";
 
 const LOG_SELECTS = {
   meals: {
@@ -59,7 +60,7 @@ type MacroDelta = {
   total_fat: number;
 };
 
-export class PrismaLogRepository {
+export class PrismaLogRepository implements ILogRepository {
   constructor(private db: PrismaClient) {}
 
   findLogs(
@@ -354,7 +355,7 @@ export class PrismaLogRepository {
     return this.db.bodyMeasurement.findFirst({
       where: { user_id },
       orderBy: { recorded_at: "desc" },
-      select: { recorded_at: true },
+      select: { id: true, recorded_at: true },
     });
   }
 

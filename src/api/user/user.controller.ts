@@ -7,7 +7,7 @@ import * as profileDto from "../../models/DTOs/profile.types";
 import * as settingsDto from "../../models/DTOs/settings.types";
 import * as allergiesDto from "../../models/DTOs/allergies.types";
 import * as preferencesDto from "../../models/DTOs/preferences.types";
-import type { PrismaUserRepository } from "../../repositories/prisma/PrismaUserRepository";
+import type { IUserRepository } from "../../repositories/interfaces/IUserRepository";
 import type { IStorageService } from "../../interfaces/IStorageService";
 import type { INotificationService } from "../../interfaces/INotificationService";
 import { USER_BUCKET } from "../../lib/s3";
@@ -25,7 +25,7 @@ function calculateAge(dateOfBirth: string | Date): number {
 
 export class UserController {
   constructor(
-    private userRepo: PrismaUserRepository,
+    private userRepo: IUserRepository,
     private storage: IStorageService,
     private notifications: INotificationService,
   ) {}

@@ -19,6 +19,14 @@ export interface IUserRepository {
   removeAllergy(user_id: string, allergy_id: string): Promise<void>;
   deleteAccount(user_id: string): Promise<void>;
 
+  getAvatarKey(user_id: string): Promise<{ image_key: string | null } | null>;
+  getWaterSettings(user_id: string): Promise<{ water_goal_ml: number | null; water_cup_size_ml: number | null } | null>;
+  findAllergy(user_id: string, allergy_id: string): Promise<any | null>;
+  getPreferences(user_id: string): Promise<Array<{ ingredient: { id: string; name: string }; is_disliked: boolean }>>;
+  addPreference(user_id: string, ingredient_id: string, is_disliked: boolean): Promise<{ ingredient_id: string; is_disliked: boolean }>;
+  findPreference(user_id: string, ingredient_id: string): Promise<any | null>;
+  removePreference(user_id: string, ingredient_id: string): Promise<void>;
+
   // Needed by INotificationService adapter
   findProfileWithSettings(user_id: string): Promise<UserProfileWithSettings | null>;
 }

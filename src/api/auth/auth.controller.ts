@@ -8,7 +8,7 @@ import logger from "../../utils/logger";
 import { AccountStatus } from "@prisma/client";
 import { verify_token_template } from "../../lib/mail/templates/verify_email";
 import { reset_password_token_template } from "../../lib/mail/templates/reset_password.ts";
-import type { PrismaAuthRepository } from "../../repositories/prisma/PrismaAuthRepository";
+import type { IAuthRepository } from "../../repositories/interfaces/IAuthRepository";
 import type { IEmailSender } from "../../interfaces/IEmailSender";
 import type { IGoogleAuthClient } from "../../interfaces/IGoogleAuthClient";
 
@@ -27,7 +27,7 @@ const generate_refresh_token = () => crypto.randomBytes(64).toString("hex");
 
 export class AuthController {
   constructor(
-    private repo: PrismaAuthRepository,
+    private repo: IAuthRepository,
     private sendEmail: IEmailSender,
     private googleClient: IGoogleAuthClient | null,
   ) {}

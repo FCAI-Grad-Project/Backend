@@ -16,7 +16,7 @@ export type IngredientHistoryEntry = {
   ingredient: IngredientWithType | null;
   daily_log: { date: Date };
   id: string;
-  ingredient_id: string;
+  ingredient_id: string | null;
   type: string;
   quantity: number;
   unit: string;

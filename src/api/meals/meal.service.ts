@@ -8,7 +8,7 @@ import type {
   UpdateTagInput,
 } from "../../models/DTOs/meal.types";
 import { MEAL_BUCKET } from "../../lib/s3";
-import type { PrismaMealRepository } from "../../repositories/prisma/PrismaMealRepository";
+import type { IMealRepository } from "../../repositories/interfaces/IMealRepository";
 import type { IStorageService } from "../../interfaces/IStorageService";
 import type { IMealApprovalPublisher } from "../../interfaces/IMealApprovalPublisher";
 import { env } from "../../config/env";
@@ -16,7 +16,7 @@ import logger from "../../utils/logger";
 
 export class MealService {
   constructor(
-    private repo: PrismaMealRepository,
+    private repo: IMealRepository,
     private storage: IStorageService,
     private publishMealApproval: IMealApprovalPublisher,
   ) {}

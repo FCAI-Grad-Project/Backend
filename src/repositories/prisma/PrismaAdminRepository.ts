@@ -5,8 +5,9 @@ import {
   type Prisma,
   type Role,
 } from "@prisma/client";
+import type { IAdminRepository } from "../interfaces/IAdminRepository";
 
-export class PrismaAdminRepository {
+export class PrismaAdminRepository implements IAdminRepository {
   constructor(private db: PrismaClient) {}
 
   // ─── Users ────────────────────────────────────────────────────────────────

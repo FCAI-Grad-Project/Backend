@@ -3,8 +3,9 @@ import type {
   CreateIngredientInput,
   UpdateIngredientInput,
 } from "../../models/DTOs/ingredient.types";
+import type { IIngredientRepository } from "../interfaces/IIngredientRepository";
 
-export class PrismaIngredientRepository {
+export class PrismaIngredientRepository implements IIngredientRepository {
   constructor(private db: PrismaClient) {}
 
   findById(id: string) {
@@ -39,7 +40,7 @@ export class PrismaIngredientRepository {
       where,
       skip: params.skip,
       take: params.take,
-      include: { type: { select: { name: true, description: true } } },
+      include: { type: true },
     });
   }
 
@@ -108,6 +109,7 @@ export class PrismaIngredientRepository {
     return this.db.ingredient.update({
       where: { id },
       data: { image_key: key },
+      include: { type: true },
     });
   }
 

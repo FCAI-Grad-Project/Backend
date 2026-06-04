@@ -67,7 +67,7 @@ export type MealLogEntry = {
 
 export type IngredientLogEntry = {
   id: string;
-  ingredient_id: string;
+  ingredient_id: string | null;
   type: string;
   quantity: number;
   unit: string;
@@ -85,11 +85,21 @@ export interface ILogRepository {
   findLog(user_id: string, date: Date): Promise<DailyLogWithEntries | null>;
 
   // Meal log entries
+  findMealById(id: string): Promise<{
+    id: string;
+    protein_grams: number;
+    carb_grams: number;
+    fat_grams: number;
+  } | null>;
   addMealToLog(user_id: string, date: Date, entry: {
     meal_id: string;
     meal_type: string;
     portion_multiplier: number;
-    delta: { total_calories: number; total_protein: number; total_carbs: number; total_fat: number };
+  }, delta: {
+    total_calories: number;
+    total_protein: number;
+    total_carbs: number;
+    total_fat: number;
   }): Promise<MealLogEntry>;
   findMealLogEntry(id: string): Promise<{
     id: string;
@@ -125,7 +135,11 @@ export interface ILogRepository {
     type: string;
     quantity: number;
     unit: string;
-    delta: { total_calories: number; total_protein: number; total_carbs: number; total_fat: number };
+  }, delta: {
+    total_calories: number;
+    total_protein: number;
+    total_carbs: number;
+    total_fat: number;
   }): Promise<IngredientLogEntry>;
   findIngredientLogEntry(id: string): Promise<{
     id: string;
@@ -156,7 +170,7 @@ export interface ILogRepository {
   // Water
   upsertWater(user_id: string, date: Date, increment: number): Promise<{ water_ml: number | null }>;
   getWater(user_id: string, date: Date): Promise<{ water_ml: number | null } | null>;
-  decrementWater(user_id: string, date: Date, new_value: number): Promise<{ water_ml: number | null }>;
+  updateWater(user_id: string, date: Date, new_value: number): Promise<{ water_ml: number | null }>;
 
   // Body measurements
   findMeasurements(user_id: string, where: Prisma.BodyMeasurementWhereInput, skip: number, take: number): Promise<Array<{ weight_kg: number; height_cm: number | null; waist_cm: number | null }>>;

@@ -6,13 +6,13 @@ import {
 } from "@prisma/client";
 import { AppError } from "../../errors/app.error";
 import { StatusCodes } from "http-status-codes";
-import type { PrismaAdminRepository } from "../../repositories/prisma/PrismaAdminRepository";
+import type { IAdminRepository } from "../../repositories/interfaces/IAdminRepository";
 import type { IEmailSender } from "../../interfaces/IEmailSender";
 import type { INotificationService } from "../../interfaces/INotificationService";
 
 export class AdminService {
   constructor(
-    private repo: PrismaAdminRepository,
+    private repo: IAdminRepository,
     private sendEmail: IEmailSender,
     private notifications: INotificationService,
   ) {}

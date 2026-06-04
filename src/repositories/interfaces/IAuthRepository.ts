@@ -1,13 +1,19 @@
 import type { User, AccountStatus } from "@prisma/client";
 
-export type UserWithPassword = User & { hashed_password: string | null };
+export type SessionWithUser = {
+  id: string;
+  user_id: string;
+  refresh_token: string;
+  expires_at: Date;
+  used_at: Date | null;
+  user: User;
+};
 
-export type SessionRecord = {
+export type TokenRecord = {
   id: string;
   user_id: string;
   expires_at: Date;
   used_at: Date | null;
-  created_at: Date;
 };
 
 export interface IAuthRepository {
@@ -16,51 +22,35 @@ export interface IAuthRepository {
   createUser(data: {
     email: string;
     hashed_password?: string;
-    google_id?: string;
+    account_status: AccountStatus;
   }): Promise<User>;
-
-  updatePassword(user_id: string, hashed_password: string): Promise<void>;
-  updateStatus(user_id: string, status: AccountStatus): Promise<void>;
+  createUserWithOAuth(data: {
+    email: string;
+    account_status: AccountStatus;
+    provider: string;
+    provider_user_id: string;
+  }): Promise<User>;
+  updatePassword(user_id: string, hashed_password: string): Promise<any>;
+  updateStatus(user_id: string, status: AccountStatus): Promise<any>;
 
   // Sessions
-  createSession(user_id: string, expires_at: Date): Promise<SessionRecord>;
-  findSession(token: string): Promise<SessionRecord | null>;
-  deleteSession(token: string): Promise<void>;
-  deleteExpiredSessions(user_id: string): Promise<void>;
-  updateSessionUsed(token: string): Promise<void>;
+  createSession(user_id: string, refresh_token: string, expires_at: Date): Promise<any>;
+  findSessionWithUser(refresh_token: string): Promise<SessionWithUser | null>;
+  markSessionUsed(session_id: string): Promise<{ count: number }>;
+  deleteSessionsByToken(refresh_token: string): Promise<any>;
+  deleteSessionsByUser(user_id: string): Promise<any>;
 
-  // Email verification tokens
-  createVerificationToken(
-    user_id: string,
-    token: string,
-    expires_at: Date,
-  ): Promise<void>;
+  // Tokens
+  createToken(user_id: string, token: string, type: string, expires_at: Date): Promise<any>;
+  findRecentToken(user_id: string, type: string, cooldown_since: Date): Promise<{ id: string } | null>;
+  findToken(token: string, type: string): Promise<TokenRecord | null>;
+  deleteTokensByType(user_id: string, type: string): Promise<any>;
+  markTokenUsed(id: string): Promise<any>;
+  resetPassword(token_id: string, user_id: string, hashed_password: string): Promise<void>;
+  verifyEmail(token_id: string, user_id: string): Promise<void>;
+  changePassword(user_id: string, hashed_password: string): Promise<void>;
 
-  findVerificationToken(
-    token: string,
-  ): Promise<{ user_id: string; expires_at: Date } | null>;
-
-  deleteVerificationToken(token: string): Promise<void>;
-
-  // Password reset tokens
-  createResetToken(
-    user_id: string,
-    token: string,
-    expires_at: Date,
-  ): Promise<void>;
-
-  findResetToken(
-    token: string,
-  ): Promise<{ user_id: string; expires_at: Date } | null>;
-
-  deleteResetToken(token: string): Promise<void>;
-
-  // Google OAuth
-  findUserByGoogleId(google_id: string): Promise<User | null>;
-  linkGoogleAccount(user_id: string, google_id: string): Promise<User>;
-  createGoogleUser(data: {
-    email: string;
-    google_id: string;
-    name?: string;
-  }): Promise<User>;
+  // OAuth
+  findOAuthAccount(provider: string, provider_user_id: string): Promise<{ user: User } | null>;
+  linkOAuthAccount(user_id: string, provider: string, provider_user_id: string): Promise<any>;
 }

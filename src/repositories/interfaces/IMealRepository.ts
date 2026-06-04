@@ -5,6 +5,7 @@ import type {
   MealNote,
   MealTag,
   Tag,
+  Role,
   Prisma,
 } from "@prisma/client";
 import type {
@@ -183,4 +184,14 @@ export interface IMealRepository {
   createTag(data: CreateTagInput): Promise<Tag>;
   updateTag(tag_id: string, data: UpdateTagInput): Promise<Tag>;
   deleteTag(tag_id: string): Promise<void>;
+
+  // Used during meal create/update to validate and compute nutrition contributions
+  findIngredientsByIds(ids: string[]): Promise<Array<{
+    id: string;
+    calories_per_100g: number;
+    protein_per_100g: number;
+    carbs_per_100g: number;
+    fat_per_100g: number;
+  }>>;
+  findUserById(user_id: string): Promise<{ id: string; role: Role } | null>;
 }

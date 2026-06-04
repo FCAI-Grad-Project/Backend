@@ -1,0 +1,262 @@
+import { DietaryType, GoalType } from "@prisma/client";
+import type * as goalDto from "../../models/DTOs/goals.types";
+import type * as setupDto from "../../models/DTOs/setup.types";
+import { StatusCodes } from "http-status-codes";
+import { AppError } from "../../errors/app.error";
+import {
+  calcDefaultMacroTargets,
+  deriveGoalCalorieTarget,
+  deriveAge,
+  selectBMR,
+  getCalorieAdjustment,
+} from "../../utils/equations";
+import { MACRO_RATIOS_PUBLIC } from "./goal.helper";
+import { days_until_next_adaptation } from "./adaptation.service";
+import type { IGoalRepository } from "../../repositories/interfaces/IGoalRepository";
+
+export class GoalService {
+  constructor(private repo: IGoalRepository) {}
+
+  private async recalc_macros(
+    user_id: string,
+    goal_type: GoalType,
+    dietary_type: DietaryType,
+  ) {
+    const { profile, goals } = await this.repo.findProfileAndGoals(user_id);
+    if (!profile) return null;
+
+    const age = deriveAge(profile.date_of_birth);
+    const tdee_estimate =
+      goals?.tdee_estimate ??
+      selectBMR(profile.weight, profile.height, age, profile.gender, profile.activity_level).tdee;
+
+    const ratios = MACRO_RATIOS_PUBLIC[dietary_type];
+    const goal_adjustment = getCalorieAdjustment(goal_type, profile.progress_pace);
+    const target_calories = tdee_estimate + goal_adjustment;
+
+    const daily_protein_target = Math.round((target_calories * ratios.protein) / 100 / 4);
+    const daily_fat_target     = Math.round((target_calories * ratios.fat)     / 100 / 9);
+    const daily_carb_target    = Math.round((target_calories * ratios.carbs)   / 100 / 4);
+    const daily_calorie_target = deriveGoalCalorieTarget({
+      daily_protein_target,
+      daily_carb_target,
+      daily_fat_target,
+    });
+
+    return { tdee_estimate, daily_protein_target, daily_carb_target, daily_fat_target, daily_calorie_target };
+  }
+
+  async setupProfile(user_id: string, payload: setupDto.SetupProfileRequest): Promise<setupDto.SetupProfileResponse> {
+    const exists = await this.repo.profileExists(user_id);
+    if (exists) {
+      throw new AppError(
+        "Profile already set up. Use the update endpoints to make changes.",
+        StatusCodes.CONFLICT,
+      );
+    }
+
+    const date_of_birth = new Date(payload.date_of_birth);
+    const age = deriveAge(date_of_birth);
+
+    const { tdee: tdee_estimate } = selectBMR(
+      payload.weight,
+      payload.height,
+      age,
+      payload.gender as any,
+      payload.activity_level as any,
+    );
+
+    const dietary_type = payload.dietary_type as DietaryType;
+    const goal_type: GoalType =
+      payload.target_weight != null
+        ? payload.target_weight < payload.weight
+          ? GoalType.LOSE_WEIGHT
+          : payload.target_weight > payload.weight
+            ? GoalType.GAIN_MUSCLE
+            : GoalType.MAINTAIN
+        : payload.goal_type as GoalType;
+    const progress_pace = payload.progress_pace as any;
+
+    const ratios = MACRO_RATIOS_PUBLIC[dietary_type];
+    const goal_adjustment  = getCalorieAdjustment(goal_type, progress_pace);
+    const target_calories  = tdee_estimate + goal_adjustment;
+
+    const daily_protein_target = Math.round((target_calories * ratios.protein) / 100 / 4);
+    const daily_fat_target     = Math.round((target_calories * ratios.fat)     / 100 / 9);
+    const daily_carb_target    = Math.round((target_calories * ratios.carbs)   / 100 / 4);
+    const daily_calorie_target = deriveGoalCalorieTarget({
+      daily_protein_target,
+      daily_carb_target,
+      daily_fat_target,
+    });
+
+    const { profile, goals } = await this.repo.setupProfile({
+      user_id,
+      name: payload.name,
+      gender: payload.gender,
+      date_of_birth,
+      height: payload.height,
+      weight: payload.weight,
+      waist_cm: payload.waist_cm ?? undefined,
+      activity_level: payload.activity_level,
+      progress_pace,
+      cooking_skill: payload.cooking_skill,
+      body_type: payload.body_type ?? undefined,
+      time_zone: payload.time_zone,
+      goal_type,
+      dietary_type,
+      target_weight: payload.target_weight,
+      tdee_estimate,
+      daily_calorie_target: target_calories,
+      daily_protein_target,
+      daily_carb_target,
+      daily_fat_target,
+      water_goal_ml: Math.round(payload.weight * 35),
+    });
+
+    return {
+      profile: {
+        name: profile.name,
+        gender: profile.gender,
+        height: profile.height,
+        weight: profile.weight,
+        activity_level: profile.activity_level,
+        progress_pace: profile.progress_pace,
+        time_zone: profile.time_zone,
+      },
+      goals: {
+        daily_calorie_target,
+        daily_protein_target,
+        daily_carb_target,
+        daily_fat_target,
+        tdee_estimate,
+        goal_type: goals.goal_type!,
+        dietary_type: goals.dietary_type!,
+        adaptation_confidence: 0,
+      },
+    };
+  }
+
+  async getGoals(user_id: string) {
+    const goals = await this.repo.findGoals(user_id);
+    if (!goals) throw new AppError("User goals not found", StatusCodes.NOT_FOUND);
+    return goals;
+  }
+
+  async updateGoals(user_id: string, payload: goalDto.UpdateUserGoalsRequest) {
+    const { goals: existing, profile: userProfile } = await this.repo.findProfileAndGoals(user_id);
+
+    if (!existing) throw new AppError("User goals not found", StatusCodes.NOT_FOUND);
+    if (!userProfile) throw new AppError("User profile not found", StatusCodes.NOT_FOUND);
+
+    const derivedGoalType: GoalType | null =
+      payload.target_weight != null
+        ? payload.target_weight < userProfile.weight
+          ? GoalType.LOSE_WEIGHT
+          : payload.target_weight > userProfile.weight
+            ? GoalType.GAIN_MUSCLE
+            : GoalType.MAINTAIN
+        : null;
+
+    const resolvedGoalType = derivedGoalType ?? (payload.goal_type as GoalType | undefined) ?? (existing.goal_type as GoalType);
+    const goal_or_diet_changed =
+      resolvedGoalType !== existing.goal_type || payload.dietary_type !== undefined;
+
+    let macro_update: Record<string, any> = {};
+
+    if (goal_or_diet_changed) {
+      const new_dietary_type = (payload.dietary_type ?? existing.dietary_type) as DietaryType;
+      if (resolvedGoalType && new_dietary_type) {
+        const recalc = await this.recalc_macros(user_id, resolvedGoalType, new_dietary_type);
+        if (recalc) macro_update = recalc;
+      }
+    } else if (
+      payload.daily_protein_target !== undefined ||
+      payload.daily_carb_target    !== undefined ||
+      payload.daily_fat_target     !== undefined
+    ) {
+      const new_macros = {
+        daily_protein_target: payload.daily_protein_target ?? existing.daily_protein_target,
+        daily_carb_target:    payload.daily_carb_target    ?? existing.daily_carb_target,
+        daily_fat_target:     payload.daily_fat_target     ?? existing.daily_fat_target,
+      };
+      macro_update = {
+        ...new_macros,
+        daily_calorie_target: deriveGoalCalorieTarget(new_macros),
+      };
+    }
+
+    return this.repo.updateGoals(user_id, {
+      ...(resolvedGoalType !== existing.goal_type && { goal_type: resolvedGoalType }),
+      ...(payload.target_weight  !== undefined && { target_weight:  payload.target_weight }),
+      ...(payload.dietary_type   !== undefined && { dietary_type:   payload.dietary_type as unknown as DietaryType }),
+      ...macro_update,
+    } as any);
+  }
+
+  async recalculateGoals(user_id: string) {
+    const { profile: userProfile, goals } = await this.repo.findProfileAndGoals(user_id);
+
+    if (!userProfile) throw new AppError("User profile not found", StatusCodes.NOT_FOUND);
+    if (!goals) throw new AppError("User goals not found", StatusCodes.NOT_FOUND);
+
+    const age = deriveAge(userProfile.date_of_birth);
+    const recalculatedMacros = calcDefaultMacroTargets(
+      userProfile.weight,
+      userProfile.height,
+      age,
+      userProfile.gender,
+      userProfile.activity_level,
+      goals.goal_type  || GoalType.MAINTAIN,
+      userProfile.progress_pace,
+      goals.dietary_type || DietaryType.BALANCED,
+    );
+
+    const dailyCalorieTarget = deriveGoalCalorieTarget({
+      daily_protein_target: recalculatedMacros.protein_grams,
+      daily_carb_target:    recalculatedMacros.carb_grams,
+      daily_fat_target:     recalculatedMacros.fat_grams,
+    });
+
+    return this.repo.updateGoals(user_id, {
+      daily_protein_target: recalculatedMacros.protein_grams,
+      daily_carb_target:    recalculatedMacros.carb_grams,
+      daily_fat_target:     recalculatedMacros.fat_grams,
+      daily_calorie_target: dailyCalorieTarget,
+    } as any);
+  }
+
+  async getGoalsStatus(user_id: string) {
+    const goals = await this.repo.findGoals(user_id);
+    if (!goals) throw new AppError("User goals not found", StatusCodes.NOT_FOUND);
+
+    const recent_logs = await this.repo.getRecentLogs(user_id, 30);
+
+    let streak = 0;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    for (let i = 0; i < recent_logs.length; i++) {
+      const log = recent_logs[i];
+      if (!log) break;
+      const expected = new Date(today);
+      expected.setDate(today.getDate() - i);
+      const log_date = new Date(log.date);
+      log_date.setHours(0, 0, 0, 0);
+      if (log_date.getTime() !== expected.getTime()) break;
+      if (!log.total_calories || log.total_calories <= 0) break;
+      if (log.measurement_id == null) break;
+      streak++;
+    }
+
+    return {
+      tdee_estimate:              goals.tdee_estimate    ?? null,
+      daily_calorie_target:       goals.daily_calorie_target ?? null,
+      adaptation_confidence:      goals.adaptation_confidence,
+      last_adapted_at:            goals.last_adapted_at  ?? null,
+      adaptation_offset:          goals.adaptation_offset ?? null,
+      plateau_detected:           goals.plateau_detected_at != null,
+      streak_days:                streak,
+      days_until_next_adaptation: days_until_next_adaptation(goals.last_adapted_at ?? null),
+    };
+  }
+}

@@ -8,6 +8,9 @@ import {
   handleApprovalResult,
   handleApprovalFailed,
 } from "../../../queues/mealApprovalConsumer";
+import { PrismaMealApprovalRepository } from "../../../repositories/prisma/PrismaMealApprovalRepository";
+
+const approvalRepo = new PrismaMealApprovalRepository(db);
 
 const BASE = "/api/admin/meals";
 const ANALYTICS_BASE = "/api/admin/analytics";
@@ -261,7 +264,7 @@ describe("Consumer: handleApprovalResult", () => {
       },
     });
 
-    await handleApprovalResult({ meal_id: meal.id, approved: true });
+    await handleApprovalResult(approvalRepo, { meal_id: meal.id, approved: true });
 
     const updated = await db.mealPublicRequest.findUnique({ where: { id: req.id } });
     const visibility = await db.mealVisibility.findUnique({ where: { meal_id: meal.id } });
@@ -283,7 +286,7 @@ describe("Consumer: handleApprovalResult", () => {
       },
     });
 
-    await handleApprovalResult({
+    await handleApprovalResult(approvalRepo, {
       meal_id: meal.id,
       approved: false,
       failed_stage: "text_toxicity",
@@ -316,7 +319,7 @@ describe("Consumer: handleApprovalResult", () => {
     });
 
     // Worker comes back with a rejection — should be ignored
-    await handleApprovalResult({ meal_id: meal.id, approved: false });
+    await handleApprovalResult(approvalRepo, { meal_id: meal.id, approved: false });
 
     const visibility = await db.mealVisibility.findUnique({ where: { meal_id: meal.id } });
     // Admin's approval must not be overwritten
@@ -328,7 +331,7 @@ describe("Consumer: handleApprovalResult", () => {
 
   it("worker result for non-existent meal is handled without throwing", async () => {
     await expect(
-      handleApprovalResult({ meal_id: "non-existent-id", approved: true }),
+      handleApprovalResult(approvalRepo, { meal_id: "non-existent-id", approved: true }),
     ).resolves.toBeUndefined();
   });
 });
@@ -346,7 +349,7 @@ describe("Consumer: handleApprovalFailed", () => {
       },
     });
 
-    await handleApprovalFailed(meal.id);
+    await handleApprovalFailed(approvalRepo, meal.id);
 
     const updated = await db.mealPublicRequest.findUnique({ where: { id: req.id } });
     expect(updated?.status).toBe(MealPublicRequestStatus.PENDING_ADMIN);
@@ -364,7 +367,7 @@ describe("Consumer: handleApprovalFailed", () => {
       },
     });
 
-    await expect(handleApprovalFailed(meal.id)).resolves.toBeUndefined();
+    await expect(handleApprovalFailed(approvalRepo, meal.id)).resolves.toBeUndefined();
 
     await db.meal.delete({ where: { id: meal.id } });
   });

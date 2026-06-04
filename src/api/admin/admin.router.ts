@@ -5,10 +5,19 @@ import { sendError, sendSuccess } from "../../utils/send_response";
 import { StatusCodes } from "http-status-codes";
 import { AccountStatus, Role } from "@prisma/client";
 import { AdminService } from "./admin.service";
+import { PrismaAdminRepository } from "../../repositories/prisma/PrismaAdminRepository";
+import { ReminderNotificationService } from "../../lib/notification.adapter";
+import { PrismaUserRepository } from "../../repositories/prisma/PrismaUserRepository";
+import { sendEmail } from "../../queues/email.publisher";
+import { db } from "../../lib/db";
 
 export const admin_router: Router = express.Router();
 
-const admin_service = new AdminService();
+const admin_service = new AdminService(
+  new PrismaAdminRepository(db),
+  sendEmail,
+  new ReminderNotificationService(new PrismaUserRepository(db)),
+);
 
 admin_router.use(auth_middleware);
 admin_router.use(onlyAdmin);
@@ -172,7 +181,9 @@ admin_router.get("/meals", async (req, res) => {
     type,
     is_approved !== undefined ? is_approved === "true" : undefined,
     is_public !== undefined ? is_public === "true" : undefined,
-    is_public_requested !== undefined ? is_public_requested === "true" : undefined,
+    is_public_requested !== undefined
+      ? is_public_requested === "true"
+      : undefined,
   );
 
   return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
@@ -210,7 +221,11 @@ admin_router.patch("/meals/:meal_id/approve", async (req: Request, res) => {
     });
   }
 
-  if (!is_public && rejection_reason !== undefined && typeof rejection_reason !== "string") {
+  if (
+    !is_public &&
+    rejection_reason !== undefined &&
+    typeof rejection_reason !== "string"
+  ) {
     return sendError({
       res,
       statusCode: StatusCodes.BAD_REQUEST,
@@ -467,7 +482,10 @@ admin_router.get("/ai-interactions", async (req, res) => {
 // ─── Analytics ─────────────────────────────────────────────────────────────
 
 admin_router.get("/analytics/user-growth", async (req, res) => {
-  const { granularity = "daily", days = "30" } = req.query as Record<string, string>;
+  const { granularity = "daily", days = "30" } = req.query as Record<
+    string,
+    string
+  >;
 
   if (!["daily", "weekly", "monthly"].includes(granularity)) {
     return sendError({
@@ -557,7 +575,11 @@ admin_router.post("/actions/send-email", async (req: Request, res) => {
     });
   }
 
-  const result = await admin_service.send_admin_email(user_id, subject.trim(), body);
+  const result = await admin_service.send_admin_email(
+    user_id,
+    subject.trim(),
+    body,
+  );
   return sendSuccess({
     res,
     statusCode: StatusCodes.OK,
@@ -598,7 +620,12 @@ admin_router.post("/actions/send-notification", async (req: Request, res) => {
     });
   }
 
-  const result = await admin_service.send_admin_notification(user_id, title.trim(), body, data);
+  const result = await admin_service.send_admin_notification(
+    user_id,
+    title.trim(),
+    body,
+    data,
+  );
   return sendSuccess({
     res,
     statusCode: StatusCodes.OK,

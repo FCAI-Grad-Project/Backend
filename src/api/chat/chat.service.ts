@@ -1,57 +1,43 @@
-import { db } from "../../lib/db";
-import { llm } from "../../lib/llm";
 import { env } from "../../config/env";
 import { AppError, NotFoundError } from "../../errors/app.error";
 import { DateTime } from "luxon";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
 import type { AIReportReason } from "@prisma/client";
+import type { IChatRepository } from "../../repositories/interfaces/IChatRepository";
+import type { ILLMClient } from "../../interfaces/ILLMClient";
 
 export class ChatService {
+  constructor(
+    private repo: IChatRepository,
+    private llm: ILLMClient,
+  ) {}
+
   async get_sessions(user_id: string, page: number, limit: number) {
     const [sessions, total] = await Promise.all([
-      db.chatSession.findMany({
-        where: { user_id },
-        orderBy: { updated_at: "desc" },
-        skip: (page - 1) * limit,
-        take: limit,
-        select: {
-          id: true,
-          title: true,
-          created_at: true,
-          updated_at: true,
-          _count: { select: { interactions: true } },
-        },
-      }),
-      db.chatSession.count({ where: { user_id } }),
+      this.repo.findSessions(user_id, (page - 1) * limit, limit),
+      this.repo.countSessions(user_id),
     ]);
     return { sessions, total, page, limit };
   }
 
   async create_session(user_id: string, title?: string) {
-    return db.chatSession.create({
-      data: { user_id, title: title?.trim() || "New Chat" },
-    });
+    return this.repo.createSession(user_id, title?.trim() || "New Chat");
   }
 
   async get_session(user_id: string, session_id: string) {
-    const session = await db.chatSession.findFirst({
-      where: { id: session_id, user_id },
-    });
+    const session = await this.repo.findSession(user_id, session_id);
     if (!session) throw new NotFoundError("Session not found");
     return session;
   }
 
   async rename_session(user_id: string, session_id: string, title: string) {
     await this.get_session(user_id, session_id);
-    return db.chatSession.update({
-      where: { id: session_id },
-      data: { title },
-    });
+    return this.repo.updateSession(session_id, { title });
   }
 
   async delete_session(user_id: string, session_id: string) {
     await this.get_session(user_id, session_id);
-    await db.chatSession.delete({ where: { id: session_id } });
+    await this.repo.deleteSession(session_id);
   }
 
   async get_session_messages(
@@ -62,22 +48,8 @@ export class ChatService {
   ) {
     await this.get_session(user_id, session_id);
     const [interactions, total] = await Promise.all([
-      db.aIInteraction.findMany({
-        where: { session_id },
-        orderBy: { created_at: "asc" },
-        skip: (page - 1) * limit,
-        take: limit,
-        select: {
-          id: true,
-          user_message: true,
-          ai_response: true,
-          meal_id: true,
-          is_reported: true,
-          report_reason: true,
-          created_at: true,
-        },
-      }),
-      db.aIInteraction.count({ where: { session_id } }),
+      this.repo.findInteractions(session_id, (page - 1) * limit, limit),
+      this.repo.countInteractions(session_id),
     ]);
     return { interactions, total, page, limit };
   }
@@ -88,31 +60,19 @@ export class ChatService {
     reason: AIReportReason,
     details?: string,
   ) {
-    const interaction = await db.aIInteraction.findFirst({
-      where: { id: interaction_id, user_id },
-    });
+    const interaction = await this.repo.findInteraction(interaction_id, user_id);
     if (!interaction) throw new NotFoundError("Interaction not found");
     if (interaction.is_reported) throw new AppError("Already reported", 409);
 
-    return db.aIInteraction.update({
-      where: { id: interaction_id },
-      data: {
-        is_reported: true,
-        report_reason: reason,
-        report_details: details ?? null,
-      },
+    return this.repo.updateInteraction(interaction_id, {
+      is_reported: true,
+      report_reason: reason,
+      report_details: details ?? null,
     });
   }
 
   private async build_system_prompt(user_id: string): Promise<string> {
-    const user = await db.user.findUnique({
-      where: { id: user_id },
-      include: {
-        profile: true,
-        goals: true,
-        allergies: { include: { allergy: true } },
-      },
-    });
+    const user = await this.repo.getUserLLMContext(user_id);
     if (!user) throw new NotFoundError("User not found");
 
     const profile = user.profile;
@@ -121,9 +81,7 @@ export class ChatService {
     const today = DateTime.now().setZone(tz).toISODate();
 
     const daily_log = today
-      ? await db.dailyLog.findUnique({
-          where: { user_id_date: { user_id, date: new Date(today) } },
-        })
+      ? await this.repo.getDailyLogForLLM(user_id, today)
       : null;
 
     const lines: string[] = [
@@ -132,8 +90,7 @@ export class ChatService {
 
     if (profile) {
       const age = Math.floor(
-        DateTime.now().diff(DateTime.fromJSDate(profile.date_of_birth), "years")
-          .years,
+        DateTime.now().diff(DateTime.fromJSDate(profile.date_of_birth), "years").years,
       );
       lines.push(
         "",
@@ -188,7 +145,7 @@ export class ChatService {
         `- Protein: ${daily_log.total_protein.toFixed(1)} g / ${goals?.daily_protein_target.toFixed(1) ?? "?"} g`,
         `- Carbs: ${daily_log.total_carbs.toFixed(1)} g / ${goals?.daily_carb_target.toFixed(1) ?? "?"} g`,
         `- Fat: ${daily_log.total_fat.toFixed(1)} g / ${goals?.daily_fat_target.toFixed(1) ?? "?"} g`,
-        `- Water: ${daily_log.water_ml} ml`,
+        `- Water: ${daily_log.water_ml ?? 0} ml`,
       );
     }
 
@@ -204,13 +161,7 @@ export class ChatService {
   }
 
   private async build_meal_context(meal_id: string): Promise<string> {
-    const meal = await db.meal.findUnique({
-      where: { id: meal_id },
-      include: {
-        ingredients: { include: { ingredient: true } },
-        tags: { include: { tag: true } },
-      },
-    });
+    const meal = await this.repo.getMealLLMContext(meal_id);
     if (!meal) return "";
 
     const kcal = (
@@ -256,12 +207,7 @@ export class ChatService {
 
     const [system_prompt, history, meal_context] = await Promise.all([
       this.build_system_prompt(user_id),
-      db.aIInteraction.findMany({
-        where: { session_id },
-        orderBy: { created_at: "desc" },
-        take: 20,
-        select: { user_message: true, ai_response: true },
-      }),
+      this.repo.getRecentHistory(session_id, 20),
       meal_id ? this.build_meal_context(meal_id) : Promise.resolve(""),
     ]);
 
@@ -278,7 +224,7 @@ export class ChatService {
 
     messages.push({ role: "user", content: content + meal_context });
 
-    const stream = await llm.chat.completions.create({
+    const stream = await this.llm.chat.completions.create({
       model: env.llm.model,
       messages,
       stream: true,
@@ -293,37 +239,25 @@ export class ChatService {
       }
     }
 
+    const title_info = await this.repo.getSessionTitleInfo(session_id);
+    const is_first = title_info?.interaction_count === 0;
+    const auto_title =
+      is_first && title_info?.title === "New Chat"
+        ? content.slice(0, 60).trimEnd() + (content.length > 60 ? "…" : "")
+        : undefined;
+
     const [interaction] = await Promise.all([
-      db.aIInteraction.create({
-        data: {
-          user_id,
-          session_id,
-          user_message: content,
-          ai_response: full_response,
-          meal_id: meal_id ?? null,
-        },
+      this.repo.createInteraction({
+        user_id,
+        session_id,
+        user_message: content,
+        ai_response: full_response,
+        meal_id: meal_id ?? null,
       }),
-      // Auto-title from first message; always bump updated_at
-      db.chatSession
-        .findUnique({
-          where: { id: session_id },
-          select: { title: true, _count: { select: { interactions: true } } },
-        })
-        .then((s) => {
-          const is_first = s?._count.interactions === 0;
-          const auto_title =
-            is_first && s?.title === "New Chat"
-              ? content.slice(0, 60).trimEnd() +
-                (content.length > 60 ? "…" : "")
-              : undefined;
-          return db.chatSession.update({
-            where: { id: session_id },
-            data: {
-              updated_at: new Date(),
-              ...(auto_title ? { title: auto_title } : {}),
-            },
-          });
-        }),
+      this.repo.updateSession(session_id, {
+        updated_at: new Date(),
+        ...(auto_title ? { title: auto_title } : {}),
+      }),
     ]);
 
     return { interaction_id: interaction.id, session_id };

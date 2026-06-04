@@ -3,10 +3,13 @@ import { StatusCodes } from "http-status-codes";
 import { auth_middleware } from "../../middleware/auth.middleware";
 import { sendSuccess, sendError } from "../../utils/send_response";
 import { ChatService } from "./chat.service";
+import { db } from "../../lib/db";
+import { llm } from "../../lib/llm";
+import { PrismaChatRepository } from "../../repositories/prisma/PrismaChatRepository";
 import { z } from "zod";
 import type { AIReportReason } from "@prisma/client";
 
-const chat_service = new ChatService();
+const chat_service = new ChatService(new PrismaChatRepository(db), llm);
 export const chat_router: Router = express.Router();
 
 const ReportSchema = z.object({

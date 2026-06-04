@@ -3,6 +3,10 @@ import { auth_middleware } from "../../middleware/auth.middleware";
 import { sendError, sendSuccess } from "../../utils/send_response";
 import { StatusCodes } from "http-status-codes";
 import { LogService } from "./log.service";
+import { db } from "../../lib/db";
+import { PrismaLogRepository } from "../../repositories/prisma/PrismaLogRepository";
+import { AdaptationService } from "../goals/adaptation.service";
+import { PrismaAdaptationRepository } from "../../repositories/prisma/PrismaAdaptationRepository";
 import {
   AddIngredientEntryBody,
   AddMealEntryBody,
@@ -24,7 +28,12 @@ import {
 } from "../../models/DTOs/log.types";
 import { validateRequest } from "../../middleware/validateRequest";
 
-const log_service = new LogService();
+const adaptationService = new AdaptationService(
+  new PrismaAdaptationRepository(db),
+);
+const log_service = new LogService(new PrismaLogRepository(db), (user_id) =>
+  adaptationService.maybe_adapt(user_id),
+);
 export const daily_log: Router = express.Router();
 
 daily_log.get(

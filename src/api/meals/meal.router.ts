@@ -17,13 +17,20 @@ import {
   type UpdateTagInput,
 } from "../../models/DTOs/meal.types";
 import { MealService } from "./meal.service";
+import { PrismaMealRepository } from "../../repositories/prisma/PrismaMealRepository";
+import { S3StorageService } from "../../lib/s3.adapter";
+import { publishMealForApproval } from "../../queues/mealApprovalPublisher";
 import { upload } from "../../middleware/upload.handler";
 import logger from "../../utils/logger";
 import { adminOrCreator } from "../../middleware/authorization.middleware";
 import { db } from "../../lib/db";
 import { Role } from "@prisma/client";
 
-const meal_service = new MealService();
+const meal_service = new MealService(
+  new PrismaMealRepository(db),
+  new S3StorageService(),
+  publishMealForApproval,
+);
 export const meal_router: Router = express.Router();
 
 // NOTE: static routes FIRST

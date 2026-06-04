@@ -4,10 +4,8 @@ import type { Server } from "http";
 import jwt from "jsonwebtoken";
 import { env } from "../../config/env";
 import { ChatService } from "./chat.service";
-import { db } from "../../lib/db";
+import { NotFoundError } from "../../errors/app.error";
 import logger from "../../utils/logger";
-
-const chat_service = new ChatService();
 
 // How long an unauthenticated connection has to send the auth frame before we close it
 const AUTH_TIMEOUT_MS = 10_000;
@@ -41,7 +39,7 @@ function verify_token(token: string): AuthenticatedUser | null {
   }
 }
 
-export function attach_chat_websocket(server: Server) {
+export function attach_chat_websocket(server: Server, chat_service: ChatService) {
   const wss = new WebSocketServer({ noServer: true });
 
   server.on("upgrade", (req, socket, head) => {
@@ -50,7 +48,6 @@ export function attach_chat_websocket(server: Server) {
       socket.destroy();
       return;
     }
-    // Accept all upgrade requests — auth happens on the first frame
     wss.handleUpgrade(req, socket as never, head, (ws) => {
       wss.emit("connection", ws, req);
     });
@@ -60,14 +57,9 @@ export function attach_chat_websocket(server: Server) {
     let user: AuthenticatedUser | null = null;
     let is_processing = false;
 
-    // Close unauthenticated connections that never send an auth frame
     const auth_timeout = setTimeout(() => {
       if (!user) {
-        send(ws, {
-          type: "error",
-          message: "Authentication timeout",
-          code: "AUTH_TIMEOUT",
-        });
+        send(ws, { type: "error", message: "Authentication timeout", code: "AUTH_TIMEOUT" });
         ws.close(1008, "Authentication timeout");
       }
     }, AUTH_TIMEOUT_MS);
@@ -81,23 +73,14 @@ export function attach_chat_websocket(server: Server) {
         return;
       }
 
-      // --- Auth frame (must be first) ---
       if (msg.type === "auth") {
         if (user) {
-          send(ws, {
-            type: "error",
-            message: "Already authenticated",
-            code: "ALREADY_AUTHED",
-          });
+          send(ws, { type: "error", message: "Already authenticated", code: "ALREADY_AUTHED" });
           return;
         }
         const decoded = verify_token(msg.token);
         if (!decoded) {
-          send(ws, {
-            type: "error",
-            message: "Invalid or expired token",
-            code: "AUTH_FAILED",
-          });
+          send(ws, { type: "error", message: "Invalid or expired token", code: "AUTH_FAILED" });
           ws.close(1008, "Unauthorized");
           return;
         }
@@ -107,13 +90,8 @@ export function attach_chat_websocket(server: Server) {
         return;
       }
 
-      // --- All other messages require auth ---
       if (!user) {
-        send(ws, {
-          type: "error",
-          message: "Send an auth frame first",
-          code: "UNAUTHENTICATED",
-        });
+        send(ws, { type: "error", message: "Send an auth frame first", code: "UNAUTHENTICATED" });
         return;
       }
 
@@ -128,11 +106,7 @@ export function attach_chat_websocket(server: Server) {
       }
 
       if (is_processing) {
-        send(ws, {
-          type: "error",
-          message: "Still processing previous message",
-          code: "BUSY",
-        });
+        send(ws, { type: "error", message: "Still processing previous message", code: "BUSY" });
         return;
       }
 
@@ -149,23 +123,17 @@ export function attach_chat_websocket(server: Server) {
         if (!session_id) {
           const session = await chat_service.create_session(user.id);
           session_id = session.id;
-          send(ws, {
-            type: "session_created",
-            session_id: session.id,
-            title: session.title,
-          });
+          send(ws, { type: "session_created", session_id: session.id, title: session.title });
         } else {
-          const session = await db.chatSession.findFirst({
-            where: { id: session_id, user_id: user.id },
-          });
-          if (!session) {
-            send(ws, {
-              type: "error",
-              message: "Session not found",
-              code: "SESSION_NOT_FOUND",
-            });
-            is_processing = false;
-            return;
+          try {
+            await chat_service.get_session(user.id, session_id);
+          } catch (err) {
+            if (err instanceof NotFoundError) {
+              send(ws, { type: "error", message: "Session not found", code: "SESSION_NOT_FOUND" });
+              is_processing = false;
+              return;
+            }
+            throw err;
           }
         }
 
@@ -177,11 +145,7 @@ export function attach_chat_websocket(server: Server) {
           on_chunk: (chunk) => send(ws, { type: "chunk", content: chunk }),
         });
 
-        send(ws, {
-          type: "done",
-          interaction_id: result.interaction_id,
-          session_id: result.session_id,
-        });
+        send(ws, { type: "done", interaction_id: result.interaction_id, session_id: result.session_id });
       } catch (err: unknown) {
         logger.error(err, "Chat WS processing error");
         send(ws, { type: "error", message: "Failed to process message" });

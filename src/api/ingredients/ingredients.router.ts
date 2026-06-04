@@ -5,6 +5,8 @@ import { auth_middleware } from "../../middleware/auth.middleware";
 import { sendError, sendSuccess } from "../../utils/send_response";
 import { StatusCodes } from "http-status-codes";
 import { IngredientService } from "./ingredient.service";
+import { PrismaIngredientRepository } from "../../repositories/prisma/PrismaIngredientRepository";
+import { S3StorageService } from "../../lib/s3.adapter";
 import { validateRequest } from "../../middleware/validateRequest";
 import {
   AddAlternativesSchema,
@@ -21,7 +23,10 @@ import { db } from "../../lib/db";
 import { upload } from "../../middleware/upload.handler";
 import logger from "../../utils/logger";
 
-const ing_service = new IngredientService();
+const ing_service = new IngredientService(
+  new PrismaIngredientRepository(db),
+  new S3StorageService(),
+);
 export const ingredients_router: Router = express.Router();
 
 ingredients_router.get("/", async (req, res) => {

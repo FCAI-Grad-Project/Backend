@@ -1,4 +1,5 @@
-import type { ChatSession, AIInteraction, AIReportReason, Prisma } from "@prisma/client";
+import type { ChatSession, AIInteraction, Prisma } from "@prisma/client";
+import type { AIReportReason } from "../../models/enums";
 
 export type SessionSummary = {
   id: string;

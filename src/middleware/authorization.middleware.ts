@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
-import { Role } from "@prisma/client";
+import { Role } from "../models/enums";
 import { sendError } from "../utils/send_response";
 import { StatusCodes } from "http-status-codes";
 

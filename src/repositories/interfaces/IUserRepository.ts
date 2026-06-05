@@ -1,4 +1,17 @@
-import type { Prisma, AccountStatus } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
+import type { AccountStatus } from "../../models/enums";
+
+export type UpdateProfileData = {
+  activity_level?: string;
+  cooking_skill?: string;
+  date_of_birth?: Date;
+  gender?: string;
+  height?: number;
+  name?: string;
+  progress_pace?: string;
+  time_zone?: string;
+  weight?: number;
+};
 
 export type UserWithProfile = Prisma.UserGetPayload<{
   include: { profile: true };
@@ -10,7 +23,7 @@ export type UserProfileWithSettings = Prisma.UserProfileGetPayload<{
 
 export interface IUserRepository {
   findById(user_id: string): Promise<UserWithProfile | null>;
-  updateProfile(user_id: string, data: Prisma.UserProfileUpdateInput): Promise<any>;
+  updateProfile(user_id: string, data: UpdateProfileData): Promise<any>;
   updateAvatarKey(user_id: string, key: string | null): Promise<void>;
   getSettings(user_id: string): Promise<any | null>;
   updateSettings(user_id: string, data: any): Promise<any>;

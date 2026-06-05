@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, mock } from "bun:test";
-import { GoalType, DietaryType, ActivityLevel, Gender, ProgressPace } from "@prisma/client";
+import { GoalType, DietaryType, ActivityLevel, Gender, ProgressPace } from "../../../models/enums";
 import type { UserGoals, UserProfile } from "@prisma/client";
 import { GoalService } from "../goal.service";
 import type { IGoalRepository } from "../../../repositories/interfaces/IGoalRepository";

@@ -1,8 +1,7 @@
 import type { IDeviceRepository } from "../../repositories/interfaces/IDeviceRepository";
 import type { INotificationService } from "../../interfaces/INotificationService";
 import type { IEmailSender } from "../../interfaces/IEmailSender";
-import { AppError } from "../../errors/app.error";
-import { StatusCodes } from "http-status-codes";
+import { BadRequestError } from "../../errors/app.error";
 
 export class DeviceService {
   constructor(
@@ -13,10 +12,10 @@ export class DeviceService {
 
   async registerToken(user_id: string, token: string, platform: string): Promise<void> {
     if (!token || !platform) {
-      throw new AppError("token and platform are required", StatusCodes.BAD_REQUEST);
+      throw new BadRequestError("token and platform are required");
     }
     if (platform !== "android" && platform !== "ios" && platform !== "web") {
-      throw new AppError("platform must be 'android' or 'ios' or web", StatusCodes.BAD_REQUEST);
+      throw new BadRequestError("platform must be 'android' or 'ios' or web");
     }
     await this.repo.upsertToken(user_id, token, platform);
   }
@@ -35,7 +34,7 @@ export class DeviceService {
   }
 
   async removeToken(user_id: string, token: string): Promise<void> {
-    if (!token) throw new AppError("token is required", StatusCodes.BAD_REQUEST);
+    if (!token) throw new BadRequestError("token is required");
     await this.repo.deleteToken(user_id, token);
   }
 }

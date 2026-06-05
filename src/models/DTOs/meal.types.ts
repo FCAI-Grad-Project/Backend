@@ -1,4 +1,4 @@
-import { MealPublicRequestStatus, MealType } from "@prisma/client";
+import { MealPublicRequestStatus, MealType } from "../enums";
 import z from "zod";
 
 const MealTypeEnum = z.enum(["BREAKFAST", "LUNCH", "DINNER", "SNACK"]);
@@ -109,8 +109,8 @@ export const UpdateTagSchema = TagBaseSchema.partial();
 export type UpdateTagInput = z.infer<typeof UpdateTagSchema>;
 
 export const MealSearchQuerySchema = z.object({
-  page: z.string().optional().transform((v) => (v ? Number(v) : 1)),
-  limit: z.string().optional().transform((v) => (v ? Number(v) : 10)),
+  page: z.string().optional().transform((v) => (v ? Number(v) : 1)).pipe(z.number().int().min(1)),
+  limit: z.string().optional().transform((v) => (v ? Number(v) : 10)).pipe(z.number().int().min(1).max(100)),
   search: z.string().optional(),
   type: z.string().optional(),
   tag: z.string().optional(),

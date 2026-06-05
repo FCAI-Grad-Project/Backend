@@ -5,17 +5,11 @@ services:
       dockerfile: Dockerfile.dev
 
     container_name: bun-app
-
     restart: unless-stopped
-
     ports:
       - "${PORT}:3000"
-
     env_file:
       - .env
-
-    environment:
-      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase-service-account.json
 
     volumes:
       - ./secrets/firebase-service-account.json:/run/secrets/firebase-service-account.json:ro
@@ -33,6 +27,8 @@ services:
         condition: service_started
       minio:
         condition: service_started
+      rabbitmq:
+        condition: service_healthy
 
   postgres:
     image: postgres:16-alpine
@@ -93,6 +89,10 @@ services:
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS} 
     networks:
       - project
+    healthcheck:
+      test: rabbitmq-diagnostics check_port_connectivity
+      interval: 10s
+      retries: 5
 
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq

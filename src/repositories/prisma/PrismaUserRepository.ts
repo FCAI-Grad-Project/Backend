@@ -1,5 +1,5 @@
 import type { PrismaClient, Prisma, Severity } from "@prisma/client";
-import type { IUserRepository } from "../interfaces/IUserRepository";
+import type { IUserRepository, UpdateProfileData } from "../interfaces/IUserRepository";
 
 export class PrismaUserRepository implements IUserRepository {
   constructor(private db: PrismaClient) {}
@@ -11,8 +11,11 @@ export class PrismaUserRepository implements IUserRepository {
     });
   }
 
-  async updateProfile(user_id: string, data: Prisma.UserProfileUpdateInput) {
-    return this.db.userProfile.update({ where: { user_id }, data });
+  async updateProfile(user_id: string, data: UpdateProfileData) {
+    return this.db.userProfile.update({
+      where: { user_id },
+      data: data as Prisma.UserProfileUpdateInput,
+    });
   }
 
   async updateAvatarKey(user_id: string, key: string | null): Promise<void> {

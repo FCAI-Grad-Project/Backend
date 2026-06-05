@@ -2,8 +2,13 @@ import express, { type Request, type Router } from "express";
 import { onlyAdmin } from "../../middleware/authorization.middleware";
 import { auth_middleware } from "../../middleware/auth.middleware";
 import { sendError, sendSuccess } from "../../utils/send_response";
+import { validateRequest } from "../../middleware/validateRequest";
+import {
+  PaginationSchema,
+  type PaginationType,
+} from "../../models/DTOs/shared.types";
 import { StatusCodes } from "http-status-codes";
-import { AccountStatus, Role } from "@prisma/client";
+import { AccountStatus, Role } from "../../models/enums";
 import { AdminService } from "./admin.service";
 import { PrismaAdminRepository } from "../../repositories/prisma/PrismaAdminRepository";
 import { ReminderNotificationService } from "../../lib/notification.adapter";
@@ -31,14 +36,9 @@ admin_router.get("/stats", async (_req, res) => {
 
 // ─── Users ─────────────────────────────────────────────────────────────────
 
-admin_router.get("/users", async (req, res) => {
-  const {
-    page = "1",
-    limit = "10",
-    search,
-    role,
-    status,
-  } = req.query as Record<string, string>;
+admin_router.get("/users", validateRequest(PaginationSchema, "query"), async (req, res) => {
+  const { page, limit } = req.parsed.query as PaginationType;
+  const { search, role, status } = req.query as Record<string, string>;
 
   if (role && !Object.values(Role).includes(role as Role)) {
     return sendError({
@@ -59,13 +59,7 @@ admin_router.get("/users", async (req, res) => {
     });
   }
 
-  const result = await admin_service.get_users(
-    Number(page),
-    Number(limit),
-    search,
-    role,
-    status,
-  );
+  const result = await admin_service.get_users(page, limit, search, role, status);
 
   return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
 });
@@ -163,20 +157,14 @@ admin_router.delete("/users/:user_id/sessions", async (req, res) => {
 
 // ─── Meals ─────────────────────────────────────────────────────────────────
 
-admin_router.get("/meals", async (req, res) => {
-  const {
-    page = "1",
-    limit = "10",
-    search,
-    type,
-    is_approved,
-    is_public,
-    is_public_requested,
-  } = req.query as Record<string, string>;
+admin_router.get("/meals", validateRequest(PaginationSchema, "query"), async (req, res) => {
+  const { page, limit } = req.parsed.query as PaginationType;
+  const { search, type, is_approved, is_public, is_public_requested } =
+    req.query as Record<string, string>;
 
   const result = await admin_service.get_all_meals(
-    Number(page),
-    Number(limit),
+    page,
+    limit,
     search,
     type,
     is_approved !== undefined ? is_approved === "true" : undefined,
@@ -189,13 +177,10 @@ admin_router.get("/meals", async (req, res) => {
   return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
 });
 
-admin_router.get("/meals/pending", async (req, res) => {
-  const { page = "1", limit = "10" } = req.query as Record<string, string>;
+admin_router.get("/meals/pending", validateRequest(PaginationSchema, "query"), async (req, res) => {
+  const { page, limit } = req.parsed.query as PaginationType;
 
-  const result = await admin_service.get_pending_meals(
-    Number(page),
-    Number(limit),
-  );
+  const result = await admin_service.get_pending_meals(page, limit);
 
   return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
 });
@@ -251,18 +236,11 @@ admin_router.patch("/meals/:meal_id/approve", async (req: Request, res) => {
 
 // ─── Ingredient Types ──────────────────────────────────────────────────────
 
-admin_router.get("/ingredient-types", async (req, res) => {
-  const {
-    page = "1",
-    limit = "10",
-    search,
-  } = req.query as Record<string, string>;
+admin_router.get("/ingredient-types", validateRequest(PaginationSchema, "query"), async (req, res) => {
+  const { page, limit } = req.parsed.query as PaginationType;
+  const { search } = req.query as Record<string, string>;
 
-  const result = await admin_service.get_ingredient_types(
-    Number(page),
-    Number(limit),
-    search,
-  );
+  const result = await admin_service.get_ingredient_types(page, limit, search);
   return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
 });
 
@@ -308,18 +286,11 @@ admin_router.delete("/ingredient-types/:id", async (req, res) => {
 
 // ─── Allergies Catalog ─────────────────────────────────────────────────────
 
-admin_router.get("/allergies", async (req, res) => {
-  const {
-    page = "1",
-    limit = "10",
-    search,
-  } = req.query as Record<string, string>;
+admin_router.get("/allergies", validateRequest(PaginationSchema, "query"), async (req, res) => {
+  const { page, limit } = req.parsed.query as PaginationType;
+  const { search } = req.query as Record<string, string>;
 
-  const result = await admin_service.get_allergies(
-    Number(page),
-    Number(limit),
-    search,
-  );
+  const result = await admin_service.get_allergies(page, limit, search);
   return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
 });
 
@@ -358,20 +329,11 @@ admin_router.delete("/allergies/:id", async (req, res) => {
 
 // ─── Unit Conversions ──────────────────────────────────────────────────────
 
-admin_router.get("/unit-conversions", async (req, res) => {
-  const {
-    page = "1",
-    limit = "10",
-    from_unit,
-    to_unit,
-  } = req.query as Record<string, string>;
+admin_router.get("/unit-conversions", validateRequest(PaginationSchema, "query"), async (req, res) => {
+  const { page, limit } = req.parsed.query as PaginationType;
+  const { from_unit, to_unit } = req.query as Record<string, string>;
 
-  const result = await admin_service.get_unit_conversions(
-    Number(page),
-    Number(limit),
-    from_unit,
-    to_unit,
-  );
+  const result = await admin_service.get_unit_conversions(page, limit, from_unit, to_unit);
   return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
 });
 
@@ -436,18 +398,11 @@ admin_router.delete("/unit-conversions/:id", async (req, res) => {
 
 // ─── Reports ───────────────────────────────────────────────────────────────
 
-admin_router.get("/reports", async (req, res) => {
-  const {
-    page = "1",
-    limit = "10",
-    meal_id,
-  } = req.query as Record<string, string>;
+admin_router.get("/reports", validateRequest(PaginationSchema, "query"), async (req, res) => {
+  const { page, limit } = req.parsed.query as PaginationType;
+  const { meal_id } = req.query as Record<string, string>;
 
-  const result = await admin_service.get_meal_reports(
-    Number(page),
-    Number(limit),
-    meal_id,
-  );
+  const result = await admin_service.get_meal_reports(page, limit, meal_id);
 
   return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
 });
@@ -464,18 +419,11 @@ admin_router.delete("/reports/:user_id/:meal_id", async (req, res) => {
 
 // ─── AI Interactions ───────────────────────────────────────────────────────
 
-admin_router.get("/ai-interactions", async (req, res) => {
-  const {
-    page = "1",
-    limit = "10",
-    user_id,
-  } = req.query as Record<string, string>;
+admin_router.get("/ai-interactions", validateRequest(PaginationSchema, "query"), async (req, res) => {
+  const { page, limit } = req.parsed.query as PaginationType;
+  const { user_id } = req.query as Record<string, string>;
 
-  const result = await admin_service.get_ai_interactions(
-    Number(page),
-    Number(limit),
-    user_id,
-  );
+  const result = await admin_service.get_ai_interactions(page, limit, user_id);
   return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
 });
 
@@ -524,27 +472,19 @@ admin_router.get("/users/:user_id/stats", async (req, res) => {
   return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
 });
 
-admin_router.get("/users/:user_id/reports", async (req, res) => {
-  const { user_id } = req.params;
-  const { page = "1", limit = "10" } = req.query as Record<string, string>;
+admin_router.get("/users/:user_id/reports", validateRequest(PaginationSchema, "query"), async (req: Request, res) => {
+  const user_id = req.params.user_id as string;
+  const { page, limit } = req.parsed.query as PaginationType;
 
-  const result = await admin_service.get_user_meal_reports(
-    user_id,
-    Number(page),
-    Number(limit),
-  );
+  const result = await admin_service.get_user_meal_reports(user_id, page, limit);
   return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
 });
 
-admin_router.get("/users/:user_id/ai-reports", async (req, res) => {
-  const { user_id } = req.params;
-  const { page = "1", limit = "10" } = req.query as Record<string, string>;
+admin_router.get("/users/:user_id/ai-reports", validateRequest(PaginationSchema, "query"), async (req: Request, res) => {
+  const user_id = req.params.user_id as string;
+  const { page, limit } = req.parsed.query as PaginationType;
 
-  const result = await admin_service.get_user_ai_reports(
-    user_id,
-    Number(page),
-    Number(limit),
-  );
+  const result = await admin_service.get_user_ai_reports(user_id, page, limit);
   return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
 });
 

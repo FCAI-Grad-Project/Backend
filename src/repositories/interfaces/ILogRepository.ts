@@ -78,10 +78,15 @@ export type BodyMeasurementEntry = Prisma.BodyMeasurementGetPayload<{}>;
 
 export type UserProfileForMeasurement = Prisma.UserProfileGetPayload<{}>;
 
+export type DateRangeFilter = {
+  start?: Date;
+  end?: Date;
+};
+
 export interface ILogRepository {
   // Daily logs
-  findLogs(user_id: string, where: Prisma.DailyLogWhereInput, skip: number, take: number): Promise<DailyLogWithEntries[]>;
-  countLogs(user_id: string, where: Prisma.DailyLogWhereInput): Promise<number>;
+  findLogs(user_id: string, filter: DateRangeFilter, skip: number, take: number): Promise<DailyLogWithEntries[]>;
+  countLogs(user_id: string, filter: DateRangeFilter): Promise<number>;
   findLog(user_id: string, date: Date): Promise<DailyLogWithEntries | null>;
 
   // Meal log entries
@@ -173,8 +178,8 @@ export interface ILogRepository {
   updateWater(user_id: string, date: Date, new_value: number): Promise<{ water_ml: number | null }>;
 
   // Body measurements
-  findMeasurements(user_id: string, where: Prisma.BodyMeasurementWhereInput, skip: number, take: number): Promise<Array<{ weight_kg: number; height_cm: number | null; waist_cm: number | null }>>;
-  countMeasurements(where: Prisma.BodyMeasurementWhereInput): Promise<number>;
+  findMeasurements(user_id: string, filter: DateRangeFilter, skip: number, take: number): Promise<Array<{ weight_kg: number; height_cm: number | null; waist_cm: number | null }>>;
+  countMeasurements(user_id: string, filter: DateRangeFilter): Promise<number>;
   getUserProfile(user_id: string): Promise<UserProfileForMeasurement | null>;
   findLatestMeasurement(user_id: string): Promise<{ id: string; recorded_at: Date } | null>;
   findLatestMeasurementExcluding(user_id: string, exclude_id: string): Promise<BodyMeasurementEntry | null>;

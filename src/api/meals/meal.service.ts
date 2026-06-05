@@ -1,5 +1,12 @@
-import { MealPublicRequestStatus, Role, type MealType } from "@prisma/client";
-import { AppError } from "../../errors/app.error";
+import { MealPublicRequestStatus, Role, type MealType } from "../../models/enums";
+import {
+  AppError,
+  BadRequestError,
+  ForbiddenError,
+  NotFoundError,
+  UnauthorizedError,
+  UnprocessableError,
+} from "../../errors/app.error";
 import { StatusCodes } from "http-status-codes";
 import type {
   CreateMealInput,
@@ -13,6 +20,7 @@ import type { IStorageService } from "../../interfaces/IStorageService";
 import type { IMealApprovalPublisher } from "../../interfaces/IMealApprovalPublisher";
 import { env } from "../../config/env";
 import logger from "../../utils/logger";
+import { buildMeta } from "../../utils/paginate";
 
 export class MealService {
   constructor(
@@ -47,7 +55,7 @@ export class MealService {
     const isAdmin = requester_role === Role.ADMIN;
 
     if (!meal.visibility?.is_public && !isOwner && !isAdmin) {
-      throw new AppError("Forbidden", StatusCodes.FORBIDDEN);
+      throw new ForbiddenError("Forbidden");
     }
 
     const { publicRequests, ...mealRest } = meal;
@@ -60,29 +68,24 @@ export class MealService {
 
   async request_public(meal_id: string, user_id: string) {
     const meal = await this.repo.findById(meal_id);
-    if (!meal) throw new AppError("Meal not found", StatusCodes.NOT_FOUND);
+    if (!meal) throw new NotFoundError("Meal not found");
     if (meal.created_by !== user_id)
-      throw new AppError("Forbidden", StatusCodes.FORBIDDEN);
+      throw new ForbiddenError("Forbidden");
     if (meal.visibility?.is_public && meal.visibility?.is_approved)
-      throw new AppError("Meal is already public", StatusCodes.BAD_REQUEST);
+      throw new BadRequestError("Meal is already public");
 
     const active = await this.repo.findActivePublicRequest(meal_id);
     if (active)
-      throw new AppError(
-        "Public request is already pending",
-        StatusCodes.BAD_REQUEST,
-      );
+      throw new BadRequestError("Public request is already pending");
 
     if (env.server.env_type === "production") {
       if (!meal.image_key)
-        throw new AppError(
+        throw new UnprocessableError(
           "Meal must have an image before requesting public status",
-          StatusCodes.UNPROCESSABLE_ENTITY,
         );
       if (!meal.tags.length)
-        throw new AppError(
+        throw new UnprocessableError(
           "Meal must have at least one tag before requesting public status",
-          StatusCodes.UNPROCESSABLE_ENTITY,
         );
     }
 
@@ -134,14 +137,7 @@ export class MealService {
     ]);
     return {
       meals: await this.transformMeals(meals),
-      meta: {
-        total,
-        page: Number(page),
-        limit: Number(limit),
-        total_pages: Math.ceil(total / Number(limit)),
-        has_next: page * limit < total,
-        has_prev: page > 1,
-      },
+      meta: buildMeta(page, limit, total),
     };
   }
 
@@ -173,20 +169,13 @@ export class MealService {
 
     return {
       meals: await this.transformMeals(sorted),
-      meta: {
-        total,
-        page,
-        limit,
-        total_pages: Math.ceil(total / limit),
-        has_next: page * limit < total,
-        has_prev: page > 1,
-      },
+      meta: buildMeta(page, limit, total),
     };
   }
 
   async create_meal(meal: CreateMealInput, user_id: string) {
     const user = await this.repo.findUserById(user_id);
-    if (!user) throw new AppError("User not found", StatusCodes.NOT_FOUND);
+    if (!user) throw new NotFoundError("User not found");
 
     const isAdmin = user.role === "ADMIN";
     const ingredientIds = meal.ingredients?.map((i) => i.ingredient_id) ?? [];
@@ -197,9 +186,8 @@ export class MealService {
 
     for (const ing of meal.ingredients ?? []) {
       if (!ingredientMap.has(ing.ingredient_id))
-        throw new AppError(
+        throw new UnprocessableError(
           `Ingredient ${ing.ingredient_id} not found`,
-          StatusCodes.UNPROCESSABLE_ENTITY,
         );
     }
 
@@ -245,23 +233,20 @@ export class MealService {
 
   async update_meal(meal: UpdateMealInput, meal_id: string, user_id: string) {
     const existing = await this.repo.findById(meal_id);
-    if (!existing) throw new AppError("Meal not found", StatusCodes.NOT_FOUND);
+    if (!existing) throw new NotFoundError("Meal not found");
 
     const user = await this.repo.findUserById(user_id);
-    if (!user) throw new AppError("User not found", StatusCodes.NOT_FOUND);
+    if (!user) throw new NotFoundError("User not found");
 
     const isAdmin = user.role === Role.ADMIN;
     if (!isAdmin && existing.created_by !== user_id)
-      throw new AppError("Forbidden", StatusCodes.FORBIDDEN);
+      throw new ForbiddenError("Forbidden");
     if (
       !isAdmin &&
       existing.visibility?.is_public &&
       existing.visibility?.is_approved
     )
-      throw new AppError(
-        "Cannot edit a public approved meal",
-        StatusCodes.FORBIDDEN,
-      );
+      throw new ForbiddenError("Cannot edit a public approved meal");
 
     let contributions: typeof meal.ingredients extends undefined
       ? undefined
@@ -274,9 +259,8 @@ export class MealService {
 
       for (const ing of meal.ingredients) {
         if (!ingredientMap.has(ing.ingredient_id))
-          throw new AppError(
+          throw new UnprocessableError(
             `Ingredient ${ing.ingredient_id} not found`,
-            StatusCodes.UNPROCESSABLE_ENTITY,
           );
       }
 
@@ -323,10 +307,7 @@ export class MealService {
   ) {
     const meal = await this.repo.findById(meal_id);
     if (!meal)
-      throw new AppError(
-        `meal: ${meal_id}, is not found`,
-        StatusCodes.NOT_FOUND,
-      );
+      throw new NotFoundError(`meal: ${meal_id}, is not found`);
 
     const pendingRequest = await this.repo.findActivePublicRequest(meal_id);
     const visibility = await this.repo.approveMeal({
@@ -351,17 +332,14 @@ export class MealService {
       this.repo.findUserById(user_id),
       this.repo.findById(meal_id),
     ]);
-    if (!user) throw new AppError("User not found", StatusCodes.NOT_FOUND);
-    if (!meal) throw new AppError("Meal not found", StatusCodes.NOT_FOUND);
+    if (!user) throw new NotFoundError("User not found");
+    if (!meal) throw new NotFoundError("Meal not found");
 
     const isAdmin = user.role === Role.ADMIN;
     if (!isAdmin && meal.created_by !== user.id)
-      throw new AppError("Unauthorized", StatusCodes.UNAUTHORIZED);
+      throw new UnauthorizedError("Unauthorized");
     if (!isAdmin && meal.visibility?.is_public && meal.visibility?.is_approved)
-      throw new AppError(
-        "Cannot delete a public approved meal",
-        StatusCodes.FORBIDDEN,
-      );
+      throw new ForbiddenError("Cannot delete a public approved meal");
 
     if (meal.image_key) await this.storage.delete(meal.image_key, MEAL_BUCKET);
     await this.repo.delete(meal_id);
@@ -370,7 +348,7 @@ export class MealService {
   async get_users_fav_meals(user_id: string) {
     const user = await this.repo.findUserById(user_id);
     if (!user)
-      throw new AppError(`No user with id:${user_id}`, StatusCodes.BAD_REQUEST);
+      throw new BadRequestError(`No user with id:${user_id}`);
     return this.repo.getUserFavorites(user_id);
   }
 
@@ -404,21 +382,14 @@ export class MealService {
     );
     return {
       history,
-      meta: {
-        total,
-        page,
-        limit,
-        total_pages: Math.ceil(total / limit),
-        has_next: page * limit < total,
-        has_prev: page > 1,
-      },
+      meta: buildMeta(page, limit, total),
     };
   }
 
   async get_tag(tag_id: string) {
     const tag = await this.repo.findTag(tag_id);
     if (!tag)
-      throw new AppError(`tag ${tag_id} was not found`, StatusCodes.NOT_FOUND);
+      throw new NotFoundError(`tag ${tag_id} was not found`);
     return tag;
   }
 
@@ -447,7 +418,7 @@ export class MealService {
   async upload_meal_image(meal_id: string, user_id: string, file: any) {
     const meal = await this.repo.findById(meal_id);
     if (!meal)
-      throw new AppError(`meal ${meal_id} not found`, StatusCodes.NOT_FOUND);
+      throw new NotFoundError(`meal ${meal_id} not found`);
 
     if (meal.image_key) await this.storage.delete(meal.image_key, MEAL_BUCKET);
 
@@ -468,7 +439,7 @@ export class MealService {
   async delete_meal_image(meal_id: string) {
     const meal = await this.repo.findById(meal_id);
     if (!meal)
-      throw new AppError(`meal: ${meal_id} not found`, StatusCodes.NOT_FOUND);
+      throw new NotFoundError(`meal: ${meal_id} not found`);
     if (meal.image_key) await this.storage.delete(meal.image_key, MEAL_BUCKET);
     return this.repo.updateImageKey(meal_id, null);
   }

@@ -1,4 +1,4 @@
-import { DietaryType } from "@prisma/client";
+import { DietaryType } from "../../models/enums";
 import type { IAdaptationRepository } from "../../repositories/interfaces/IAdaptationRepository";
 import {
   calcActualTDEE,

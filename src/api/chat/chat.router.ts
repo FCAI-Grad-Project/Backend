@@ -7,7 +7,15 @@ import { db } from "../../lib/db";
 import { llm } from "../../lib/llm";
 import { PrismaChatRepository } from "../../repositories/prisma/PrismaChatRepository";
 import { z } from "zod";
-import type { AIReportReason } from "@prisma/client";
+import type { AIReportReason } from "../../models/enums";
+import { validateRequest } from "../../middleware/validateRequest";
+import {
+  makePaginationSchema,
+  type PaginationType,
+} from "../../models/DTOs/shared.types";
+
+const SessionsPaginationSchema = makePaginationSchema(20);
+const MessagesPaginationSchema = makePaginationSchema(50);
 
 const chat_service = new ChatService(new PrismaChatRepository(db), llm);
 export const chat_router: Router = express.Router();
@@ -25,16 +33,17 @@ const ReportSchema = z.object({
 
 // --- Sessions ---
 
-chat_router.get("/sessions", auth_middleware, async (req: Request, res) => {
-  const user_id = req.user!.id;
-  const { page = "1", limit = "20" } = req.query as Record<string, string>;
-  const data = await chat_service.get_sessions(
-    user_id,
-    Number(page),
-    Number(limit),
-  );
-  return sendSuccess({ res, statusCode: StatusCodes.OK, data });
-});
+chat_router.get(
+  "/sessions",
+  auth_middleware,
+  validateRequest(SessionsPaginationSchema, "query"),
+  async (req: Request, res) => {
+    const user_id = req.user!.id;
+    const { page, limit } = req.parsed.query as PaginationType;
+    const data = await chat_service.get_sessions(user_id, page, limit);
+    return sendSuccess({ res, statusCode: StatusCodes.OK, data });
+  },
+);
 
 chat_router.post("/sessions", auth_middleware, async (req: Request, res) => {
   const user_id = req.user!.id;
@@ -86,16 +95,12 @@ chat_router.delete(
 chat_router.get(
   "/sessions/:session_id/messages",
   auth_middleware,
+  validateRequest(MessagesPaginationSchema, "query"),
   async (req: Request, res) => {
     const user_id = req.user!.id;
     const session_id = req.params.session_id as string;
-    const { page = "1", limit = "50" } = req.query as Record<string, string>;
-    const data = await chat_service.get_session_messages(
-      user_id,
-      session_id,
-      Number(page),
-      Number(limit),
-    );
+    const { page, limit } = req.parsed.query as PaginationType;
+    const data = await chat_service.get_session_messages(user_id, session_id, page, limit);
     return sendSuccess({ res, statusCode: StatusCodes.OK, data });
   },
 );

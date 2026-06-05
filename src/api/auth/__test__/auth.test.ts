@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "bun:test";
 import request from "supertest";
 import { StatusCodes } from "http-status-codes";
-import { AccountStatus } from "@prisma/client";
+import { AccountStatus } from "../../../models/enums";
 import { app } from "../../../app";
 import { db } from "../../../lib/db";
 

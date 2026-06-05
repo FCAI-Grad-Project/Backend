@@ -1,8 +1,9 @@
 import { env } from "../../config/env";
-import { AppError, NotFoundError } from "../../errors/app.error";
+import { ConflictError, NotFoundError } from "../../errors/app.error";
 import { DateTime } from "luxon";
+import { deriveAge } from "../../utils/equations";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
-import type { AIReportReason } from "@prisma/client";
+import type { AIReportReason } from "../../models/enums";
 import type { IChatRepository } from "../../repositories/interfaces/IChatRepository";
 import type { ILLMClient } from "../../interfaces/ILLMClient";
 
@@ -62,7 +63,7 @@ export class ChatService {
   ) {
     const interaction = await this.repo.findInteraction(interaction_id, user_id);
     if (!interaction) throw new NotFoundError("Interaction not found");
-    if (interaction.is_reported) throw new AppError("Already reported", 409);
+    if (interaction.is_reported) throw new ConflictError("Already reported");
 
     return this.repo.updateInteraction(interaction_id, {
       is_reported: true,
@@ -89,9 +90,7 @@ export class ChatService {
     ];
 
     if (profile) {
-      const age = Math.floor(
-        DateTime.now().diff(DateTime.fromJSDate(profile.date_of_birth), "years").years,
-      );
+      const age = deriveAge(profile.date_of_birth);
       lines.push(
         "",
         "## User Profile",

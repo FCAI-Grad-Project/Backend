@@ -1,5 +1,5 @@
 import { describe, it, expect, mock } from "bun:test";
-import { AIReportReason } from "@prisma/client";
+import { AIReportReason } from "../../../models/enums";
 import type { ChatSession, AIInteraction } from "@prisma/client";
 import { ChatService } from "../chat.service";
 import type { IChatRepository, SessionSummary, InteractionSummary } from "../../../repositories/interfaces/IChatRepository";
@@ -250,12 +250,12 @@ describe("ChatService.report_interaction", () => {
     await service.report_interaction(
       "user-1",
       "interaction-1",
-      AIReportReason.INAPPROPRIATE,
+      AIReportReason.HARMFUL_CONTENT,
       "Some details",
     );
     expect(repo.updateInteraction).toHaveBeenCalledWith("interaction-1", {
       is_reported:    true,
-      report_reason:  AIReportReason.INAPPROPRIATE,
+      report_reason:  AIReportReason.HARMFUL_CONTENT,
       report_details: "Some details",
     });
   });

@@ -1,4 +1,5 @@
-import type { User, AccountStatus } from "@prisma/client";
+import type { User } from "@prisma/client";
+import type { AccountStatus } from "../../models/enums";
 
 export type SessionWithUser = {
   id: string;

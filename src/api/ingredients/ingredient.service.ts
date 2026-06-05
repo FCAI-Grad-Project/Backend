@@ -4,9 +4,10 @@ import type {
   CreateIngredientInput,
   UpdateIngredientInput,
 } from "../../models/DTOs/ingredient.types";
-import { AppError } from "../../errors/app.error";
+import { AppError, BadRequestError, NotFoundError } from "../../errors/app.error";
 import { StatusCodes } from "http-status-codes";
 import { MEAL_BUCKET } from "../../lib/s3";
+import { buildMeta } from "../../utils/paginate";
 
 export class IngredientService {
   constructor(
@@ -17,10 +18,7 @@ export class IngredientService {
   async get_ingredient(id: string) {
     const ingredient = await this.repo.findById(id);
     if (!ingredient) {
-      throw new AppError(
-        `ingredient with id: ${id} were not found`,
-        StatusCodes.NOT_FOUND,
-      );
+      throw new NotFoundError(`ingredient with id: ${id} were not found`);
     }
     return this.storage.addImageURL(ingredient, MEAL_BUCKET);
   }
@@ -28,10 +26,7 @@ export class IngredientService {
   async get_ingredient_by_barcode(barcode: string) {
     const ingredient = await this.repo.findByBarcode(barcode);
     if (!ingredient) {
-      throw new AppError(
-        `no product found for barcode: ${barcode}`,
-        StatusCodes.NOT_FOUND,
-      );
+      throw new NotFoundError(`no product found for barcode: ${barcode}`);
     }
     return this.storage.addImageURL(ingredient, MEAL_BUCKET);
   }
@@ -52,14 +47,7 @@ export class IngredientService {
     );
     return {
       ingredients: ingredients_with_image,
-      meta: {
-        total,
-        page: Number(page),
-        limit: Number(limit),
-        total_pages: Math.ceil(total / Number(limit)),
-        has_next: page * limit < total,
-        has_prev: page > 1,
-      },
+      meta: buildMeta(page, limit, total),
     };
   }
 
@@ -87,16 +75,10 @@ export class IngredientService {
   async create_alt_ingredient(id: string, alternative_ids: string[]) {
     const found = await this.repo.findManyByIds(alternative_ids);
     if (found.length !== alternative_ids.length) {
-      throw new AppError(
-        "One or more ingredient IDs not found",
-        StatusCodes.NOT_FOUND,
-      );
+      throw new NotFoundError("One or more ingredient IDs not found");
     }
     if (alternative_ids.includes(id)) {
-      throw new AppError(
-        "An ingredient cannot be its own alternative",
-        StatusCodes.BAD_REQUEST,
-      );
+      throw new BadRequestError("An ingredient cannot be its own alternative");
     }
     const pairs = alternative_ids.flatMap((alt_id) => [
       { ingredient_id: id, alt_ingredient_id: alt_id },
@@ -112,10 +94,7 @@ export class IngredientService {
   async upload_ing_image(ing_id: string, user_id: string, file: any) {
     const ingredient = await this.repo.findById(ing_id);
     if (!ingredient) {
-      throw new AppError(
-        `ingredient id: ${ing_id} not found`,
-        StatusCodes.NOT_FOUND,
-      );
+      throw new NotFoundError(`ingredient id: ${ing_id} not found`);
     }
     if (ingredient.image_key) {
       await this.storage.delete(ingredient.image_key, MEAL_BUCKET);
@@ -135,10 +114,7 @@ export class IngredientService {
   async delete_ing_image(ing_id: string) {
     const ingredient = await this.repo.findById(ing_id);
     if (!ingredient) {
-      throw new AppError(
-        `ingredient id: ${ing_id} not found`,
-        StatusCodes.NOT_FOUND,
-      );
+      throw new NotFoundError(`ingredient id: ${ing_id} not found`);
     }
     if (ingredient.image_key) {
       await this.storage.delete(ingredient.image_key, MEAL_BUCKET);
@@ -153,10 +129,7 @@ export class IngredientService {
   async favorite(user_id: string, ingredient_id: string) {
     const ingredient = await this.repo.findById(ingredient_id);
     if (!ingredient) {
-      throw new AppError(
-        `ingredient id: ${ingredient_id} not found`,
-        StatusCodes.NOT_FOUND,
-      );
+      throw new NotFoundError(`ingredient id: ${ingredient_id} not found`);
     }
     await this.repo.upsertFavorite(user_id, ingredient_id);
   }
@@ -164,10 +137,7 @@ export class IngredientService {
   async unfavorite(user_id: string, ingredient_id: string) {
     const ingredient = await this.repo.findById(ingredient_id);
     if (!ingredient) {
-      throw new AppError(
-        `ingredient id: ${ingredient_id} not found`,
-        StatusCodes.NOT_FOUND,
-      );
+      throw new NotFoundError(`ingredient id: ${ingredient_id} not found`);
     }
     await this.repo.deleteFavorite(user_id, ingredient_id);
   }
@@ -194,14 +164,7 @@ export class IngredientService {
 
     return {
       history,
-      meta: {
-        total,
-        page,
-        limit,
-        total_pages: Math.ceil(total / limit),
-        has_next: page * limit < total,
-        has_prev: page > 1,
-      },
+      meta: buildMeta(page, limit, total),
     };
   }
 }

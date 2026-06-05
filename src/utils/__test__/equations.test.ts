@@ -5,7 +5,7 @@ import {
   GoalType,
   ProgressPace,
   DietaryType,
-} from "@prisma/client";
+} from "../../models/enums";
 import {
   calcBMR_MifflinStJeor,
   calcBMR_Cunningham,

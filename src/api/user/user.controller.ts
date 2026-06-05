@@ -11,17 +11,7 @@ import type { IUserRepository } from "../../repositories/interfaces/IUserReposit
 import type { IStorageService } from "../../interfaces/IStorageService";
 import type { INotificationService } from "../../interfaces/INotificationService";
 import { USER_BUCKET } from "../../lib/s3";
-
-function calculateAge(dateOfBirth: string | Date): number {
-  const dob = new Date(dateOfBirth);
-  const today = new Date();
-  let age = today.getFullYear() - dob.getFullYear();
-  const hasHadBirthdayThisYear =
-    today.getMonth() > dob.getMonth() ||
-    (today.getMonth() === dob.getMonth() && today.getDate() >= dob.getDate());
-  if (!hasHadBirthdayThisYear) age--;
-  return age;
-}
+import { deriveAge } from "../../utils/equations";
 
 export class UserController {
   constructor(
@@ -48,7 +38,7 @@ export class UserController {
         gender: user.profile.gender,
         date_of_birth:
           user.profile.date_of_birth.toISOString().split("T")[0] ?? "",
-        age: calculateAge(user.profile.date_of_birth),
+        age: deriveAge(user.profile.date_of_birth),
         height: user.profile.height,
         weight: user.profile.weight,
         waist_cm: user.profile.waist_cm,
@@ -62,7 +52,6 @@ export class UserController {
   }
 
   getUser = async (req: Request, res: Response) => {
-    try {
       const user = await this.userRepo.findById(req.user!.id);
       if (!user) {
         return sendError({
@@ -78,19 +67,11 @@ export class UserController {
         message: "User fetched successfully.",
         statusCode: StatusCodes.OK,
       });
-    } catch (err) {
-      return sendError({
-        res,
-        statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errors: [err as Error],
-      });
-    }
   };
 
   updateProfile = async (req: Request, res: Response) => {
     const userId = req.user!.id;
     const payload: profileDto.UpdateProfileRequest = req.body;
-    try {
       const existing = await this.userRepo.findById(userId);
       if (!existing) {
         return sendError({
@@ -137,17 +118,10 @@ export class UserController {
         statusCode: StatusCodes.OK,
         message: "Profile fields updated successfully.",
       });
-    } catch (err) {
-      return sendError({
-        res,
-        statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errors: [err as Error],
-      });
-    }
+
   };
 
   getSettings = async (req: Request, res: Response) => {
-    try {
       const settings = await this.userRepo.getSettings(req.user!.id);
       if (!settings)
         return sendError({
@@ -161,13 +135,6 @@ export class UserController {
         statusCode: StatusCodes.OK,
         message: "Settings fetched successfully.",
       });
-    } catch (err) {
-      return sendError({
-        res,
-        statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errors: [err as Error],
-      });
-    }
   };
 
   updateSettings = async (req: Request, res: Response) => {
@@ -280,7 +247,7 @@ export class UserController {
   };
 
   getAllergies = async (req: Request, res: Response) => {
-    try {
+
       const allergies = await this.userRepo.getAllergies(req.user!.id);
       return sendSuccess<allergiesDto.ListAllergiesResponse>({
         res,
@@ -288,17 +255,10 @@ export class UserController {
         statusCode: StatusCodes.OK,
         message: "Allergies fetched successfully.",
       });
-    } catch (err) {
-      return sendError({
-        res,
-        statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errors: [err as Error],
-      });
-    }
+
   };
 
   addAllergies = async (req: Request, res: Response) => {
-    try {
       const payload: allergiesDto.AddAllergyRequest = req.body;
       const allergy = await this.userRepo.addAllergy(
         req.user!.id,
@@ -311,19 +271,12 @@ export class UserController {
         message: "Allergy added successfully.",
         data: allergy,
       });
-    } catch (err) {
-      return sendError({
-        res,
-        statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errors: [err as Error],
-      });
-    }
   };
 
   deleteAllergies = async (req: Request, res: Response) => {
     const allergyId = req.params.allergy_id;
     const userId = req.user!.id;
-    try {
+
       if (!allergyId || Array.isArray(allergyId))
         return sendError({
           res,
@@ -345,34 +298,19 @@ export class UserController {
         message: `${allergyId} was removed succesfully`,
         statusCode: StatusCodes.OK,
       });
-    } catch (err) {
-      return sendError({
-        res,
-        statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errors: [err as Error],
-      });
-    }
   };
 
   getPreferences = async (req: Request, res: Response) => {
-    try {
       const preferences = await this.userRepo.getPreferences(req.user!.id);
       return sendSuccess({
         res,
         data: preferences,
         statusCode: StatusCodes.OK,
       });
-    } catch (err) {
-      return sendError({
-        res,
-        statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errors: [err as Error],
-      });
-    }
+
   };
 
   addPreferences = async (req: Request, res: Response) => {
-    try {
       const payload: preferencesDto.UpdatePreferenceRequest = req.body;
       const preference = await this.userRepo.addPreference(
         req.user!.id,
@@ -385,13 +323,7 @@ export class UserController {
         statusCode: StatusCodes.OK,
         message: "Prefrence added successfully.",
       });
-    } catch (err) {
-      return sendError({
-        res,
-        statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errors: [err as Error],
-      });
-    }
+
   };
 
   uploadAvatar = async (req: Request, res: Response) => {
@@ -402,7 +334,6 @@ export class UserController {
         statusCode: StatusCodes.BAD_REQUEST,
         message: "No image file provided.",
       });
-    try {
       const profile = await this.userRepo.getAvatarKey(userId);
       if (!profile)
         return sendError({
@@ -429,19 +360,11 @@ export class UserController {
         message: "Avatar uploaded successfully.",
         data: { image_url },
       });
-    } catch (err) {
-      return sendError({
-        res,
-        statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errors: [err as Error],
-      });
-    }
   };
 
   deletePreferences = async (req: Request, res: Response) => {
     const userId = req.user!.id;
     const ingredientId = req.params.ingredient_id;
-    try {
       if (!ingredientId || Array.isArray(ingredientId))
         return sendError({
           res,
@@ -454,12 +377,5 @@ export class UserController {
         statusCode: StatusCodes.OK,
         message: "Ingredient was successfully removed.",
       });
-    } catch (err) {
-      return sendError({
-        res,
-        statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errors: [err as Error],
-      });
-    }
   };
 }

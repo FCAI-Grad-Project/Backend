@@ -5,16 +5,91 @@ import {
   type Prisma,
   type Role,
 } from "@prisma/client";
-import type { IAdminRepository } from "../interfaces/IAdminRepository";
+import type {
+  IAdminRepository,
+  UserFilter,
+  MealFilter,
+  MealReportFilter,
+  AIInteractionFilter,
+  NameSearchFilter,
+  UnitConversionFilter,
+} from "../interfaces/IAdminRepository";
 
 export class PrismaAdminRepository implements IAdminRepository {
   constructor(private db: PrismaClient) {}
 
+  // ─── Filter builders ──────────────────────────────────────────────────────
+
+  private buildUserWhere(f: UserFilter): Prisma.UserWhereInput {
+    const w: Prisma.UserWhereInput = {};
+    if (f.search)
+      w.OR = [
+        { email: { contains: f.search, mode: "insensitive" } },
+        { profile: { name: { contains: f.search, mode: "insensitive" } } },
+      ];
+    if (f.role !== undefined) w.role = f.role;
+    if (f.status !== undefined) w.account_status = f.status;
+    if (f.created_after !== undefined) w.created_at = { gte: f.created_after };
+    return w;
+  }
+
+  private buildMealWhere(f: MealFilter): Prisma.MealWhereInput {
+    const w: Prisma.MealWhereInput = {};
+    if (f.search) w.name = { contains: f.search, mode: "insensitive" };
+    if (f.type) w.type = f.type as Prisma.EnumMealTypeFilter;
+    if (f.is_approved !== undefined || f.is_public !== undefined)
+      w.visibility = {
+        ...(f.is_approved !== undefined && { is_approved: f.is_approved }),
+        ...(f.is_public !== undefined && { is_public: f.is_public }),
+      };
+    if (f.public_request === "has_pending")
+      w.publicRequests = {
+        some: {
+          status: { in: [MealPublicRequestStatus.PENDING_AUTO, MealPublicRequestStatus.PENDING_ADMIN] },
+        },
+      };
+    else if (f.public_request === "no_pending")
+      w.publicRequests = {
+        none: {
+          status: { in: [MealPublicRequestStatus.PENDING_AUTO, MealPublicRequestStatus.PENDING_ADMIN] },
+        },
+      };
+    else if (f.public_request === "pending_admin")
+      w.publicRequests = { some: { status: MealPublicRequestStatus.PENDING_ADMIN } };
+    if (f.created_after !== undefined) w.created_at = { gte: f.created_after };
+    return w;
+  }
+
+  private buildMealReportWhere(f: MealReportFilter): Prisma.MealReportWhereInput {
+    const w: Prisma.MealReportWhereInput = {};
+    if (f.meal_id) w.meal_id = f.meal_id;
+    return w;
+  }
+
+  private buildAIInteractionWhere(f: AIInteractionFilter): Prisma.AIInteractionWhereInput {
+    const w: Prisma.AIInteractionWhereInput = {};
+    if (f.user_id) w.user_id = f.user_id;
+    if (f.is_reported !== undefined) w.is_reported = f.is_reported;
+    return w;
+  }
+
+  private buildNameSearchWhere(f: NameSearchFilter): { name?: Prisma.StringFilter } {
+    if (f.search) return { name: { contains: f.search, mode: "insensitive" } };
+    return {};
+  }
+
+  private buildUnitConversionWhere(f: UnitConversionFilter): Prisma.UnitConversionWhereInput {
+    const w: Prisma.UnitConversionWhereInput = {};
+    if (f.from_unit) w.from_unit = { contains: f.from_unit, mode: "insensitive" };
+    if (f.to_unit) w.to_unit = { contains: f.to_unit, mode: "insensitive" };
+    return w;
+  }
+
   // ─── Users ────────────────────────────────────────────────────────────────
 
-  findUsers(where: Prisma.UserWhereInput, skip: number, take: number) {
+  findUsers(filter: UserFilter, skip: number, take: number) {
     return this.db.user.findMany({
-      where,
+      where: this.buildUserWhere(filter),
       skip,
       take,
       orderBy: { created_at: "desc" },
@@ -31,8 +106,8 @@ export class PrismaAdminRepository implements IAdminRepository {
     });
   }
 
-  countUsers(where: Prisma.UserWhereInput): Promise<number> {
-    return this.db.user.count({ where });
+  countUsers(filter: UserFilter): Promise<number> {
+    return this.db.user.count({ where: this.buildUserWhere(filter) });
   }
 
   findUserById(user_id: string) {
@@ -111,9 +186,9 @@ export class PrismaAdminRepository implements IAdminRepository {
 
   // ─── Meals ────────────────────────────────────────────────────────────────
 
-  findMeals(where: Prisma.MealWhereInput, skip: number, take: number) {
+  findMeals(filter: MealFilter, skip: number, take: number) {
     return this.db.meal.findMany({
-      where,
+      where: this.buildMealWhere(filter),
       skip,
       take,
       orderBy: { created_at: "desc" },
@@ -126,8 +201,8 @@ export class PrismaAdminRepository implements IAdminRepository {
     });
   }
 
-  countMeals(where: Prisma.MealWhereInput): Promise<number> {
-    return this.db.meal.count({ where });
+  countMeals(filter: MealFilter): Promise<number> {
+    return this.db.meal.count({ where: this.buildMealWhere(filter) });
   }
 
   findMealById(meal_id: string) {
@@ -191,13 +266,9 @@ export class PrismaAdminRepository implements IAdminRepository {
 
   // ─── Reports ─────────────────────────────────────────────────────────────
 
-  findMealReports(
-    where: Prisma.MealReportWhereInput,
-    skip: number,
-    take: number,
-  ) {
+  findMealReports(filter: MealReportFilter, skip: number, take: number) {
     return this.db.mealReport.findMany({
-      where,
+      where: this.buildMealReportWhere(filter),
       skip,
       take,
       orderBy: { created_at: "desc" },
@@ -208,8 +279,8 @@ export class PrismaAdminRepository implements IAdminRepository {
     });
   }
 
-  countMealReports(where: Prisma.MealReportWhereInput): Promise<number> {
-    return this.db.mealReport.count({ where });
+  countMealReports(filter: MealReportFilter): Promise<number> {
+    return this.db.mealReport.count({ where: this.buildMealReportWhere(filter) });
   }
 
   findReport(user_id: string, meal_id: string) {
@@ -240,13 +311,9 @@ export class PrismaAdminRepository implements IAdminRepository {
 
   // ─── Ingredient types ─────────────────────────────────────────────────────
 
-  findIngredientTypes(
-    where: Prisma.IngredientTypeWhereInput,
-    skip: number,
-    take: number,
-  ) {
+  findIngredientTypes(filter: NameSearchFilter, skip: number, take: number) {
     return this.db.ingredientType.findMany({
-      where,
+      where: this.buildNameSearchWhere(filter),
       skip,
       take,
       orderBy: { name: "asc" },
@@ -254,10 +321,8 @@ export class PrismaAdminRepository implements IAdminRepository {
     });
   }
 
-  countIngredientTypes(
-    where: Prisma.IngredientTypeWhereInput,
-  ): Promise<number> {
-    return this.db.ingredientType.count({ where });
+  countIngredientTypes(filter: NameSearchFilter): Promise<number> {
+    return this.db.ingredientType.count({ where: this.buildNameSearchWhere(filter) });
   }
 
   findIngredientTypeById(id: string) {
@@ -287,9 +352,9 @@ export class PrismaAdminRepository implements IAdminRepository {
 
   // ─── Allergies ────────────────────────────────────────────────────────────
 
-  findAllergies(where: Prisma.AllergyWhereInput, skip: number, take: number) {
+  findAllergies(filter: NameSearchFilter, skip: number, take: number) {
     return this.db.allergy.findMany({
-      where,
+      where: this.buildNameSearchWhere(filter),
       skip,
       take,
       orderBy: { name: "asc" },
@@ -297,8 +362,8 @@ export class PrismaAdminRepository implements IAdminRepository {
     });
   }
 
-  countAllergies(where: Prisma.AllergyWhereInput): Promise<number> {
-    return this.db.allergy.count({ where });
+  countAllergies(filter: NameSearchFilter): Promise<number> {
+    return this.db.allergy.count({ where: this.buildNameSearchWhere(filter) });
   }
 
   findAllergyById(id: string) {
@@ -325,23 +390,17 @@ export class PrismaAdminRepository implements IAdminRepository {
 
   // ─── Unit conversions ────────────────────────────────────────────────────
 
-  findUnitConversions(
-    where: Prisma.UnitConversionWhereInput,
-    skip: number,
-    take: number,
-  ) {
+  findUnitConversions(filter: UnitConversionFilter, skip: number, take: number) {
     return this.db.unitConversion.findMany({
-      where,
+      where: this.buildUnitConversionWhere(filter),
       skip,
       take,
       orderBy: [{ from_unit: "asc" }, { to_unit: "asc" }],
     });
   }
 
-  countUnitConversions(
-    where: Prisma.UnitConversionWhereInput,
-  ): Promise<number> {
-    return this.db.unitConversion.count({ where });
+  countUnitConversions(filter: UnitConversionFilter): Promise<number> {
+    return this.db.unitConversion.count({ where: this.buildUnitConversionWhere(filter) });
   }
 
   findUnitConversionById(id: string) {
@@ -367,13 +426,9 @@ export class PrismaAdminRepository implements IAdminRepository {
 
   // ─── AI interactions ─────────────────────────────────────────────────────
 
-  findAIInteractions(
-    where: Prisma.AIInteractionWhereInput,
-    skip: number,
-    take: number,
-  ) {
+  findAIInteractions(filter: AIInteractionFilter, skip: number, take: number) {
     return this.db.aIInteraction.findMany({
-      where,
+      where: this.buildAIInteractionWhere(filter),
       skip,
       take,
       orderBy: { created_at: "desc" },
@@ -381,16 +436,13 @@ export class PrismaAdminRepository implements IAdminRepository {
     });
   }
 
-  countAIInteractions(where: Prisma.AIInteractionWhereInput): Promise<number> {
-    return this.db.aIInteraction.count({ where });
+  countAIInteractions(filter: AIInteractionFilter): Promise<number> {
+    return this.db.aIInteraction.count({ where: this.buildAIInteractionWhere(filter) });
   }
 
   // ─── Analytics ────────────────────────────────────────────────────────────
 
-  getUserGrowth(
-    since: Date,
-    trunc: string,
-  ): Promise<{ date: Date; count: bigint }[]> {
+  getUserGrowth(since: Date, trunc: string): Promise<{ date: Date; count: bigint }[]> {
     return this.db.$queryRaw`
       SELECT date_trunc(${trunc}, created_at AT TIME ZONE 'UTC') AS date, COUNT(*)::bigint AS count
       FROM "User" WHERE created_at >= ${since} GROUP BY 1 ORDER BY 1 ASC

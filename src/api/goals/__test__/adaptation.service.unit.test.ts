@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, mock } from "bun:test";
-import { GoalType } from "@prisma/client";
+import { GoalType } from "../../../models/enums";
 import { AdaptationService, days_until_next_adaptation } from "../adaptation.service";
 import type { IAdaptationRepository, GoalsForAdaptation, LogForAdaptation, RecentLog } from "../../../repositories/interfaces/IAdaptationRepository";
 

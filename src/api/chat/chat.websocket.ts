@@ -6,6 +6,7 @@ import { env } from "../../config/env";
 import { ChatService } from "./chat.service";
 import { NotFoundError } from "../../errors/app.error";
 import logger from "../../utils/logger";
+import { check_llm_rate_limit } from "../../middleware/rateLimiter";
 
 // How long an unauthenticated connection has to send the auth frame before we close it
 const AUTH_TIMEOUT_MS = 10_000;
@@ -40,7 +41,7 @@ function verify_token(token: string): AuthenticatedUser | null {
 }
 
 export function attach_chat_websocket(server: Server, chat_service: ChatService) {
-  const wss = new WebSocketServer({ noServer: true });
+  const wss = new WebSocketServer({ noServer: true, maxPayload: env.ws.max_payload });
 
   server.on("upgrade", (req, socket, head) => {
     const pathname = new URL(req.url ?? "", "ws://localhost").pathname;
@@ -112,6 +113,11 @@ export function attach_chat_websocket(server: Server, chat_service: ChatService)
 
       if (!msg.content?.trim()) {
         send(ws, { type: "error", message: "content must not be empty" });
+        return;
+      }
+
+      if (!await check_llm_rate_limit(user.id)) {
+        send(ws, { type: "error", message: "Rate limit exceeded, slow down", code: "RATE_LIMITED" });
         return;
       }
 

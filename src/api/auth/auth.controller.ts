@@ -5,7 +5,7 @@ import { env } from "../../config/env";
 import { sendError, sendSuccess } from "../../utils/send_response";
 import { StatusCodes } from "http-status-codes";
 import logger from "../../utils/logger";
-import { AccountStatus } from "@prisma/client";
+import { AccountStatus } from "../../models/enums.ts";
 import { verify_token_template } from "../../lib/mail/templates/verify_email";
 import { reset_password_token_template } from "../../lib/mail/templates/reset_password.ts";
 import type { IAuthRepository } from "../../repositories/interfaces/IAuthRepository";

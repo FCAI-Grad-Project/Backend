@@ -1,13 +1,5 @@
-import type {
-  Meal,
-  MealType,
-  MealPublicRequestStatus,
-  MealNote,
-  MealTag,
-  Tag,
-  Role,
-  Prisma,
-} from "@prisma/client";
+import type { Meal, MealNote, MealTag, Tag, Prisma } from "@prisma/client";
+import type { MealType, MealPublicRequestStatus, Role } from "../../models/enums";
 import type {
   CreateMealInput,
   UpdateMealInput,

@@ -1,8 +1,7 @@
-import { DietaryType, GoalType } from "@prisma/client";
+import { DietaryType, GoalType } from "../../models/enums";
 import type * as goalDto from "../../models/DTOs/goals.types";
 import type * as setupDto from "../../models/DTOs/setup.types";
-import { StatusCodes } from "http-status-codes";
-import { AppError } from "../../errors/app.error";
+import { ConflictError, NotFoundError } from "../../errors/app.error";
 import {
   calcDefaultMacroTargets,
   deriveGoalCalorieTarget,
@@ -49,9 +48,8 @@ export class GoalService {
   async setupProfile(user_id: string, payload: setupDto.SetupProfileRequest): Promise<setupDto.SetupProfileResponse> {
     const exists = await this.repo.profileExists(user_id);
     if (exists) {
-      throw new AppError(
+      throw new ConflictError(
         "Profile already set up. Use the update endpoints to make changes.",
-        StatusCodes.CONFLICT,
       );
     }
 
@@ -89,7 +87,7 @@ export class GoalService {
       daily_carb_target,
       daily_fat_target,
     });
-
+    const WATER_GOAL_ML_PER_KG = 35;
     const { profile, goals } = await this.repo.setupProfile({
       user_id,
       name: payload.name,
@@ -111,7 +109,7 @@ export class GoalService {
       daily_protein_target,
       daily_carb_target,
       daily_fat_target,
-      water_goal_ml: Math.round(payload.weight * 35),
+      water_goal_ml: Math.round(payload.weight * WATER_GOAL_ML_PER_KG),
     });
 
     return {
@@ -139,15 +137,15 @@ export class GoalService {
 
   async getGoals(user_id: string) {
     const goals = await this.repo.findGoals(user_id);
-    if (!goals) throw new AppError("User goals not found", StatusCodes.NOT_FOUND);
+    if (!goals) throw new NotFoundError("User goals not found");
     return goals;
   }
 
   async updateGoals(user_id: string, payload: goalDto.UpdateUserGoalsRequest) {
     const { goals: existing, profile: userProfile } = await this.repo.findProfileAndGoals(user_id);
 
-    if (!existing) throw new AppError("User goals not found", StatusCodes.NOT_FOUND);
-    if (!userProfile) throw new AppError("User profile not found", StatusCodes.NOT_FOUND);
+    if (!existing) throw new NotFoundError("User goals not found");
+    if (!userProfile) throw new NotFoundError("User profile not found");
 
     const derivedGoalType: GoalType | null =
       payload.target_weight != null
@@ -197,8 +195,8 @@ export class GoalService {
   async recalculateGoals(user_id: string) {
     const { profile: userProfile, goals } = await this.repo.findProfileAndGoals(user_id);
 
-    if (!userProfile) throw new AppError("User profile not found", StatusCodes.NOT_FOUND);
-    if (!goals) throw new AppError("User goals not found", StatusCodes.NOT_FOUND);
+    if (!userProfile) throw new NotFoundError("User profile not found");
+    if (!goals) throw new NotFoundError("User goals not found");
 
     const age = deriveAge(userProfile.date_of_birth);
     const recalculatedMacros = calcDefaultMacroTargets(
@@ -228,7 +226,7 @@ export class GoalService {
 
   async getGoalsStatus(user_id: string) {
     const goals = await this.repo.findGoals(user_id);
-    if (!goals) throw new AppError("User goals not found", StatusCodes.NOT_FOUND);
+    if (!goals) throw new NotFoundError("User goals not found");
 
     const recent_logs = await this.repo.getRecentLogs(user_id, 30);
 

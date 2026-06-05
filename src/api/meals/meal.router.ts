@@ -19,6 +19,10 @@ import {
   type UpdateMealInput,
   type UpdateTagInput,
 } from "../../models/DTOs/meal.types";
+import {
+  PaginationSchema,
+  type PaginationType,
+} from "../../models/DTOs/shared.types";
 import { MealService } from "./meal.service";
 import { PrismaMealRepository } from "../../repositories/prisma/PrismaMealRepository";
 import { S3StorageService } from "../../lib/s3.adapter";
@@ -27,7 +31,7 @@ import { upload } from "../../middleware/upload.handler";
 import logger from "../../utils/logger";
 import { adminOrCreator } from "../../middleware/authorization.middleware";
 import { db } from "../../lib/db";
-import { Role } from "@prisma/client";
+import { Role } from "../../models/enums";
 
 const meal_service = new MealService(
   new PrismaMealRepository(db),
@@ -105,34 +109,28 @@ meal_router.get("/favorites", auth_middleware, async (req: Request, res) => {
   });
 });
 
-meal_router.get("/history", auth_middleware, async (req: Request, res) => {
-  const user_id = req.user!.id;
-  const { page = "1", limit = "10" } = req.query as Record<string, string>;
+meal_router.get(
+  "/history",
+  auth_middleware,
+  validateRequest(PaginationSchema, "query"),
+  async (req: Request, res) => {
+    const user_id = req.user!.id;
+    const { page, limit } = req.parsed.query as PaginationType;
 
-  const meals = await meal_service.get_users_history_meals(
-    user_id,
-    Number(page),
-    Number(limit),
-  );
-  return sendSuccess({
-    res,
-    statusCode: StatusCodes.OK,
-    data: meals,
-  });
-});
+    const meals = await meal_service.get_users_history_meals(user_id, page, limit);
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.OK,
+      data: meals,
+    });
+  },
+);
 
-meal_router.get("/tag", async (req, res) => {
-  const {
-    page = "1",
-    limit = "10",
-    search,
-  } = req.query as Record<string, string>;
+meal_router.get("/tag", validateRequest(PaginationSchema, "query"), async (req, res) => {
+  const { page, limit } = req.parsed.query as PaginationType;
+  const { search } = req.query as Record<string, string>;
 
-  const tags_page = await meal_service.get_tags(
-    Number(page),
-    Number(limit),
-    search,
-  );
+  const tags_page = await meal_service.get_tags(page, limit, search);
 
   return sendSuccess({
     res,

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, mock } from "bun:test";
-import { AccountStatus } from "@prisma/client";
+import { AccountStatus } from "../../../models/enums";
 import type { User } from "@prisma/client";
 import { AuthController } from "../auth.controller";
 import type { IAuthRepository, SessionWithUser, TokenRecord } from "../../../repositories/interfaces/IAuthRepository";

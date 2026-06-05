@@ -1,4 +1,4 @@
-import type { AccountStatus, MealPublicRequestStatus, Prisma, Role } from "@prisma/client";
+import type { AccountStatus, Role } from "../../models/enums";
 
 export type AdminUserListItem = {
   id: string;
@@ -14,10 +14,45 @@ export type AdminUserListItem = {
 export type UserGrowthBucket = { date: Date; count: bigint };
 export type MealTypeGroup = { type: string; _count: { type: number } };
 
+export type UserFilter = {
+  search?: string;
+  role?: Role;
+  status?: AccountStatus;
+  created_after?: Date;
+};
+
+export type MealFilter = {
+  search?: string;
+  type?: string;
+  is_approved?: boolean;
+  is_public?: boolean;
+  /** "has_pending" = some PENDING_AUTO or PENDING_ADMIN; "no_pending" = none; "pending_admin" = some PENDING_ADMIN only */
+  public_request?: "has_pending" | "no_pending" | "pending_admin";
+  created_after?: Date;
+};
+
+export type MealReportFilter = {
+  meal_id?: string;
+};
+
+export type AIInteractionFilter = {
+  user_id?: string;
+  is_reported?: boolean;
+};
+
+export type NameSearchFilter = {
+  search?: string;
+};
+
+export type UnitConversionFilter = {
+  from_unit?: string;
+  to_unit?: string;
+};
+
 export interface IAdminRepository {
   // Users
-  findUsers(where: Prisma.UserWhereInput, skip: number, take: number): Promise<AdminUserListItem[]>;
-  countUsers(where: Prisma.UserWhereInput): Promise<number>;
+  findUsers(filter: UserFilter, skip: number, take: number): Promise<AdminUserListItem[]>;
+  countUsers(filter: UserFilter): Promise<number>;
   findUserById(user_id: string): Promise<any | null>;
   updateUserStatus(user_id: string, status: AccountStatus): Promise<any>;
   updateUserRole(user_id: string, role: Role): Promise<any>;
@@ -25,8 +60,8 @@ export interface IAdminRepository {
   findUserEmail(user_id: string): Promise<{ email: string } | null>;
 
   // Meals (admin view)
-  findMeals(where: Prisma.MealWhereInput, skip: number, take: number): Promise<any[]>;
-  countMeals(where: Prisma.MealWhereInput): Promise<number>;
+  findMeals(filter: MealFilter, skip: number, take: number): Promise<any[]>;
+  countMeals(filter: MealFilter): Promise<number>;
   findMealById(meal_id: string): Promise<{ id: string; name: string } | null>;
   findPendingPublicRequest(meal_id: string): Promise<{ id: string } | null>;
   approveMeal(params: {
@@ -39,8 +74,8 @@ export interface IAdminRepository {
   }): Promise<{ is_public: boolean; is_approved: boolean; updated_at: Date }>;
 
   // Reports
-  findMealReports(where: Prisma.MealReportWhereInput, skip: number, take: number): Promise<any[]>;
-  countMealReports(where: Prisma.MealReportWhereInput): Promise<number>;
+  findMealReports(filter: MealReportFilter, skip: number, take: number): Promise<any[]>;
+  countMealReports(filter: MealReportFilter): Promise<number>;
   deleteReport(user_id: string, meal_id: string): Promise<void>;
   findReport(user_id: string, meal_id: string): Promise<any | null>;
 
@@ -49,32 +84,32 @@ export interface IAdminRepository {
   deleteUserSessions(user_id: string): Promise<{ count: number }>;
 
   // Ingredient types
-  findIngredientTypes(where: Prisma.IngredientTypeWhereInput, skip: number, take: number): Promise<any[]>;
-  countIngredientTypes(where: Prisma.IngredientTypeWhereInput): Promise<number>;
+  findIngredientTypes(filter: NameSearchFilter, skip: number, take: number): Promise<any[]>;
+  countIngredientTypes(filter: NameSearchFilter): Promise<number>;
   findIngredientTypeById(id: string): Promise<any | null>;
   createIngredientType(name: string, description?: string): Promise<any>;
   updateIngredientType(id: string, name?: string, description?: string): Promise<any>;
   deleteIngredientType(id: string): Promise<void>;
 
   // Allergies
-  findAllergies(where: Prisma.AllergyWhereInput, skip: number, take: number): Promise<any[]>;
-  countAllergies(where: Prisma.AllergyWhereInput): Promise<number>;
+  findAllergies(filter: NameSearchFilter, skip: number, take: number): Promise<any[]>;
+  countAllergies(filter: NameSearchFilter): Promise<number>;
   findAllergyById(id: string): Promise<any | null>;
   createAllergy(name: string, description?: string): Promise<any>;
   updateAllergy(id: string, name?: string, description?: string): Promise<any>;
   deleteAllergy(id: string): Promise<void>;
 
   // Unit conversions
-  findUnitConversions(where: Prisma.UnitConversionWhereInput, skip: number, take: number): Promise<any[]>;
-  countUnitConversions(where: Prisma.UnitConversionWhereInput): Promise<number>;
+  findUnitConversions(filter: UnitConversionFilter, skip: number, take: number): Promise<any[]>;
+  countUnitConversions(filter: UnitConversionFilter): Promise<number>;
   findUnitConversionById(id: string): Promise<any | null>;
   createUnitConversion(from: string, to: string, factor: number): Promise<any>;
   updateUnitConversion(id: string, factor: number): Promise<any>;
   deleteUnitConversion(id: string): Promise<void>;
 
   // AI interactions
-  findAIInteractions(where: Prisma.AIInteractionWhereInput, skip: number, take: number): Promise<any[]>;
-  countAIInteractions(where: Prisma.AIInteractionWhereInput): Promise<number>;
+  findAIInteractions(filter: AIInteractionFilter, skip: number, take: number): Promise<any[]>;
+  countAIInteractions(filter: AIInteractionFilter): Promise<number>;
 
   // Analytics
   getUserGrowth(since: Date, trunc: string): Promise<UserGrowthBucket[]>;

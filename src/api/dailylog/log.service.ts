@@ -1,5 +1,4 @@
-import { StatusCodes } from "http-status-codes";
-import { AppError, NotFoundError } from "../../errors/app.error";
+import { ForbiddenError, NotFoundError } from "../../errors/app.error";
 import type {
   AddBodyMeasurementsType,
   AddIngredientEntryBodyType,
@@ -13,9 +12,9 @@ import {
   computeBodyMeasurements,
   deriveAge,
 } from "../../utils/equations";
-import type { Prisma } from "@prisma/client";
-import type { ILogRepository } from "../../repositories/interfaces/ILogRepository";
+import type { ILogRepository, DateRangeFilter } from "../../repositories/interfaces/ILogRepository";
 import type { IGoalAdaptationFn } from "../../repositories/interfaces/IAdaptationRepository";
+import { buildMeta } from "../../utils/paginate";
 
 export class LogService {
   constructor(
@@ -30,26 +29,17 @@ export class LogService {
     start_date: string | undefined,
     end_date: string | undefined,
   ) {
-    const dateWhere: Prisma.DailyLogWhereInput = {
-      date: {
-        ...(start_date && { gte: new Date(start_date) }),
-        ...(end_date && { lte: new Date(end_date) }),
-      },
+    const filter: DateRangeFilter = {
+      start: start_date ? new Date(start_date) : undefined,
+      end: end_date ? new Date(end_date) : undefined,
     };
     const [logs, total] = await Promise.all([
-      this.repo.findLogs(user_id, dateWhere, (page - 1) * limit, limit),
-      this.repo.countLogs(user_id, dateWhere),
+      this.repo.findLogs(user_id, filter, (page - 1) * limit, limit),
+      this.repo.countLogs(user_id, filter),
     ]);
     return {
       data: logs,
-      meta: {
-        total,
-        page,
-        limit,
-        total_pages: Math.ceil(total / limit),
-        has_next: page * limit < total,
-        has_prev: page > 1,
-      },
+      meta: buildMeta(page, limit, total),
     };
   }
 
@@ -100,7 +90,7 @@ export class LogService {
     const existing = await this.repo.findMealLogEntry(meal_log_id);
     if (!existing) throw new NotFoundError("Meal log entry not found");
     if (existing.daily_log.user_id !== user_id)
-      throw new AppError("Forbidden", StatusCodes.FORBIDDEN);
+      throw new ForbiddenError("Forbidden");
 
     const old_p = existing.portion_multiplier;
     const new_p = meal_entry.portion_multiplier ?? old_p;
@@ -134,7 +124,7 @@ export class LogService {
     const existing = await this.repo.findMealLogEntry(meal_log_id);
     if (!existing) throw new NotFoundError("Meal log entry not found");
     if (existing.daily_log.user_id !== user_id)
-      throw new AppError("Forbidden", StatusCodes.FORBIDDEN);
+      throw new ForbiddenError("Forbidden");
 
     const p = existing.portion_multiplier;
     const delta = existing.meal
@@ -202,7 +192,7 @@ export class LogService {
     const existing = await this.repo.findIngredientLogEntry(ingredient_log_id);
     if (!existing) throw new NotFoundError("Ingredient log entry not found");
     if (existing.daily_log.user_id !== user_id)
-      throw new AppError("Forbidden", StatusCodes.FORBIDDEN);
+      throw new ForbiddenError("Forbidden");
 
     const ing = existing.ingredient!;
     const old_grams =
@@ -239,7 +229,7 @@ export class LogService {
     const existing = await this.repo.findIngredientLogEntry(ingredient_log_id);
     if (!existing) throw new NotFoundError("Ingredient log entry not found");
     if (existing.daily_log.user_id !== user_id)
-      throw new AppError("Forbidden", StatusCodes.FORBIDDEN);
+      throw new ForbiddenError("Forbidden");
 
     const ing = existing.ingredient;
     const delta = ing
@@ -273,32 +263,19 @@ export class LogService {
     start_date: string | undefined,
     end_date: string | undefined,
   ) {
-    const where: Prisma.BodyMeasurementWhereInput = {
-      ...(start_date || end_date
-        ? {
-            recorded_at: {
-              ...(start_date ? { gte: new Date(start_date) } : {}),
-              ...(end_date ? { lte: new Date(end_date) } : {}),
-            },
-          }
-        : {}),
+    const filter: DateRangeFilter = {
+      start: start_date ? new Date(start_date) : undefined,
+      end: end_date ? new Date(end_date) : undefined,
     };
 
     const [data, total] = await Promise.all([
-      this.repo.findMeasurements(user_id, where, (page - 1) * limit, limit),
-      this.repo.countMeasurements({ ...where, user_id }),
+      this.repo.findMeasurements(user_id, filter, (page - 1) * limit, limit),
+      this.repo.countMeasurements(user_id, filter),
     ]);
 
     return {
       data,
-      meta: {
-        total,
-        page,
-        limit,
-        total_pages: Math.ceil(total / limit),
-        has_next: page * limit < total,
-        has_prev: page > 1,
-      },
+      meta: buildMeta(page, limit, total),
     };
   }
 
@@ -355,7 +332,7 @@ export class LogService {
     const existing = await this.repo.findMeasurementById(entryId);
     if (!existing) throw new NotFoundError("Body measurement not found");
     if (existing.user_id !== user_id)
-      throw new AppError("Forbidden", StatusCodes.FORBIDDEN);
+      throw new ForbiddenError("Forbidden");
 
     const profile = await this.repo.getUserProfile(user_id);
     if (!profile) throw new NotFoundError("Profile not found");
@@ -394,7 +371,7 @@ export class LogService {
     const existing = await this.repo.findMeasurementById(entryId);
     if (!existing) throw new NotFoundError("Body measurement not found");
     if (existing.user_id !== user_id)
-      throw new AppError("Forbidden", StatusCodes.FORBIDDEN);
+      throw new ForbiddenError("Forbidden");
 
     const [mostRecent, newLatest] = await Promise.all([
       this.repo.findLatestMeasurement(user_id),

@@ -4,7 +4,7 @@ import type {
   BodyMeasurement,
   UserProfile,
 } from "@prisma/client";
-import type { ILogRepository } from "../interfaces/ILogRepository";
+import type { ILogRepository, DateRangeFilter } from "../interfaces/ILogRepository";
 
 const LOG_SELECTS = {
   meals: {
@@ -63,14 +63,18 @@ type MacroDelta = {
 export class PrismaLogRepository implements ILogRepository {
   constructor(private db: PrismaClient) {}
 
-  findLogs(
-    user_id: string,
-    where: Prisma.DailyLogWhereInput,
-    skip: number,
-    take: number,
-  ) {
+  private buildDateWhere(filter: DateRangeFilter): Prisma.DateTimeFilter | undefined {
+    if (!filter.start && !filter.end) return undefined;
+    return {
+      ...(filter.start && { gte: filter.start }),
+      ...(filter.end && { lte: filter.end }),
+    };
+  }
+
+  findLogs(user_id: string, filter: DateRangeFilter, skip: number, take: number) {
+    const dateFilter = this.buildDateWhere(filter);
     return this.db.dailyLog.findMany({
-      where: { ...where, user_id },
+      where: { user_id, ...(dateFilter && { date: dateFilter }) },
       orderBy: { date: "desc" },
       skip,
       take,
@@ -78,11 +82,11 @@ export class PrismaLogRepository implements ILogRepository {
     });
   }
 
-  countLogs(
-    user_id: string,
-    where: Prisma.DailyLogWhereInput,
-  ): Promise<number> {
-    return this.db.dailyLog.count({ where: { ...where, user_id } });
+  countLogs(user_id: string, filter: DateRangeFilter): Promise<number> {
+    const dateFilter = this.buildDateWhere(filter);
+    return this.db.dailyLog.count({
+      where: { user_id, ...(dateFilter && { date: dateFilter }) },
+    });
   }
 
   findLog(user_id: string, date: Date) {
@@ -363,14 +367,10 @@ export class PrismaLogRepository implements ILogRepository {
     return this.db.bodyMeasurement.findUnique({ where: { id } });
   }
 
-  findMeasurements(
-    user_id: string,
-    where: Prisma.BodyMeasurementWhereInput,
-    skip: number,
-    take: number,
-  ) {
+  findMeasurements(user_id: string, filter: DateRangeFilter, skip: number, take: number) {
+    const dateFilter = this.buildDateWhere(filter);
     return this.db.bodyMeasurement.findMany({
-      where: { ...where, user_id },
+      where: { user_id, ...(dateFilter && { recorded_at: dateFilter }) },
       select: { weight_kg: true, height_cm: true, waist_cm: true },
       orderBy: { recorded_at: "desc" },
       skip,
@@ -378,8 +378,11 @@ export class PrismaLogRepository implements ILogRepository {
     });
   }
 
-  countMeasurements(where: Prisma.BodyMeasurementWhereInput): Promise<number> {
-    return this.db.bodyMeasurement.count({ where });
+  countMeasurements(user_id: string, filter: DateRangeFilter): Promise<number> {
+    const dateFilter = this.buildDateWhere(filter);
+    return this.db.bodyMeasurement.count({
+      where: { user_id, ...(dateFilter && { recorded_at: dateFilter }) },
+    });
   }
 
   async upsertMeasurement(

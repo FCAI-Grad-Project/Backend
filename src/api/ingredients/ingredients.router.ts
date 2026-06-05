@@ -27,8 +27,9 @@ import { db } from "../../lib/db";
 import { upload } from "../../middleware/upload.handler";
 import logger from "../../utils/logger";
 
+const ing_repo = new PrismaIngredientRepository(db);
 const ing_service = new IngredientService(
-  new PrismaIngredientRepository(db),
+  ing_repo,
   new S3StorageService(),
 );
 export const ingredients_router: Router = express.Router();
@@ -98,7 +99,7 @@ ingredients_router.get(
 ingredients_router.post(
   "/:id/upload",
   auth_middleware,
-  adminOrCreator(db.ingredient, "created_by"),
+  adminOrCreator((id) => ing_repo.getOwnerId(id)),
   upload.single("file"),
   async (req: Request, res) => {
     const ingredient_id = req.params.id as string;
@@ -132,7 +133,7 @@ ingredients_router.post(
 ingredients_router.delete(
   "/:id/photo",
   auth_middleware,
-  adminOrCreator(db.ingredient, "created_by"),
+  adminOrCreator((id) => ing_repo.getOwnerId(id)),
   async (req: Request, res) => {
     const ingredient_id = req.params.id as string;
 
@@ -170,7 +171,7 @@ ingredients_router.get("/:ingredient_id", async (req, res) => {
 ingredients_router.put(
   "/:ingredient_id",
   auth_middleware,
-  adminOrCreator(db.ingredient, "created_by", "ingredient_id"),
+  adminOrCreator((id) => ing_repo.getOwnerId(id), "ingredient_id"),
   validateRequest(UpdateIngredientSchema),
   async (req: Request, res) => {
     const id = req.params.ingredient_id as string;
@@ -189,7 +190,7 @@ ingredients_router.put(
 ingredients_router.delete(
   "/:ingredient_id",
   auth_middleware,
-  adminOrCreator(db.ingredient, "created_by", "ingredient_id"),
+  adminOrCreator((id) => ing_repo.getOwnerId(id), "ingredient_id"),
   async (req: Request, res) => {
     const id = req.params.ingredient_id as string;
     const result = await ing_service.delete_ingredient(id);

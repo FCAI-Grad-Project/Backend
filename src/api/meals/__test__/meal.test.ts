@@ -815,6 +815,102 @@ describe("PUT /meals/:meal_id - macro recalculation from ingredients", () => {
   });
 });
 
+// ─── POST /:meal_id/photo ─────────────────────────────────────────────────────
+
+describe("POST /:meal_id/photo - adminOrCreator guard", () => {
+  let meal_id: string;
+
+  beforeAll(async () => {
+    const meal = await createMeal(user_token);
+    meal_id = meal.id;
+  });
+
+  afterAll(async () => {
+    await db.meal.deleteMany({ where: { id: meal_id } });
+  });
+
+  it("401: unauthenticated cannot upload photo", async () => {
+    const { status } = await request(app).post(`${BASE}/${meal_id}/photo`);
+    expect(status).toBe(StatusCodes.UNAUTHORIZED);
+  });
+
+  it("403: non-owner cannot upload photo", async () => {
+    const { status } = await request(app)
+      .post(`${BASE}/${meal_id}/photo`)
+      .set(authHeader(other_user_token));
+    expect(status).toBe(StatusCodes.FORBIDDEN);
+  });
+
+  it("404: nonexistent meal returns not found", async () => {
+    const { status } = await request(app)
+      .post(`${BASE}/clxxxxxxxxxxxxxxxxxxxxxxxxx/photo`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.NOT_FOUND);
+  });
+
+  it("400: owner passes the guard (no file → bad request)", async () => {
+    const { status } = await request(app)
+      .post(`${BASE}/${meal_id}/photo`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.BAD_REQUEST);
+  });
+
+  it("400: admin passes the guard (no file → bad request)", async () => {
+    const { status } = await request(app)
+      .post(`${BASE}/${meal_id}/photo`)
+      .set(authHeader(admin_token));
+    expect(status).toBe(StatusCodes.BAD_REQUEST);
+  });
+});
+
+// ─── DELETE /:meal_id/photo ───────────────────────────────────────────────────
+
+describe("DELETE /:meal_id/photo - adminOrCreator guard", () => {
+  let meal_id: string;
+
+  beforeAll(async () => {
+    const meal = await createMeal(user_token);
+    meal_id = meal.id;
+  });
+
+  afterAll(async () => {
+    await db.meal.deleteMany({ where: { id: meal_id } });
+  });
+
+  it("401: unauthenticated cannot delete photo", async () => {
+    const { status } = await request(app).delete(`${BASE}/${meal_id}/photo`);
+    expect(status).toBe(StatusCodes.UNAUTHORIZED);
+  });
+
+  it("403: non-owner cannot delete photo", async () => {
+    const { status } = await request(app)
+      .delete(`${BASE}/${meal_id}/photo`)
+      .set(authHeader(other_user_token));
+    expect(status).toBe(StatusCodes.FORBIDDEN);
+  });
+
+  it("404: nonexistent meal returns not found", async () => {
+    const { status } = await request(app)
+      .delete(`${BASE}/clxxxxxxxxxxxxxxxxxxxxxxxxx/photo`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.NOT_FOUND);
+  });
+
+  it("202: owner passes the guard (no image key → still 202)", async () => {
+    const { status } = await request(app)
+      .delete(`${BASE}/${meal_id}/photo`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.ACCEPTED);
+  });
+
+  it("202: admin passes the guard (no image key → still 202)", async () => {
+    const { status } = await request(app)
+      .delete(`${BASE}/${meal_id}/photo`)
+      .set(authHeader(admin_token));
+    expect(status).toBe(StatusCodes.ACCEPTED);
+  });
+});
+
 // ─── Creator deleted ──────────────────────────────────────────────────────────
 
 describe("meal behaviour after creator is deleted", () => {

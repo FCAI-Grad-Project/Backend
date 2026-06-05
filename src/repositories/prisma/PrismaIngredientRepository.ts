@@ -191,4 +191,10 @@ export class PrismaIngredientRepository implements IIngredientRepository {
       where: { daily_log: { user_id } },
     });
   }
+
+  getOwnerId(id: string): Promise<string | null | undefined> {
+    return this.db.ingredient
+      .findUnique({ where: { id }, select: { created_by: true } })
+      .then((r) => (r === null ? undefined : r.created_by));
+  }
 }

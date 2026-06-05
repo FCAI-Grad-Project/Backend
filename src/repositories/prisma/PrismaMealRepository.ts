@@ -8,7 +8,10 @@ import type {
   CreateTagInput,
   UpdateTagInput,
 } from "../../models/DTOs/meal.types";
-import type { IMealRepository } from "../interfaces/IMealRepository";
+import type {
+  IMealRepository,
+  MealIngredientCoverage,
+} from "../interfaces/IMealRepository";
 
 type IngredientContribution = {
   ingredient_id: string;
@@ -101,32 +104,53 @@ export class PrismaMealRepository implements IMealRepository {
     return this.db.meal.count({ where });
   }
 
-  searchByIngredients(patterns: string[], user_id?: string, min_coverage = 0) {
-    return this.db.$queryRaw<
-      Array<{
-        meal_id: string;
-        coverage_ratio: number;
-        matched: number;
-        total: number;
-      }>
-    >`
-      WITH matched_ingredients AS (
-        SELECT mi.meal_id,
-          CASE WHEN i.name ILIKE ANY(ARRAY[${Prisma.join(patterns)}]) THEN 1 ELSE 0 END AS is_matched
-        FROM "MealIngredient" mi JOIN "Ingredient" i ON mi.ingredient_id = i.id
-      ),
-      meal_coverage AS (
-        SELECT m.id AS meal_id, m.created_at,
-          SUM(mi2.is_matched)::float AS matched, COUNT(*)::float AS total,
-          SUM(mi2.is_matched)::float / NULLIF(COUNT(*)::float, 0) AS coverage_ratio
-        FROM "Meal" m JOIN matched_ingredients mi2 ON m.id = mi2.meal_id
-        LEFT JOIN "MealVisibility" mv ON m.id = mv.meal_id
-        WHERE mv.is_public = true OR (${user_id ?? null}::text IS NOT NULL AND m.created_by = ${user_id ?? null}::text)
-        GROUP BY m.id, m.created_at
-        HAVING SUM(mi2.is_matched)::float / NULLIF(COUNT(*)::float, 0) >= ${min_coverage}
-      )
-      SELECT meal_id, matched, total, coverage_ratio FROM meal_coverage ORDER BY coverage_ratio DESC, created_at DESC
-    `;
+  async searchByIngredients(
+    patterns: string[],
+    skip: number,
+    limit: number,
+    user_id?: string,
+    min_coverage = 0,
+  ) {
+    // If no patterns are provided, return an empty array early to avoid SQL syntax errors
+    if (!patterns || patterns.length === 0) return [];
+
+    return this.db.$queryRaw<MealIngredientCoverage[]>`
+    WITH filtered_meals AS (
+      SELECT 
+        m.id AS meal_id,
+        m.created_at,
+        -- Count how many ingredients match the patterns
+        COUNT(CASE WHEN i.name ILIKE ANY(ARRAY[${Prisma.join(patterns)}]) THEN 1 END)::float AS matched,
+        -- Count total ingredients for this specific meal
+        COUNT(mi.ingredient_id)::float AS total
+      FROM "Meal" m
+      JOIN "MealIngredient" mi ON m.id = mi.meal_id
+      JOIN "Ingredient" i ON mi.ingredient_id = i.id
+      LEFT JOIN "MealVisibility" mv ON m.id = mv.meal_id
+      WHERE (mv.is_public = true OR (${user_id ?? null}::text IS NOT NULL AND m.created_by = ${user_id ?? null}::text))
+      GROUP BY m.id, m.created_at
+    ),
+    calculated_coverage AS (
+      SELECT 
+        meal_id,
+        created_at,
+        matched,
+        total,
+        (matched / NULLIF(total, 0)) AS coverage_ratio
+      FROM filtered_meals
+    )
+    SELECT 
+      meal_id, 
+      matched, 
+      total, 
+      coverage_ratio, 
+      COUNT(*) OVER()::int AS total_count  -- Window function for pagination total
+    FROM calculated_coverage
+    WHERE coverage_ratio >= ${min_coverage}
+    ORDER BY coverage_ratio DESC, created_at DESC 
+    OFFSET ${skip} 
+    LIMIT ${limit};
+  `;
   }
 
   findManyByIds(ids: string[]) {
@@ -487,5 +511,11 @@ export class PrismaMealRepository implements IMealRepository {
   }
   async deleteTag(tag_id: string): Promise<void> {
     await this.db.tag.delete({ where: { id: tag_id } });
+  }
+
+  getOwnerId(id: string): Promise<string | null | undefined> {
+    return this.db.meal
+      .findUnique({ where: { id }, select: { created_by: true } })
+      .then((r) => (r === null ? undefined : r.created_by));
   }
 }

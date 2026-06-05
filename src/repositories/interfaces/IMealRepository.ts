@@ -1,5 +1,9 @@
 import type { Meal, MealNote, MealTag, Tag, Prisma } from "@prisma/client";
-import type { MealType, MealPublicRequestStatus, Role } from "../../models/enums";
+import type {
+  MealType,
+  MealPublicRequestStatus,
+  Role,
+} from "../../models/enums";
 import type {
   CreateMealInput,
   UpdateMealInput,
@@ -53,6 +57,7 @@ export type MealIngredientCoverage = {
   coverage_ratio: number;
   matched: number;
   total: number;
+  total_count: number;
 };
 
 export type MealQueryParams = {
@@ -126,6 +131,8 @@ export interface IMealRepository {
   count(params: Omit<MealQueryParams, "skip" | "take">): Promise<number>;
   searchByIngredients(
     patterns: string[],
+    skip: number,
+    limit: number,
     user_id?: string,
     min_coverage?: number,
   ): Promise<MealIngredientCoverage[]>;
@@ -146,18 +153,31 @@ export interface IMealRepository {
   }): Promise<{ is_public: boolean; is_approved: boolean; updated_at: Date }>;
 
   // Public request
-  findActivePublicRequest(meal_id: string): Promise<{ id: string; status: MealPublicRequestStatus } | null>;
-  createPublicRequest(meal_id: string, user_id: string, status: MealPublicRequestStatus): Promise<{
+  findActivePublicRequest(
+    meal_id: string,
+  ): Promise<{ id: string; status: MealPublicRequestStatus } | null>;
+  createPublicRequest(
+    meal_id: string,
+    user_id: string,
+    status: MealPublicRequestStatus,
+  ): Promise<{
     id: string;
     status: MealPublicRequestStatus;
     requested_at: Date;
     meal: { id: string; name: string };
   }>;
-  getMealForApprovalPublish(meal_id: string): Promise<MealForApprovalPublish | null>;
+  getMealForApprovalPublish(
+    meal_id: string,
+  ): Promise<MealForApprovalPublish | null>;
 
   // Favorites
-  getUserFavorites(user_id: string): Promise<Array<{ meal_id: string; created_at: Date }>>;
-  addFavorite(user_id: string, meal_id: string): Promise<{ user_id: string; meal_id: string }>;
+  getUserFavorites(
+    user_id: string,
+  ): Promise<Array<{ meal_id: string; created_at: Date }>>;
+  addFavorite(
+    user_id: string,
+    meal_id: string,
+  ): Promise<{ user_id: string; meal_id: string }>;
   removeFavorite(user_id: string, meal_id: string): Promise<void>;
 
   // Notes
@@ -166,7 +186,11 @@ export interface IMealRepository {
   deleteNote(user_id: string, meal_id: string): Promise<void>;
 
   // User history (from daily logs)
-  getUserHistory(user_id: string, skip: number, take: number): Promise<HistoryEntry[]>;
+  getUserHistory(
+    user_id: string,
+    skip: number,
+    take: number,
+  ): Promise<HistoryEntry[]>;
   countUserHistory(user_id: string): Promise<number>;
 
   // Tags
@@ -178,12 +202,15 @@ export interface IMealRepository {
   deleteTag(tag_id: string): Promise<void>;
 
   // Used during meal create/update to validate and compute nutrition contributions
-  findIngredientsByIds(ids: string[]): Promise<Array<{
-    id: string;
-    calories_per_100g: number;
-    protein_per_100g: number;
-    carbs_per_100g: number;
-    fat_per_100g: number;
-  }>>;
+  findIngredientsByIds(ids: string[]): Promise<
+    Array<{
+      id: string;
+      calories_per_100g: number;
+      protein_per_100g: number;
+      carbs_per_100g: number;
+      fat_per_100g: number;
+    }>
+  >;
   findUserById(user_id: string): Promise<{ id: string; role: Role } | null>;
+  getOwnerId(id: string): Promise<string | null | undefined>;
 }

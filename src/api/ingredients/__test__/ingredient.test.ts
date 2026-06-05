@@ -473,6 +473,102 @@ describe("GET /ingredients/history", () => {
   });
 });
 
+// ─── POST /:id/upload ─────────────────────────────────────────────────────────
+
+describe("POST /:id/upload - adminOrCreator guard", () => {
+  let ing_id: string;
+
+  beforeAll(async () => {
+    const ing = await createIngredient(user_token);
+    ing_id = ing.id;
+  });
+
+  afterAll(async () => {
+    await db.ingredient.deleteMany({ where: { id: ing_id } });
+  });
+
+  it("401: unauthenticated cannot upload photo", async () => {
+    const { status } = await request(app).post(`${BASE}/${ing_id}/upload`);
+    expect(status).toBe(StatusCodes.UNAUTHORIZED);
+  });
+
+  it("403: non-owner cannot upload photo", async () => {
+    const { status } = await request(app)
+      .post(`${BASE}/${ing_id}/upload`)
+      .set(authHeader(other_user_token));
+    expect(status).toBe(StatusCodes.FORBIDDEN);
+  });
+
+  it("404: nonexistent ingredient returns not found", async () => {
+    const { status } = await request(app)
+      .post(`${BASE}/clxxxxxxxxxxxxxxxxxxxxxxxxx/upload`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.NOT_FOUND);
+  });
+
+  it("400: owner passes the guard (no file → bad request)", async () => {
+    const { status } = await request(app)
+      .post(`${BASE}/${ing_id}/upload`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.BAD_REQUEST);
+  });
+
+  it("400: admin passes the guard (no file → bad request)", async () => {
+    const { status } = await request(app)
+      .post(`${BASE}/${ing_id}/upload`)
+      .set(authHeader(admin_token));
+    expect(status).toBe(StatusCodes.BAD_REQUEST);
+  });
+});
+
+// ─── DELETE /:id/photo ────────────────────────────────────────────────────────
+
+describe("DELETE /:id/photo - adminOrCreator guard", () => {
+  let ing_id: string;
+
+  beforeAll(async () => {
+    const ing = await createIngredient(user_token);
+    ing_id = ing.id;
+  });
+
+  afterAll(async () => {
+    await db.ingredient.deleteMany({ where: { id: ing_id } });
+  });
+
+  it("401: unauthenticated cannot delete photo", async () => {
+    const { status } = await request(app).delete(`${BASE}/${ing_id}/photo`);
+    expect(status).toBe(StatusCodes.UNAUTHORIZED);
+  });
+
+  it("403: non-owner cannot delete photo", async () => {
+    const { status } = await request(app)
+      .delete(`${BASE}/${ing_id}/photo`)
+      .set(authHeader(other_user_token));
+    expect(status).toBe(StatusCodes.FORBIDDEN);
+  });
+
+  it("404: nonexistent ingredient returns not found", async () => {
+    const { status } = await request(app)
+      .delete(`${BASE}/clxxxxxxxxxxxxxxxxxxxxxxxxx/photo`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.NOT_FOUND);
+  });
+
+  it("202: owner passes the guard (no image key → still 202)", async () => {
+    const { status } = await request(app)
+      .delete(`${BASE}/${ing_id}/photo`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.ACCEPTED);
+  });
+
+  it("202: admin passes the guard (no image key → still 202)", async () => {
+    const { status } = await request(app)
+      .delete(`${BASE}/${ing_id}/photo`)
+      .set(authHeader(admin_token));
+    expect(status).toBe(StatusCodes.ACCEPTED);
+  });
+});
+
 // ─── Creator deleted ──────────────────────────────────────────────────────────
 
 describe("ingredient behaviour after creator is deleted", () => {

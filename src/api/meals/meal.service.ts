@@ -1,4 +1,8 @@
-import { MealPublicRequestStatus, Role, type MealType } from "../../models/enums";
+import {
+  MealPublicRequestStatus,
+  Role,
+  type MealType,
+} from "../../models/enums";
 import {
   AppError,
   BadRequestError,
@@ -69,14 +73,12 @@ export class MealService {
   async request_public(meal_id: string, user_id: string) {
     const meal = await this.repo.findById(meal_id);
     if (!meal) throw new NotFoundError("Meal not found");
-    if (meal.created_by !== user_id)
-      throw new ForbiddenError("Forbidden");
+    if (meal.created_by !== user_id) throw new ForbiddenError("Forbidden");
     if (meal.visibility?.is_public && meal.visibility?.is_approved)
       throw new BadRequestError("Meal is already public");
 
     const active = await this.repo.findActivePublicRequest(meal_id);
-    if (active)
-      throw new BadRequestError("Public request is already pending");
+    if (active) throw new BadRequestError("Public request is already pending");
 
     if (env.server.env_type === "production") {
       if (!meal.image_key)
@@ -152,12 +154,13 @@ export class MealService {
     const patterns = ingredients.map((i) => `%${i}%`);
     const ranked = await this.repo.searchByIngredients(
       patterns,
+      skip,
+      limit,
       user_id,
       min_coverage,
     );
-
-    const total = ranked.length;
-    const pageIds = ranked.slice(skip, skip + limit).map((r) => r.meal_id);
+    const total = ranked[0]?.total_count ?? 0;
+    const pageIds = ranked.map((r) => r.meal_id);
     const coverageMap = new Map(
       ranked.map((r) => [r.meal_id, r.coverage_ratio]),
     );
@@ -306,8 +309,7 @@ export class MealService {
     rejection_reason?: string,
   ) {
     const meal = await this.repo.findById(meal_id);
-    if (!meal)
-      throw new NotFoundError(`meal: ${meal_id}, is not found`);
+    if (!meal) throw new NotFoundError(`meal: ${meal_id}, is not found`);
 
     const pendingRequest = await this.repo.findActivePublicRequest(meal_id);
     const visibility = await this.repo.approveMeal({
@@ -347,8 +349,7 @@ export class MealService {
 
   async get_users_fav_meals(user_id: string) {
     const user = await this.repo.findUserById(user_id);
-    if (!user)
-      throw new BadRequestError(`No user with id:${user_id}`);
+    if (!user) throw new BadRequestError(`No user with id:${user_id}`);
     return this.repo.getUserFavorites(user_id);
   }
 
@@ -388,8 +389,7 @@ export class MealService {
 
   async get_tag(tag_id: string) {
     const tag = await this.repo.findTag(tag_id);
-    if (!tag)
-      throw new NotFoundError(`tag ${tag_id} was not found`);
+    if (!tag) throw new NotFoundError(`tag ${tag_id} was not found`);
     return tag;
   }
 
@@ -417,8 +417,7 @@ export class MealService {
 
   async upload_meal_image(meal_id: string, user_id: string, file: any) {
     const meal = await this.repo.findById(meal_id);
-    if (!meal)
-      throw new NotFoundError(`meal ${meal_id} not found`);
+    if (!meal) throw new NotFoundError(`meal ${meal_id} not found`);
 
     if (meal.image_key) await this.storage.delete(meal.image_key, MEAL_BUCKET);
 
@@ -438,8 +437,7 @@ export class MealService {
 
   async delete_meal_image(meal_id: string) {
     const meal = await this.repo.findById(meal_id);
-    if (!meal)
-      throw new NotFoundError(`meal: ${meal_id} not found`);
+    if (!meal) throw new NotFoundError(`meal: ${meal_id} not found`);
     if (meal.image_key) await this.storage.delete(meal.image_key, MEAL_BUCKET);
     return this.repo.updateImageKey(meal_id, null);
   }

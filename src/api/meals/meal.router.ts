@@ -33,8 +33,9 @@ import { adminOrCreator } from "../../middleware/authorization.middleware";
 import { db } from "../../lib/db";
 import { Role } from "../../models/enums";
 
+const meal_repo = new PrismaMealRepository(db);
 const meal_service = new MealService(
-  new PrismaMealRepository(db),
+  meal_repo,
   new S3StorageService(),
   publishMealForApproval,
 );
@@ -399,7 +400,7 @@ meal_router.delete(
 meal_router.post(
   "/:meal_id/photo",
   auth_middleware,
-  adminOrCreator(db.meal, "created_by", "meal_id"),
+  adminOrCreator((id) => meal_repo.getOwnerId(id), "meal_id"),
   upload.single("file"),
   async (req: Request, res) => {
     const user_id = req.user!.id;
@@ -433,7 +434,7 @@ meal_router.post(
 meal_router.delete(
   "/:meal_id/photo",
   auth_middleware,
-  adminOrCreator(db.meal, "created_by", "meal_id"),
+  adminOrCreator((id) => meal_repo.getOwnerId(id), "meal_id"),
   async (req: Request, res) => {
     const meal_id = req.params.meal_id as string;
 

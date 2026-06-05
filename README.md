@@ -22,19 +22,19 @@ cp .env.sample .env
 
 **3. Start everything:**
 ```bash
-docker compose -f docker-compose.yml up --build -d
+bun run docker:up
 ```
 
 The API will be available at `http://localhost:<PORT>` (whatever `PORT` is set to in your `.env`).
 
 **4. To stop:**
 ```bash
-docker compose -f docker-compose.yml down
+bun run docker:down
 ```
 
 > To stop and also delete all data volumes (full reset):
 > ```bash
-> docker compose -f docker-compose.yml down -v
+> bun run docker:down:v
 > ```
 
 ---
@@ -72,7 +72,7 @@ bun install
 
 ### 3. Start the infrastructure services
 ```bash
-docker compose -f docker-compose.dev.yml up -d
+bun run docker:up:dev
 ```
 
 This starts Postgres, Redis, and MinIO. The app itself is **not** in this Compose file — you run it directly.
@@ -115,11 +115,17 @@ The server runs with hot reload. Any file change restarts it automatically.
 
 | Command | What it does |
 |---------|-------------|
+| `bun run start:dev` | Start the app with hot reload |
+| `bun run build` | Build the app for production |
+| `bun run start:prod` | Run the production build |
+| `bun run test` | Run the test suite (requires the Docker app container to be running) |
+| `bun run worker:reminders:dev` | Start the reminders worker with hot reload |
 | `bun run prisma:migrate` | Create a new migration after schema changes |
 | `bun run prisma:migrate:reset` | Reset the DB and re-run all migrations (destroys data) |
 | `bun run prisma:seed` | Re-seed the database |
-| `docker compose -f docker-compose.dev.yml down` | Stop dev services |
-| `docker compose -f docker-compose.dev.yml down -v` | Stop dev services and wipe volumes |
+| `bun run docker:up:dev` | Start dev infrastructure (Postgres, Redis, MinIO) |
+| `bun run docker:down:dev` | Stop dev infrastructure |
+| `docker compose -f docker-compose.dev.yml down -v` | Stop dev infrastructure and wipe volumes |
 
 ---
 

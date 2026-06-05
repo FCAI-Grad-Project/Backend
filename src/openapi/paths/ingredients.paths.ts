@@ -1,0 +1,242 @@
+import { z } from "zod";
+import { registry } from "../setup";
+import { successResponse, errorResponse } from "../components/responses";
+import {
+  CreateIngredientRequest,
+  UpdateIngredientRequest,
+  AddAlternativesRequest,
+} from "../components/schemas";
+
+const ingredientsTag = ["Ingredients"];
+const bearer = [{ bearerAuth: [] }];
+
+const body = (schema: z.ZodType) => ({
+  body: { content: { "application/json": { schema } } },
+});
+
+const ingredientIdParam = z.object({ ingredient_id: z.string() });
+
+registry.registerPath({
+  method: "get",
+  path: "/api/ingredients",
+  tags: ingredientsTag,
+  summary: "Search and list ingredients",
+  request: {
+    query: z.object({
+      page: z.string().optional().openapi({ example: "1" }),
+      limit: z.string().optional().openapi({ example: "10" }),
+      search: z.string().optional().openapi({ example: "chicken" }),
+      type: z.string().optional().openapi({ description: "Ingredient type ID" }),
+    }),
+  },
+  responses: {
+    200: successResponse("Paginated ingredient list"),
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/api/ingredients",
+  tags: ingredientsTag,
+  summary: "Create a new ingredient",
+  security: bearer,
+  request: body(CreateIngredientRequest),
+  responses: {
+    201: successResponse("Ingredient created"),
+    400: errorResponse("Validation error"),
+    401: errorResponse("Not authenticated"),
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/api/ingredients/favorites",
+  tags: ingredientsTag,
+  summary: "Get user's favorite ingredients",
+  security: bearer,
+  responses: {
+    200: successResponse("Favorite ingredients"),
+    401: errorResponse("Not authenticated"),
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/api/ingredients/history",
+  tags: ingredientsTag,
+  summary: "Get ingredients the user has logged before",
+  security: bearer,
+  responses: {
+    200: successResponse("Ingredient history"),
+    401: errorResponse("Not authenticated"),
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/api/ingredients/barcode/{barcode}",
+  tags: ingredientsTag,
+  summary: "Look up an ingredient by barcode",
+  request: { params: z.object({ barcode: z.string() }) },
+  responses: {
+    200: successResponse("Ingredient details"),
+    404: errorResponse("Ingredient not found"),
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/api/ingredients/{ingredient_id}",
+  tags: ingredientsTag,
+  summary: "Get an ingredient by ID",
+  request: { params: ingredientIdParam },
+  responses: {
+    200: successResponse("Ingredient details"),
+    404: errorResponse("Ingredient not found"),
+  },
+});
+
+registry.registerPath({
+  method: "put",
+  path: "/api/ingredients/{ingredient_id}",
+  tags: ingredientsTag,
+  summary: "Update an ingredient (owner or admin)",
+  security: bearer,
+  request: { params: ingredientIdParam, ...body(UpdateIngredientRequest) },
+  responses: {
+    200: successResponse("Ingredient updated"),
+    400: errorResponse("Validation error"),
+    401: errorResponse("Not authenticated"),
+    403: errorResponse("Not ingredient owner or admin"),
+    404: errorResponse("Ingredient not found"),
+  },
+});
+
+registry.registerPath({
+  method: "delete",
+  path: "/api/ingredients/{ingredient_id}",
+  tags: ingredientsTag,
+  summary: "Delete an ingredient (owner or admin)",
+  security: bearer,
+  request: { params: ingredientIdParam },
+  responses: {
+    200: successResponse("Ingredient deleted"),
+    401: errorResponse("Not authenticated"),
+    403: errorResponse("Not ingredient owner or admin"),
+    404: errorResponse("Ingredient not found"),
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/api/ingredients/{ingredient_id}/upload",
+  tags: ingredientsTag,
+  summary: "Upload ingredient photo (owner or admin)",
+  security: bearer,
+  request: {
+    params: ingredientIdParam,
+    body: {
+      content: {
+        "multipart/form-data": {
+          schema: z.object({
+            file: z.string().openapi({ type: "string", format: "binary" }),
+          }),
+        },
+      },
+    },
+  },
+  responses: {
+    200: successResponse("Photo uploaded"),
+    401: errorResponse("Not authenticated"),
+    403: errorResponse("Not ingredient owner or admin"),
+    404: errorResponse("Ingredient not found"),
+  },
+});
+
+registry.registerPath({
+  method: "delete",
+  path: "/api/ingredients/{ingredient_id}/photo",
+  tags: ingredientsTag,
+  summary: "Delete ingredient photo (owner or admin)",
+  security: bearer,
+  request: { params: ingredientIdParam },
+  responses: {
+    200: successResponse("Photo deleted"),
+    401: errorResponse("Not authenticated"),
+    403: errorResponse("Not ingredient owner or admin"),
+    404: errorResponse("Ingredient not found"),
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/api/ingredients/{ingredient_id}/alternatives",
+  tags: ingredientsTag,
+  summary: "Get ingredient alternatives",
+  request: { params: ingredientIdParam },
+  responses: {
+    200: successResponse("Alternatives list"),
+    404: errorResponse("Ingredient not found"),
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/api/ingredients/{ingredient_id}/alternatives",
+  tags: ingredientsTag,
+  summary: "Add ingredient alternatives (admin only)",
+  security: bearer,
+  request: { params: ingredientIdParam, ...body(AddAlternativesRequest) },
+  responses: {
+    200: successResponse("Alternatives added"),
+    400: errorResponse("Validation error"),
+    401: errorResponse("Not authenticated"),
+    403: errorResponse("Admin only"),
+    404: errorResponse("Ingredient not found"),
+  },
+});
+
+registry.registerPath({
+  method: "delete",
+  path: "/api/ingredients/{ingredient_id}/alternatives/{alt_ing_id}",
+  tags: ingredientsTag,
+  summary: "Remove an ingredient alternative (admin only)",
+  security: bearer,
+  request: {
+    params: z.object({ ingredient_id: z.string(), alt_ing_id: z.string() }),
+  },
+  responses: {
+    200: successResponse("Alternative removed"),
+    401: errorResponse("Not authenticated"),
+    403: errorResponse("Admin only"),
+    404: errorResponse("Not found"),
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/api/ingredients/{ingredient_id}/favorites",
+  tags: ingredientsTag,
+  summary: "Add ingredient to favorites",
+  security: bearer,
+  request: { params: ingredientIdParam },
+  responses: {
+    200: successResponse("Added to favorites"),
+    401: errorResponse("Not authenticated"),
+    404: errorResponse("Ingredient not found"),
+  },
+});
+
+registry.registerPath({
+  method: "delete",
+  path: "/api/ingredients/{ingredient_id}/favorites",
+  tags: ingredientsTag,
+  summary: "Remove ingredient from favorites",
+  security: bearer,
+  request: { params: ingredientIdParam },
+  responses: {
+    200: successResponse("Removed from favorites"),
+    401: errorResponse("Not authenticated"),
+    404: errorResponse("Ingredient not found"),
+  },
+});

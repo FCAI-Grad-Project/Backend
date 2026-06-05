@@ -1,3 +1,4 @@
+import "./openapi/setup"; // must be first — patches Zod before any schema import
 import cors from "cors";
 import express, { type Express } from "express";
 import helmet from "helmet";
@@ -43,6 +44,14 @@ app.use("/api/admin", admin_router);
 app.use("/api/analytics", analytics_router);
 app.use("/api/devices", devices_router);
 app.use("/api/chat", chat_router);
+
+// OpenAPI docs (non-production only)
+if (env.server.env_type !== "production") {
+  const { openApiSpec } = await import("./openapi/spec");
+  const swaggerUi = await import("swagger-ui-express");
+  app.use("/api-docs", swaggerUi.default.serve, swaggerUi.default.setup(openApiSpec));
+  app.get("/api-docs.json", (_req, res) => res.json(openApiSpec));
+}
 
 // Error handlers
 app.use(errorHandler);

@@ -1,0 +1,255 @@
+import { z } from "zod";
+import { registry } from "../setup";
+import { successResponse, errorResponse } from "../components/responses";
+import {
+  AddMealEntryRequest,
+  UpdateMealEntryRequest,
+  AddIngredientEntryRequest,
+  UpdateIngredientEntryRequest,
+  BodyMeasurementsRequest,
+  WaterRequest,
+} from "../components/schemas";
+
+const logsTag = ["Daily Logs"];
+const bearer = [{ bearerAuth: [] }];
+
+const body = (schema: z.ZodType) => ({
+  body: { content: { "application/json": { schema } } },
+});
+
+const dateParam = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).openapi({ example: "2025-06-04" }),
+});
+
+const dateEntryParam = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).openapi({ example: "2025-06-04" }),
+  entryId: z.string().cuid(),
+});
+
+const listQuery = z.object({
+  page: z.string().optional().openapi({ example: "1" }),
+  limit: z.string().optional().openapi({ example: "30" }),
+  from: z.string().optional().openapi({ example: "2025-05-01" }),
+  to: z.string().optional().openapi({ example: "2025-06-04" }),
+});
+
+// ─── Log Summary ──────────────────────────────────────────────────────────
+
+registry.registerPath({
+  method: "get",
+  path: "/api/logs",
+  tags: logsTag,
+  summary: "List daily log summaries with pagination",
+  security: bearer,
+  request: { query: listQuery },
+  responses: {
+    200: successResponse("Paginated log list"),
+    401: errorResponse("Not authenticated"),
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/api/logs/body",
+  tags: logsTag,
+  summary: "List body measurement entries",
+  security: bearer,
+  request: { query: listQuery },
+  responses: {
+    200: successResponse("Paginated body measurements"),
+    401: errorResponse("Not authenticated"),
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/api/logs/{date}",
+  tags: logsTag,
+  summary: "Get full daily log for a specific date",
+  security: bearer,
+  request: { params: dateParam },
+  responses: {
+    200: successResponse("Daily log details"),
+    400: errorResponse("Invalid date format"),
+    401: errorResponse("Not authenticated"),
+  },
+});
+
+// ─── Meal Entries ─────────────────────────────────────────────────────────
+
+registry.registerPath({
+  method: "post",
+  path: "/api/logs/{date}/meals",
+  tags: logsTag,
+  summary: "Log a meal entry for a date",
+  security: bearer,
+  request: { params: dateParam, ...body(AddMealEntryRequest) },
+  responses: {
+    201: successResponse("Meal entry added"),
+    400: errorResponse("Validation error"),
+    401: errorResponse("Not authenticated"),
+    404: errorResponse("Meal not found"),
+  },
+});
+
+registry.registerPath({
+  method: "put",
+  path: "/api/logs/{date}/meals/{entryId}",
+  tags: logsTag,
+  summary: "Update a meal log entry",
+  security: bearer,
+  request: { params: dateEntryParam, ...body(UpdateMealEntryRequest) },
+  responses: {
+    200: successResponse("Meal entry updated"),
+    400: errorResponse("Validation error"),
+    401: errorResponse("Not authenticated"),
+    404: errorResponse("Entry not found"),
+  },
+});
+
+registry.registerPath({
+  method: "delete",
+  path: "/api/logs/{date}/meals/{entryId}",
+  tags: logsTag,
+  summary: "Delete a meal log entry",
+  security: bearer,
+  request: { params: dateEntryParam },
+  responses: {
+    200: successResponse("Meal entry deleted"),
+    401: errorResponse("Not authenticated"),
+    404: errorResponse("Entry not found"),
+  },
+});
+
+// ─── Ingredient Entries ───────────────────────────────────────────────────
+
+registry.registerPath({
+  method: "post",
+  path: "/api/logs/{date}/ingredients",
+  tags: logsTag,
+  summary: "Log a raw ingredient entry for a date",
+  security: bearer,
+  request: { params: dateParam, ...body(AddIngredientEntryRequest) },
+  responses: {
+    201: successResponse("Ingredient entry added"),
+    400: errorResponse("Validation error"),
+    401: errorResponse("Not authenticated"),
+    404: errorResponse("Ingredient not found"),
+  },
+});
+
+registry.registerPath({
+  method: "put",
+  path: "/api/logs/{date}/ingredients/{entryId}",
+  tags: logsTag,
+  summary: "Update an ingredient log entry",
+  security: bearer,
+  request: { params: dateEntryParam, ...body(UpdateIngredientEntryRequest) },
+  responses: {
+    200: successResponse("Ingredient entry updated"),
+    400: errorResponse("Validation error"),
+    401: errorResponse("Not authenticated"),
+    404: errorResponse("Entry not found"),
+  },
+});
+
+registry.registerPath({
+  method: "delete",
+  path: "/api/logs/{date}/ingredients/{entryId}",
+  tags: logsTag,
+  summary: "Delete an ingredient log entry",
+  security: bearer,
+  request: { params: dateEntryParam },
+  responses: {
+    200: successResponse("Ingredient entry deleted"),
+    401: errorResponse("Not authenticated"),
+    404: errorResponse("Entry not found"),
+  },
+});
+
+// ─── Body Measurements ────────────────────────────────────────────────────
+
+registry.registerPath({
+  method: "post",
+  path: "/api/logs/{date}/body",
+  tags: logsTag,
+  summary: "Log body measurements for a date",
+  security: bearer,
+  request: { params: dateParam, ...body(BodyMeasurementsRequest) },
+  responses: {
+    201: successResponse("Body measurements logged"),
+    400: errorResponse("Validation error"),
+    401: errorResponse("Not authenticated"),
+  },
+});
+
+registry.registerPath({
+  method: "put",
+  path: "/api/logs/{date}/body/{entryId}",
+  tags: logsTag,
+  summary: "Update a body measurement entry",
+  security: bearer,
+  request: { params: dateEntryParam, ...body(BodyMeasurementsRequest) },
+  responses: {
+    200: successResponse("Body measurement updated"),
+    400: errorResponse("Validation error"),
+    401: errorResponse("Not authenticated"),
+    404: errorResponse("Entry not found"),
+  },
+});
+
+registry.registerPath({
+  method: "delete",
+  path: "/api/logs/{date}/body/{entryId}",
+  tags: logsTag,
+  summary: "Delete a body measurement entry",
+  security: bearer,
+  request: { params: dateEntryParam },
+  responses: {
+    200: successResponse("Body measurement deleted"),
+    401: errorResponse("Not authenticated"),
+    404: errorResponse("Entry not found"),
+  },
+});
+
+// ─── Water ────────────────────────────────────────────────────────────────
+
+registry.registerPath({
+  method: "get",
+  path: "/api/logs/{date}/water",
+  tags: logsTag,
+  summary: "Get water intake for a date",
+  security: bearer,
+  request: { params: dateParam },
+  responses: {
+    200: successResponse("Water intake data"),
+    401: errorResponse("Not authenticated"),
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/api/logs/{date}/water",
+  tags: logsTag,
+  summary: "Add water intake for a date",
+  security: bearer,
+  request: { params: dateParam, ...body(WaterRequest) },
+  responses: {
+    201: successResponse("Water intake logged"),
+    400: errorResponse("Validation error"),
+    401: errorResponse("Not authenticated"),
+  },
+});
+
+registry.registerPath({
+  method: "delete",
+  path: "/api/logs/{date}/water",
+  tags: logsTag,
+  summary: "Remove water intake entry",
+  security: bearer,
+  request: { params: dateParam, ...body(WaterRequest) },
+  responses: {
+    200: successResponse("Water entry deleted"),
+    401: errorResponse("Not authenticated"),
+  },
+});

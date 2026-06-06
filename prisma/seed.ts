@@ -12,10 +12,20 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import fs from "fs";
 import path from "path";
 
-const connectionString =
-  process.env.ENV_TYPE === "testing" && process.env.TEST_POSTGRES_URL
-    ? process.env.TEST_POSTGRES_URL
-    : process.env.POSTGRES_URL;
+const {
+  POSTGRES_USER,
+  POSTGRES_PASSWORD,
+  POSTGRES_HOST = "localhost",
+  POSTGRES_PORT = "5432",
+  POSTGRES_DB,
+  POSTGRES_TEST_DB = "fitebite_test_db",
+  ENV_TYPE,
+} = process.env;
+
+const baseUrl = `postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}`;
+const testUrl = `postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_TEST_DB}`;
+
+const connectionString = ENV_TYPE === "testing" ? testUrl : baseUrl;
 
 const pool = new PrismaPg({ connectionString: `${connectionString}` });
 const prisma = new PrismaClient({ adapter: pool });

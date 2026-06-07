@@ -80,4 +80,4 @@ jobs:
           ENV_TYPE=testing bun prisma/seed.ts
 
       - name: Run tests
-        run: bun test
+        run: ENV_TYPE=testing bun test

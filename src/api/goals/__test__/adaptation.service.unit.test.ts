@@ -216,7 +216,7 @@ describe("AdaptationService.maybe_adapt — correction capping", () => {
     await service.maybe_adapt("user-1");
 
     if ((repo.updateGoals as ReturnType<typeof mock>).mock.calls.length > 0) {
-      const args = (repo.updateGoals as ReturnType<typeof mock>).mock.calls[0][1];
+      const args = (repo.updateGoals as ReturnType<typeof mock>).mock.calls[0]![1];
       expect(args.tdee_estimate).toBeLessThanOrEqual(2000 + 300);
       expect(args.tdee_estimate).toBeGreaterThan(2000);
     }
@@ -236,7 +236,7 @@ describe("AdaptationService.maybe_adapt — correction capping", () => {
     await service.maybe_adapt("user-1");
 
     if ((repo.updateGoals as ReturnType<typeof mock>).mock.calls.length > 0) {
-      const args = (repo.updateGoals as ReturnType<typeof mock>).mock.calls[0][1];
+      const args = (repo.updateGoals as ReturnType<typeof mock>).mock.calls[0]![1];
       expect(args.tdee_estimate).toBeGreaterThanOrEqual(2000 - 300);
       expect(args.tdee_estimate).toBeLessThan(2000);
     }
@@ -268,7 +268,7 @@ describe("AdaptationService.maybe_adapt — successful adaptation", () => {
     const after = new Date();
 
     expect(repo.updateGoals).toHaveBeenCalledTimes(1);
-    const args = (repo.updateGoals as ReturnType<typeof mock>).mock.calls[0][1];
+    const args = (repo.updateGoals as ReturnType<typeof mock>).mock.calls[0]![1];
     expect(args.last_adapted_at).toBeInstanceOf(Date);
     expect((args.last_adapted_at as Date).getTime()).toBeGreaterThanOrEqual(before.getTime());
     expect((args.last_adapted_at as Date).getTime()).toBeLessThanOrEqual(after.getTime());
@@ -287,7 +287,7 @@ describe("AdaptationService.maybe_adapt — successful adaptation", () => {
 
     const calls = (repo.updateGoals as ReturnType<typeof mock>).mock.calls;
     if (calls.length > 0) {
-      const args = calls[0][1];
+      const args = calls[0]![1];
       expect(args).toHaveProperty("tdee_estimate");
       expect(args).toHaveProperty("daily_protein_target");
       expect(args).toHaveProperty("daily_carb_target");
@@ -320,7 +320,7 @@ describe("AdaptationService.maybe_adapt — plateau detection", () => {
     // Even if called, plateau_detected_at should remain unchanged (not set)
     const calls = (repo.updateGoals as ReturnType<typeof mock>).mock.calls;
     if (calls.length > 0) {
-      const args = calls[0][1];
+      const args = calls[0]![1];
       // MAINTAIN goal → plateau detection is skipped → value should be original null
       // (or simply not modified to a new Date for plateau)
       expect(args.plateau_detected_at).toBeNull();
@@ -348,7 +348,7 @@ describe("AdaptationService.maybe_adapt — plateau detection", () => {
 
     const calls = (repo.updateGoals as ReturnType<typeof mock>).mock.calls;
     if (calls.length > 0) {
-      const args = calls[0][1];
+      const args = calls[0]![1];
       if (args.plateau_detected_at !== undefined) {
         // Either set (plateau detected) or null (not detected)
         const isNullOrDate = args.plateau_detected_at === null || args.plateau_detected_at instanceof Date;

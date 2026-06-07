@@ -267,7 +267,7 @@ describe("ChatService.report_interaction", () => {
     );
     const service = new ChatService(repo, mockLLM);
     await service.report_interaction("user-1", "interaction-1", AIReportReason.OTHER);
-    const args = (repo.updateInteraction as ReturnType<typeof mock>).mock.calls[0][1];
+    const args = (repo.updateInteraction as ReturnType<typeof mock>).mock.calls[0]![1];
     expect(args.report_details).toBeNull();
   });
 

@@ -120,7 +120,7 @@ describe("DeviceService.sendDebugNotification", () => {
   it("defaults data to empty object when not provided", async () => {
     const { service, notif } = makeService();
     await service.sendDebugNotification("user-1", "T", "B");
-    const callArgs = (notif.send_notification as ReturnType<typeof mock>).mock.calls[0];
+    const callArgs = (notif.send_notification as ReturnType<typeof mock>).mock.calls[0]!;
     expect(callArgs[3]).toEqual({});
   });
 });
@@ -135,7 +135,7 @@ describe("DeviceService.sendDebugEmail", () => {
     const service = new DeviceService(makeMockRepo(), makeMockNotifications(), emailSpy);
     await service.sendDebugEmail("target@example.com");
     expect(emailSpy).toHaveBeenCalledTimes(1);
-    const opts = (emailSpy as ReturnType<typeof mock>).mock.calls[0][0];
+    const opts = (emailSpy as ReturnType<typeof mock>).mock.calls[0]![0];
     expect(opts.to).toBe("target@example.com");
   });
 
@@ -143,7 +143,7 @@ describe("DeviceService.sendDebugEmail", () => {
     const emailSpy: IEmailSender = mock(async () => undefined);
     const service = new DeviceService(makeMockRepo(), makeMockNotifications(), emailSpy);
     await service.sendDebugEmail("a@b.com");
-    const opts = (emailSpy as ReturnType<typeof mock>).mock.calls[0][0];
+    const opts = (emailSpy as ReturnType<typeof mock>).mock.calls[0]![0];
     expect(opts.subject).toBeTruthy();
   });
 });

@@ -40,6 +40,7 @@ app.use("/api/users", goalRouter);
 app.use("/api/meals", meal_router);
 app.use("/api/ingredients", ingredients_router);
 app.use("/api/logs", daily_log);
+app.use("/api/meal-plans");
 app.use("/api/admin", admin_router);
 app.use("/api/analytics", analytics_router);
 app.use("/api/devices", devices_router);

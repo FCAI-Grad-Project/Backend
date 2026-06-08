@@ -90,7 +90,7 @@ describe("GET /ingredients/:ingredient_id", () => {
   let ingredient_id: string;
 
   beforeAll(async () => {
-    const ing = await createIngredient(user_token);
+    const ing = await createIngredient(admin_token);
     ingredient_id = ing.id;
   });
 
@@ -123,13 +123,12 @@ describe("POST /ingredients", () => {
     expect(status).toBe(StatusCodes.UNAUTHORIZED);
   });
 
-  it("201: regular user can create an ingredient", async () => {
-    const { status, body } = await request(app)
+  it("403: regular user cannot create an ingredient", async () => {
+    const { status } = await request(app)
       .post(BASE)
       .set(authHeader(user_token))
       .send(ingredientPayload());
-    expect(status).toBe(StatusCodes.CREATED);
-    created_ids.push(body.data.id);
+    expect(status).toBe(StatusCodes.FORBIDDEN);
   });
 
   it("201: admin can create an ingredient", async () => {
@@ -144,7 +143,7 @@ describe("POST /ingredients", () => {
   it("400: missing required fields", async () => {
     const { status } = await request(app)
       .post(BASE)
-      .set(authHeader(user_token))
+      .set(authHeader(admin_token))
       .send({ name: "Incomplete" });
     expect(status).toBe(StatusCodes.BAD_REQUEST);
   });
@@ -156,7 +155,7 @@ describe("PUT /ingredients/:ingredient_id - permissions", () => {
   let user_ingredient_id: string;
 
   beforeAll(async () => {
-    const ing = await createIngredient(user_token);
+    const ing = await createIngredient(admin_token);
     user_ingredient_id = ing.id;
   });
 
@@ -171,12 +170,12 @@ describe("PUT /ingredients/:ingredient_id - permissions", () => {
     expect(status).toBe(StatusCodes.UNAUTHORIZED);
   });
 
-  it("200: owner can update their own ingredient", async () => {
+  it("403: non-admin user cannot update", async () => {
     const { status } = await request(app)
       .put(`${BASE}/${user_ingredient_id}`)
       .set(authHeader(user_token))
       .send({ name: "Updated By Owner" });
-    expect(status).toBe(StatusCodes.ACCEPTED);
+    expect(status).toBe(StatusCodes.FORBIDDEN);
   });
 
   it("403: other user cannot update someone else's ingredient", async () => {
@@ -200,14 +199,14 @@ describe("PUT /ingredients/:ingredient_id - permissions", () => {
 
 describe("DELETE /ingredients/:ingredient_id - permissions", () => {
   it("401: unauthenticated cannot delete", async () => {
-    const ing = await createIngredient(user_token);
+    const ing = await createIngredient(admin_token);
     const { status } = await request(app).delete(`${BASE}/${ing.id}`);
     expect(status).toBe(StatusCodes.UNAUTHORIZED);
     await db.ingredient.delete({ where: { id: ing.id } });
   });
 
   it("403: other user cannot delete someone else's ingredient", async () => {
-    const ing = await createIngredient(user_token);
+    const ing = await createIngredient(admin_token);
     const { status } = await request(app)
       .delete(`${BASE}/${ing.id}`)
       .set(authHeader(other_user_token));
@@ -215,16 +214,17 @@ describe("DELETE /ingredients/:ingredient_id - permissions", () => {
     await db.ingredient.delete({ where: { id: ing.id } });
   });
 
-  it("202: owner can delete their own ingredient", async () => {
-    const ing = await createIngredient(user_token);
+  it("403: non-admin user cannot delete their own ingredient", async () => {
+    const ing = await createIngredient(admin_token);
     const { status } = await request(app)
       .delete(`${BASE}/${ing.id}`)
       .set(authHeader(user_token));
-    expect(status).toBe(StatusCodes.ACCEPTED);
+    expect(status).toBe(StatusCodes.FORBIDDEN);
+    await db.ingredient.deleteMany({ where: { id: ing.id } });
   });
 
   it("202: admin can delete any ingredient", async () => {
-    const ing = await createIngredient(user_token);
+    const ing = await createIngredient(admin_token);
     const { status } = await request(app)
       .delete(`${BASE}/${ing.id}`)
       .set(authHeader(admin_token));
@@ -310,7 +310,7 @@ describe("POST /ingredients/:ingredient_id/favorites", () => {
   let ingredient_id: string;
 
   beforeAll(async () => {
-    const ing = await createIngredient(user_token);
+    const ing = await createIngredient(admin_token);
     ingredient_id = ing.id;
   });
 
@@ -359,7 +359,7 @@ describe("DELETE /ingredients/:ingredient_id/favorites", () => {
   let ingredient_id: string;
 
   beforeAll(async () => {
-    const ing = await createIngredient(user_token);
+    const ing = await createIngredient(admin_token);
     ingredient_id = ing.id;
     await request(app)
       .post(`${BASE}/${ingredient_id}/favorites`)
@@ -411,7 +411,7 @@ describe("GET /ingredients/history", () => {
     const user = await db.user.findUnique({ where: { email: USER.email } });
     user_id = user!.id;
 
-    const ing = await createIngredient(user_token, { name: `HistoryIng-${Date.now()}` });
+    const ing = await createIngredient(admin_token, { name: `HistoryIng-${Date.now()}` });
     ingredient_id = ing.id;
 
     await request(app)
@@ -475,11 +475,11 @@ describe("GET /ingredients/history", () => {
 
 // ─── POST /:id/upload ─────────────────────────────────────────────────────────
 
-describe("POST /:id/upload - adminOrCreator guard", () => {
+describe("POST /:id/upload - onlyAdmin guard", () => {
   let ing_id: string;
 
   beforeAll(async () => {
-    const ing = await createIngredient(user_token);
+    const ing = await createIngredient(admin_token);
     ing_id = ing.id;
   });
 
@@ -499,18 +499,11 @@ describe("POST /:id/upload - adminOrCreator guard", () => {
     expect(status).toBe(StatusCodes.FORBIDDEN);
   });
 
-  it("404: nonexistent ingredient returns not found", async () => {
-    const { status } = await request(app)
-      .post(`${BASE}/clxxxxxxxxxxxxxxxxxxxxxxxxx/upload`)
-      .set(authHeader(user_token));
-    expect(status).toBe(StatusCodes.NOT_FOUND);
-  });
-
-  it("400: owner passes the guard (no file → bad request)", async () => {
+  it("403: non-admin user cannot upload photo", async () => {
     const { status } = await request(app)
       .post(`${BASE}/${ing_id}/upload`)
       .set(authHeader(user_token));
-    expect(status).toBe(StatusCodes.BAD_REQUEST);
+    expect(status).toBe(StatusCodes.FORBIDDEN);
   });
 
   it("400: admin passes the guard (no file → bad request)", async () => {
@@ -523,11 +516,11 @@ describe("POST /:id/upload - adminOrCreator guard", () => {
 
 // ─── DELETE /:id/photo ────────────────────────────────────────────────────────
 
-describe("DELETE /:id/photo - adminOrCreator guard", () => {
+describe("DELETE /:id/photo - onlyAdmin guard", () => {
   let ing_id: string;
 
   beforeAll(async () => {
-    const ing = await createIngredient(user_token);
+    const ing = await createIngredient(admin_token);
     ing_id = ing.id;
   });
 
@@ -550,15 +543,15 @@ describe("DELETE /:id/photo - adminOrCreator guard", () => {
   it("404: nonexistent ingredient returns not found", async () => {
     const { status } = await request(app)
       .delete(`${BASE}/clxxxxxxxxxxxxxxxxxxxxxxxxx/photo`)
-      .set(authHeader(user_token));
+      .set(authHeader(admin_token));
     expect(status).toBe(StatusCodes.NOT_FOUND);
   });
 
-  it("202: owner passes the guard (no image key → still 202)", async () => {
+  it("403: non-admin user cannot delete photo", async () => {
     const { status } = await request(app)
       .delete(`${BASE}/${ing_id}/photo`)
       .set(authHeader(user_token));
-    expect(status).toBe(StatusCodes.ACCEPTED);
+    expect(status).toBe(StatusCodes.FORBIDDEN);
   });
 
   it("202: admin passes the guard (no image key → still 202)", async () => {
@@ -586,7 +579,17 @@ describe("ingredient behaviour after creator is deleted", () => {
     const auth = await login({ email, password: "Temp@123456" });
     ephemeral_token = auth.access_token;
 
-    const ing = await createIngredient(ephemeral_token, { name: `Orphan-${Date.now()}` });
+    const ing = await db.ingredient.create({
+      data: {
+        name: `Orphan-${Date.now()}`,
+        protein_per_100g: 5,
+        fat_per_100g: 2,
+        carbs_per_100g: 10,
+        calories_per_100g: 77,
+        ingredient_type_id,
+        created_by: ephemeral_id,
+      },
+    });
     orphan_ing_id = ing.id;
 
     // Delete the creator — created_by becomes null (onDelete: SetNull)
@@ -608,12 +611,12 @@ describe("ingredient behaviour after creator is deleted", () => {
     expect(status).toBe(StatusCodes.OK);
   });
 
-  it("403: deleted user's JWT cannot update the orphan ingredient (adminOrCreator: null !== user_id)", async () => {
+  it("403: deleted user's JWT cannot update the orphan ingredient", async () => {
     const { status } = await request(app)
       .put(`${BASE}/${orphan_ing_id}`)
       .set(authHeader(ephemeral_token))
       .send({ name: "Ghost Edit" });
-    // auth_middleware passes (JWT still valid), but adminOrCreator finds null owner ≠ requester_id → 403
+    // auth_middleware passes (JWT still valid), but onlyAdmin rejects non-admin → 403
     expect(status).toBe(StatusCodes.FORBIDDEN);
   });
 

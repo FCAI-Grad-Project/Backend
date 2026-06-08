@@ -19,36 +19,40 @@ import {
   PaginationSchema,
   type PaginationType,
 } from "../../models/DTOs/shared.types";
-import {
-  adminOrCreator,
-  onlyAdmin,
-} from "../../middleware/authorization.middleware";
+import { onlyAdmin } from "../../middleware/authorization.middleware";
 import { db } from "../../lib/db";
 import { upload } from "../../middleware/upload.handler";
 import logger from "../../utils/logger";
 
 const ing_repo = new PrismaIngredientRepository(db);
-const ing_service = new IngredientService(
-  ing_repo,
-  new S3StorageService(),
-);
+const ing_service = new IngredientService(ing_repo, new S3StorageService());
 export const ingredients_router: Router = express.Router();
 
-ingredients_router.get("/", validateRequest(PaginationSchema, "query"), async (req, res) => {
-  const { page, limit } = req.parsed.query as PaginationType;
-  const { search, type } = req.query as Record<string, string>;
+ingredients_router.get(
+  "/",
+  validateRequest(PaginationSchema, "query"),
+  async (req, res) => {
+    const { page, limit } = req.parsed.query as PaginationType;
+    const { search, type } = req.query as Record<string, string>;
 
-  const ingredients = await ing_service.get_ingredients(page, limit, search, type);
-  return sendSuccess({
-    res,
-    statusCode: StatusCodes.OK,
-    data: ingredients,
-  });
-});
+    const ingredients = await ing_service.get_ingredients(
+      page,
+      limit,
+      search,
+      type,
+    );
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.OK,
+      data: ingredients,
+    });
+  },
+);
 
 ingredients_router.post(
   "/",
   auth_middleware,
+  onlyAdmin,
   validateRequest(CreateIngredientSchema),
   async (req: Request, res) => {
     const data: CreateIngredientInput = req.body;
@@ -86,7 +90,11 @@ ingredients_router.get(
     const user = req.user!;
     const { page, limit } = req.parsed.query as PaginationType;
 
-    const ingredients = await ing_service.get_users_history(user.id, page, limit);
+    const ingredients = await ing_service.get_users_history(
+      user.id,
+      page,
+      limit,
+    );
 
     return sendSuccess({
       res,
@@ -99,7 +107,7 @@ ingredients_router.get(
 ingredients_router.post(
   "/:id/upload",
   auth_middleware,
-  adminOrCreator((id) => ing_repo.getOwnerId(id)),
+  onlyAdmin,
   upload.single("file"),
   async (req: Request, res) => {
     const ingredient_id = req.params.id as string;
@@ -133,7 +141,7 @@ ingredients_router.post(
 ingredients_router.delete(
   "/:id/photo",
   auth_middleware,
-  adminOrCreator((id) => ing_repo.getOwnerId(id)),
+  onlyAdmin,
   async (req: Request, res) => {
     const ingredient_id = req.params.id as string;
 
@@ -171,7 +179,7 @@ ingredients_router.get("/:ingredient_id", async (req, res) => {
 ingredients_router.put(
   "/:ingredient_id",
   auth_middleware,
-  adminOrCreator((id) => ing_repo.getOwnerId(id), "ingredient_id"),
+  onlyAdmin,
   validateRequest(UpdateIngredientSchema),
   async (req: Request, res) => {
     const id = req.params.ingredient_id as string;
@@ -190,7 +198,7 @@ ingredients_router.put(
 ingredients_router.delete(
   "/:ingredient_id",
   auth_middleware,
-  adminOrCreator((id) => ing_repo.getOwnerId(id), "ingredient_id"),
+  onlyAdmin,
   async (req: Request, res) => {
     const id = req.params.ingredient_id as string;
     const result = await ing_service.delete_ingredient(id);

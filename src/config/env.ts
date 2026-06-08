@@ -12,6 +12,12 @@ interface Config {
     port: number;
     cors_origin: string;
   };
+  rate_limit: {
+    auth_window_ms: number;
+    auth_limit: number;
+    general_window_ms: number;
+    general_limit: number;
+  };
   llm: {
     base_url: string;
     api_key: string;
@@ -84,7 +90,9 @@ const envSchema = z.object({
 
   // auth
   JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters"),
-  REFRESH_SECRET: z.string().min(32, "REFRESH_SECRET must be at least 32 characters"),
+  REFRESH_SECRET: z
+    .string()
+    .min(32, "REFRESH_SECRET must be at least 32 characters"),
   JWT_EXPIRES_IN: z.string().default("1d"),
   REFRESH_EXPIRES_IN: z.string().transform(Number).default(604800000), // 7 days
   EMAIL_VERIFY_TOKEN_EXPIRES_IN: z.string().transform(Number).default(86400000), // 24 hours
@@ -93,6 +101,12 @@ const envSchema = z.object({
     .transform(Number)
     .default(3600000), // 1 hour
   TOKEN_RESEND_COOLDOWN: z.string().transform(Number).default(60000), // 60 seconds
+
+  // RateLimite
+  AUTH_RATE_LIMIT_WINDOW_MS: z.string().transform(Number).default(900000),
+  AUTH_RATE_LIMIT_MAX_REQUESTS: z.string().transform(Number).default(10),
+  COMMON_RATE_LIMIT_WINDOW_MS: z.string().transform(Number).default(60000),
+  COMMON_RATE_LIMIT_MAX_REQUESTS: z.string().transform(Number).default(200),
 
   // MAIL
   MAIL_API_KEY: z.string().optional(),
@@ -180,6 +194,12 @@ export const env: Config = {
     host: parsed.HOST,
     port: parsed.PORT,
     cors_origin: parsed.CORS_ORIGIN,
+  },
+  rate_limit: {
+    auth_window_ms: parsed.AUTH_RATE_LIMIT_WINDOW_MS,
+    auth_limit: parsed.AUTH_RATE_LIMIT_MAX_REQUESTS,
+    general_window_ms: parsed.COMMON_RATE_LIMIT_WINDOW_MS,
+    general_limit: parsed.COMMON_RATE_LIMIT_MAX_REQUESTS,
   },
   mail: {
     api_key: parsed.MAIL_API_KEY,

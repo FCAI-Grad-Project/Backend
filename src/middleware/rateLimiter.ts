@@ -10,14 +10,15 @@ export async function check_llm_rate_limit(user_id: string): Promise<boolean> {
   if (process.env.ENV_TYPE === "testing") return true;
   const key = `rl:llm:${user_id}`;
   const count = await (redis as any).incr(key);
-  if (count === 1) await (redis as any).expire(key, env.llm.rate_limit_window_secs);
+  if (count === 1)
+    await (redis as any).expire(key, env.llm.rate_limit_window_secs);
   return count <= env.llm.rate_limit_max_messages;
 }
 
 // Strict limiter for auth endpoints — brute-force / credential stuffing protection
 export const auth_limiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  limit: 10,
+  windowMs: env.rate_limit.auth_window_ms,
+  limit: env.rate_limit.auth_limit,
   standardHeaders: true,
   legacyHeaders: false,
   skip: skip_in_test,
@@ -34,8 +35,8 @@ export const auth_limiter = rateLimit({
 
 // General limiter for all other API routes
 export const api_limiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  limit: 200,
+  windowMs: env.rate_limit.general_window_ms,
+  limit: env.rate_limit.general_limit,
   standardHeaders: true,
   legacyHeaders: false,
   skip: skip_in_test,

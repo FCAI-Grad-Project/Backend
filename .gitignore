@@ -40,8 +40,6 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 .TODO.md
 .todo*
 
-/k6_tests
-
 src/SR-Leg_ASC
 data/fetchEgyptianProducts.ts
 prisma/convertToJson.ts

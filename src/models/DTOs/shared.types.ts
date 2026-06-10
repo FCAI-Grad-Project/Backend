@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // SHARED TYPES & ENUMS
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 export type Gender = "MALE" | "FEMALE";
 export type ActivityLevel =
@@ -31,9 +31,9 @@ export interface PaginatedResponse<T> {
   };
 }
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // ZOD VALIDATION SCHEMAS
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 export const genderSchema = z.enum(["MALE", "FEMALE"] as const);
 export const activityLevelSchema = z.enum([

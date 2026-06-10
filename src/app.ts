@@ -17,6 +17,7 @@ import { admin_router } from "./api/admin/admin.router.ts";
 import { analytics_router } from "./api/analytics/analytics.router.ts";
 import { devices_router } from "./api/devices/devices.router.ts";
 import { chat_router } from "./api/chat/chat.router.ts";
+import { mealplans_router } from "./api/mealplans/mealplans.router.ts";
 
 const app: Express = express();
 
@@ -37,6 +38,7 @@ app.use("/api/auth", auth_limiter, auth_router);
 app.use("/api/users", api_limiter, userRouter);
 app.use("/api/users", api_limiter, goalRouter);
 app.use("/api/meals", api_limiter, meal_router);
+app.use("/api/meal-plan", api_limiter, mealplans_router);
 app.use("/api/ingredients", api_limiter, ingredients_router);
 app.use("/api/logs", api_limiter, daily_log);
 app.use("/api/admin", api_limiter, admin_router);

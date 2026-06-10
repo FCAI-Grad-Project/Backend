@@ -5,9 +5,9 @@ import type { INotificationService } from "../../../interfaces/INotificationServ
 import type { IEmailSender } from "../../../interfaces/IEmailSender";
 import { AppError } from "../../../errors/app.error";
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // Mock helpers
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 function makeMockRepo(): IDeviceRepository {
   return {
@@ -34,9 +34,9 @@ function makeService(
   return { service: new DeviceService(repo, notif, mockEmail), repo, notif };
 }
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // registerToken
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 describe("DeviceService.registerToken", () => {
   it("throws 400 when token is empty string", async () => {
@@ -77,9 +77,9 @@ describe("DeviceService.registerToken", () => {
   });
 });
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // removeToken
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 describe("DeviceService.removeToken", () => {
   it("throws 400 when token is empty string", async () => {
@@ -99,9 +99,9 @@ describe("DeviceService.removeToken", () => {
   });
 });
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // sendDebugNotification
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 describe("DeviceService.sendDebugNotification", () => {
   it("delegates to notifications.send_notification", async () => {
@@ -125,9 +125,9 @@ describe("DeviceService.sendDebugNotification", () => {
   });
 });
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // sendDebugEmail
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 describe("DeviceService.sendDebugEmail", () => {
   it("sends an email to the provided address", async () => {

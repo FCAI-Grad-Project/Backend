@@ -430,11 +430,11 @@ async function main() {
   }));
 
   console.log("\n🎉 Seeding complete!");
-  console.log("─────────────────────────────────");
+  console.log("---------------------------------");
   console.log("user   → email         / password");
   console.log("Admin  → admin@app.com / Admin@123456");
   console.log("User   → user@app.com  / User@123456");
-  console.log("─────────────────────────────────");
+  console.log("---------------------------------");
 }
 
 main()

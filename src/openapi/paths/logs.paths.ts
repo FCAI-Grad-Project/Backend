@@ -33,7 +33,7 @@ const listQuery = z.object({
   to: z.string().optional().openapi({ example: "2025-06-04" }),
 });
 
-// ─── Log Summary ──────────────────────────────────────────────────────────
+// --- Log Summary ----------------------------------------------------------
 
 registry.registerPath({
   method: "get",
@@ -75,7 +75,7 @@ registry.registerPath({
   },
 });
 
-// ─── Meal Entries ─────────────────────────────────────────────────────────
+// --- Meal Entries ---------------------------------------------------------
 
 registry.registerPath({
   method: "post",
@@ -121,7 +121,7 @@ registry.registerPath({
   },
 });
 
-// ─── Ingredient Entries ───────────────────────────────────────────────────
+// --- Ingredient Entries ---------------------------------------------------
 
 registry.registerPath({
   method: "post",
@@ -167,7 +167,7 @@ registry.registerPath({
   },
 });
 
-// ─── Body Measurements ────────────────────────────────────────────────────
+// --- Body Measurements ----------------------------------------------------
 
 registry.registerPath({
   method: "post",
@@ -212,7 +212,7 @@ registry.registerPath({
   },
 });
 
-// ─── Water ────────────────────────────────────────────────────────────────
+// --- Water ----------------------------------------------------------------
 
 registry.registerPath({
   method: "get",

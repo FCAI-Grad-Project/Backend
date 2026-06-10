@@ -3,7 +3,7 @@ import jwt from "jsonwebtoken";
 import { create_auth_middleware, create_optional_auth_middleware } from "../auth.middleware";
 import { env } from "../../config/env";
 
-// ─── Helpers ───────────────────────────────────────────────────────────────
+// --- Helpers ---------------------------------------------------------------
 
 function makeToken(payload: object, secret = env.auth.jwt_secret, expiresIn = "1d") {
   return jwt.sign(payload, secret, { expiresIn } as any);
@@ -30,7 +30,7 @@ function body(res: any): any {
   return (res.json as ReturnType<typeof mock>).mock.calls[0]?.[0];
 }
 
-// ─── auth_middleware ────────────────────────────────────────────────────────
+// --- auth_middleware --------------------------------------------------------
 
 describe("auth_middleware", () => {
   it("passes with a valid token whose version matches", async () => {
@@ -106,7 +106,7 @@ describe("auth_middleware", () => {
   });
 });
 
-// ─── optional_auth_middleware ───────────────────────────────────────────────
+// --- optional_auth_middleware -----------------------------------------------
 
 describe("optional_auth_middleware", () => {
   it("sets req.user when token is valid and version matches", async () => {

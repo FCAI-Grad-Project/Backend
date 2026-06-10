@@ -20,7 +20,7 @@ const body = (schema: z.ZodType) => ({
 const mealIdParam = z.object({ meal_id: z.string().openapi({ example: "clxxxxx" }) });
 const tagIdParam = z.object({ tag_id: z.string() });
 
-// ─── Meal Search & CRUD ───────────────────────────────────────────────────
+// --- Meal Search & CRUD ---------------------------------------------------
 
 registry.registerPath({
   method: "get",
@@ -139,7 +139,7 @@ registry.registerPath({
   },
 });
 
-// ─── Favorites ────────────────────────────────────────────────────────────
+// --- Favorites ------------------------------------------------------------
 
 registry.registerPath({
   method: "post",
@@ -169,7 +169,7 @@ registry.registerPath({
   },
 });
 
-// ─── Notes ────────────────────────────────────────────────────────────────
+// --- Notes ----------------------------------------------------------------
 
 registry.registerPath({
   method: "get",
@@ -214,7 +214,7 @@ registry.registerPath({
   },
 });
 
-// ─── Photos ───────────────────────────────────────────────────────────────
+// --- Photos ---------------------------------------------------------------
 
 registry.registerPath({
   method: "post",
@@ -257,7 +257,7 @@ registry.registerPath({
   },
 });
 
-// ─── Tags ─────────────────────────────────────────────────────────────────
+// --- Tags -----------------------------------------------------------------
 
 registry.registerPath({
   method: "get",

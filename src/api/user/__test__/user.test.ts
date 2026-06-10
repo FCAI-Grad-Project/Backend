@@ -21,7 +21,7 @@ function authHeader(token: string) {
   return { Authorization: `Bearer ${token}` };
 }
 
-// ─── Setup ────────────────────────────────────────────────────────────────────
+// --- Setup --------------------------------------------------------------------
 
 let user_token: string;
 
@@ -30,7 +30,7 @@ beforeAll(async () => {
   user_token = auth.access_token;
 });
 
-// ─── GET /me ─────────────────────────────────────────────────────────────────
+// --- GET /me -----------------------------------------------------------------
 
 describe("GET /users/me", () => {
   it("200: returns the authenticated user's profile", async () => {
@@ -67,7 +67,7 @@ describe("GET /users/me", () => {
   });
 });
 
-// ─── PUT /me/profile ──────────────────────────────────────────────────────────
+// --- PUT /me/profile ----------------------------------------------------------
 
 describe("PUT /users/me/profile", () => {
   it("200: updates profile fields and returns updated profile", async () => {
@@ -116,7 +116,7 @@ describe("PUT /users/me/profile", () => {
   });
 });
 
-// ─── GET /me/settings ─────────────────────────────────────────────────────────
+// --- GET /me/settings ---------------------------------------------------------
 
 describe("GET /users/me/settings", () => {
   it("200: returns current settings", async () => {
@@ -140,7 +140,7 @@ describe("GET /users/me/settings", () => {
   });
 });
 
-// ─── PATCH /me/settings ───────────────────────────────────────────────────────
+// --- PATCH /me/settings -------------------------------------------------------
 
 describe("PATCH /users/me/settings", () => {
   it("200: updates reminder flags", async () => {
@@ -206,7 +206,7 @@ describe("PATCH /users/me/settings", () => {
   });
 });
 
-// ─── GET /me/allergies ────────────────────────────────────────────────────────
+// --- GET /me/allergies --------------------------------------------------------
 
 describe("GET /users/me/allergies", () => {
   it("200: returns allergies array", async () => {
@@ -225,7 +225,7 @@ describe("GET /users/me/allergies", () => {
   });
 });
 
-// ─── POST /me/allergies ───────────────────────────────────────────────────────
+// --- POST /me/allergies -------------------------------------------------------
 
 describe("POST /users/me/allergies", () => {
   let gluten_id: string;
@@ -285,7 +285,7 @@ describe("POST /users/me/allergies", () => {
   });
 });
 
-// ─── DELETE /me/allergies/:allergy_id ─────────────────────────────────────────
+// --- DELETE /me/allergies/:allergy_id -----------------------------------------
 
 describe("DELETE /users/me/allergies/:allergy_id", () => {
   let nuts_id: string;
@@ -328,7 +328,7 @@ describe("DELETE /users/me/allergies/:allergy_id", () => {
   });
 });
 
-// ─── PUT /me/avatar ───────────────────────────────────────────────────────────
+// --- PUT /me/avatar -----------------------------------------------------------
 
 describe("PUT /users/me/avatar", () => {
   it("200: uploads a valid JPEG image and returns image_url", async () => {
@@ -367,7 +367,7 @@ describe("PUT /users/me/avatar", () => {
   });
 });
 
-// ─── GET /me/preferences ──────────────────────────────────────────────────────
+// --- GET /me/preferences ------------------------------------------------------
 
 describe("GET /users/me/preferences", () => {
   it("200: returns preferences array", async () => {
@@ -386,7 +386,7 @@ describe("GET /users/me/preferences", () => {
   });
 });
 
-// ─── POST /me/preferences ─────────────────────────────────────────────────────
+// --- POST /me/preferences -----------------------------------------------------
 
 describe("POST /users/me/preferences", () => {
   let ingredient_id: string;
@@ -434,7 +434,7 @@ describe("POST /users/me/preferences", () => {
   });
 });
 
-// ─── DELETE /me/preferences/:ingredient_id ────────────────────────────────────
+// --- DELETE /me/preferences/:ingredient_id ------------------------------------
 
 describe("DELETE /users/me/preferences/:ingredient_id", () => {
   let ingredient_id: string;

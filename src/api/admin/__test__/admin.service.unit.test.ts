@@ -5,7 +5,7 @@ import type { IAdminRepository } from "../../../repositories/interfaces/IAdminRe
 import type { IEmailSender } from "../../../interfaces/IEmailSender";
 import type { INotificationService } from "../../../interfaces/INotificationService";
 
-// ─── Helpers ───────────────────────────────────────────────────────────────
+// --- Helpers ---------------------------------------------------------------
 
 function makeRepo(): IAdminRepository {
   return {
@@ -67,7 +67,7 @@ function makeService(repo: IAdminRepository, incrementTokenVersion = mock(async 
   return new AdminService(repo, mockEmail, mockNotifications, incrementTokenVersion);
 }
 
-// ─── update_user_role ──────────────────────────────────────────────────────
+// --- update_user_role ------------------------------------------------------
 
 describe("AdminService.update_user_role", () => {
   it("calls incrementTokenVersion after changing the role", async () => {
@@ -99,7 +99,7 @@ describe("AdminService.update_user_role", () => {
   });
 });
 
-// ─── update_user_status ────────────────────────────────────────────────────
+// --- update_user_status ----------------------------------------------------
 
 describe("AdminService.update_user_status", () => {
   it("calls incrementTokenVersion when suspending a user", async () => {
@@ -135,7 +135,7 @@ describe("AdminService.update_user_status", () => {
   });
 });
 
-// ─── revoke_user_sessions ─────────────────────────────────────────────────
+// --- revoke_user_sessions -------------------------------------------------
 
 describe("AdminService.revoke_user_sessions", () => {
   it("calls incrementTokenVersion after revoking sessions", async () => {

@@ -25,7 +25,7 @@ import {
 
 const failRate = new Rate("check_failures");
 
-// ─── Options ────────────────────────────────────────────────────────────────
+// --- Options ----------------------------------------------------------------
 
 export const options = {
   scenarios: {
@@ -96,7 +96,7 @@ export const options = {
   },
 };
 
-// ─── Setup ────────────────────────────────────────────────────────────────────
+// --- Setup --------------------------------------------------------------------
 // Runs once before all scenarios. Returns shared data injected into every VU.
 
 export function setup() {
@@ -132,7 +132,7 @@ export function setup() {
   };
 }
 
-// ─── Scenario: Health Check ─────────────────────────────────────────────────
+// --- Scenario: Health Check -------------------------------------------------
 
 export function healthCheck() {
   group("health", () => {
@@ -151,7 +151,7 @@ export function healthCheck() {
   sleep(3);
 }
 
-// ─── Scenario: Public Browse ────────────────────────────────────────────────
+// --- Scenario: Public Browse ------------------------------------------------
 
 export function publicBrowse(data) {
   const { meal_ids, ingredient_ids } = data;
@@ -213,7 +213,7 @@ export function publicBrowse(data) {
   sleep(Math.random() * 2 + 1);
 }
 
-// ─── Scenario: Authenticated User ───────────────────────────────────────────
+// --- Scenario: Authenticated User -------------------------------------------
 
 export function authenticatedUser(data) {
   const { user_token, meal_ids, ingredient_ids } = data;
@@ -307,7 +307,7 @@ export function authenticatedUser(data) {
   sleep(Math.random() * 2 + 1);
 }
 
-// ─── Scenario: Write Operations ──────────────────────────────────────────────
+// --- Scenario: Write Operations ----------------------------------------------
 
 export function writeOps(data) {
   const { user_token, meal_ids } = data;
@@ -386,7 +386,7 @@ export function writeOps(data) {
   sleep(Math.random() * 3 + 2);
 }
 
-// ─── Scenario: Admin Panel ───────────────────────────────────────────────────
+// --- Scenario: Admin Panel ---------------------------------------------------
 
 export function adminPanel(data) {
   const { admin_token } = data;

@@ -29,14 +29,14 @@ const admin_service = new AdminService(
 admin_router.use(auth_middleware);
 admin_router.use(onlyAdmin);
 
-// ─── Stats ─────────────────────────────────────────────────────────────────
+// --- Stats -----------------------------------------------------------------
 
 admin_router.get("/stats", async (_req, res) => {
   const stats = await admin_service.get_stats();
   return sendSuccess({ res, statusCode: StatusCodes.OK, data: stats });
 });
 
-// ─── Users ─────────────────────────────────────────────────────────────────
+// --- Users -----------------------------------------------------------------
 
 admin_router.get("/users", validateRequest(PaginationSchema, "query"), async (req, res) => {
   const { page, limit } = req.parsed.query as PaginationType;
@@ -157,7 +157,7 @@ admin_router.delete("/users/:user_id/sessions", async (req, res) => {
   });
 });
 
-// ─── Meals ─────────────────────────────────────────────────────────────────
+// --- Meals -----------------------------------------------------------------
 
 admin_router.get("/meals", validateRequest(PaginationSchema, "query"), async (req, res) => {
   const { page, limit } = req.parsed.query as PaginationType;
@@ -236,7 +236,7 @@ admin_router.patch("/meals/:meal_id/approve", async (req: Request, res) => {
   });
 });
 
-// ─── Ingredient Types ──────────────────────────────────────────────────────
+// --- Ingredient Types ------------------------------------------------------
 
 admin_router.get("/ingredient-types", validateRequest(PaginationSchema, "query"), async (req, res) => {
   const { page, limit } = req.parsed.query as PaginationType;
@@ -286,7 +286,7 @@ admin_router.delete("/ingredient-types/:id", async (req, res) => {
   });
 });
 
-// ─── Allergies Catalog ─────────────────────────────────────────────────────
+// --- Allergies Catalog -----------------------------------------------------
 
 admin_router.get("/allergies", validateRequest(PaginationSchema, "query"), async (req, res) => {
   const { page, limit } = req.parsed.query as PaginationType;
@@ -329,7 +329,7 @@ admin_router.delete("/allergies/:id", async (req, res) => {
   });
 });
 
-// ─── Unit Conversions ──────────────────────────────────────────────────────
+// --- Unit Conversions ------------------------------------------------------
 
 admin_router.get("/unit-conversions", validateRequest(PaginationSchema, "query"), async (req, res) => {
   const { page, limit } = req.parsed.query as PaginationType;
@@ -398,7 +398,7 @@ admin_router.delete("/unit-conversions/:id", async (req, res) => {
   });
 });
 
-// ─── Reports ───────────────────────────────────────────────────────────────
+// --- Reports ---------------------------------------------------------------
 
 admin_router.get("/reports", validateRequest(PaginationSchema, "query"), async (req, res) => {
   const { page, limit } = req.parsed.query as PaginationType;
@@ -419,7 +419,7 @@ admin_router.delete("/reports/:user_id/:meal_id", async (req, res) => {
   });
 });
 
-// ─── AI Interactions ───────────────────────────────────────────────────────
+// --- AI Interactions -------------------------------------------------------
 
 admin_router.get("/ai-interactions", validateRequest(PaginationSchema, "query"), async (req, res) => {
   const { page, limit } = req.parsed.query as PaginationType;
@@ -429,7 +429,7 @@ admin_router.get("/ai-interactions", validateRequest(PaginationSchema, "query"),
   return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
 });
 
-// ─── Analytics ─────────────────────────────────────────────────────────────
+// --- Analytics -------------------------------------------------------------
 
 admin_router.get("/analytics/user-growth", async (req, res) => {
   const { granularity = "daily", days = "30" } = req.query as Record<
@@ -466,7 +466,7 @@ admin_router.get("/analytics/meal-distribution", async (_req, res) => {
   return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
 });
 
-// ─── Per-User Sub-Resources ────────────────────────────────────────────────
+// --- Per-User Sub-Resources ------------------------------------------------
 
 admin_router.get("/users/:user_id/stats", async (req, res) => {
   const { user_id } = req.params;
@@ -490,7 +490,7 @@ admin_router.get("/users/:user_id/ai-reports", validateRequest(PaginationSchema,
   return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
 });
 
-// ─── Quick Actions ──────────────────────────────────────────────────────────
+// --- Quick Actions ----------------------------------------------------------
 
 admin_router.post("/actions/send-email", async (req: Request, res) => {
   const { user_id, subject, body } = req.body;

@@ -55,7 +55,7 @@ export default function (data) {
   const ap = authParams(admin_token);
   const today = todayDate();
 
-  // ── Health ────────────────────────────────────────────────────────────────
+  // -- Health ----------------------------------------------------------------
 
   group("health", () => {
     ["/health", "/health/db", "/health/redis", "/health/overall"].forEach((path) => {
@@ -64,7 +64,7 @@ export default function (data) {
     });
   });
 
-  // ── Public endpoints ──────────────────────────────────────────────────────
+  // -- Public endpoints ------------------------------------------------------
 
   group("public", () => {
     check(http.get(`${BASE_URL}/meals`, jsonParams()), {
@@ -92,7 +92,7 @@ export default function (data) {
     }
   });
 
-  // ── Authenticated user ────────────────────────────────────────────────────
+  // -- Authenticated user ----------------------------------------------------
 
   group("user", () => {
     check(http.get(`${BASE_URL}/users/me`, up), {
@@ -130,7 +130,7 @@ export default function (data) {
     });
   });
 
-  // ── Write endpoints ───────────────────────────────────────────────────────
+  // -- Write endpoints -------------------------------------------------------
 
   group("write", () => {
     // Create a meal then delete it
@@ -186,7 +186,7 @@ export default function (data) {
     }
   });
 
-  // ── Admin endpoints ───────────────────────────────────────────────────────
+  // -- Admin endpoints -------------------------------------------------------
 
   group("admin", () => {
     check(http.get(`${BASE_URL}/admin/stats`, ap), {

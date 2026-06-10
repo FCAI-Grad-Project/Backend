@@ -20,7 +20,7 @@ function authHeader(token: string) {
   return { Authorization: `Bearer ${token}` };
 }
 
-// ─── Setup ────────────────────────────────────────────────────────────────────
+// --- Setup --------------------------------------------------------------------
 
 let admin_token: string;
 let user_token: string;
@@ -54,7 +54,7 @@ afterAll(async () => {
   await db.user.deleteMany({ where: { email: other_email } });
 });
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+// --- Helpers ------------------------------------------------------------------
 
 function ingredientPayload(overrides: object = {}) {
   return {
@@ -76,7 +76,7 @@ async function createIngredient(token: string, overrides: object = {}) {
   return body.data as { id: string };
 }
 
-// ─── GET / and GET /:id ───────────────────────────────────────────────────────
+// --- GET / and GET /:id -------------------------------------------------------
 
 describe("GET /ingredients", () => {
   it("200: anyone can list ingredients without auth", async () => {
@@ -109,7 +109,7 @@ describe("GET /ingredients/:ingredient_id", () => {
   });
 });
 
-// ─── POST / ───────────────────────────────────────────────────────────────────
+// --- POST / -------------------------------------------------------------------
 
 describe("POST /ingredients", () => {
   const created_ids: string[] = [];
@@ -149,7 +149,7 @@ describe("POST /ingredients", () => {
   });
 });
 
-// ─── PUT /:ingredient_id ──────────────────────────────────────────────────────
+// --- PUT /:ingredient_id ------------------------------------------------------
 
 describe("PUT /ingredients/:ingredient_id - permissions", () => {
   let user_ingredient_id: string;
@@ -195,7 +195,7 @@ describe("PUT /ingredients/:ingredient_id - permissions", () => {
   });
 });
 
-// ─── DELETE /:ingredient_id ───────────────────────────────────────────────────
+// --- DELETE /:ingredient_id ---------------------------------------------------
 
 describe("DELETE /ingredients/:ingredient_id - permissions", () => {
   it("401: unauthenticated cannot delete", async () => {
@@ -232,7 +232,7 @@ describe("DELETE /ingredients/:ingredient_id - permissions", () => {
   });
 });
 
-// ─── Alternatives (admin-only) ────────────────────────────────────────────────
+// --- Alternatives (admin-only) ------------------------------------------------
 
 describe("Ingredient alternatives - admin only", () => {
   let ing_a_id: string;
@@ -289,7 +289,7 @@ describe("Ingredient alternatives - admin only", () => {
   });
 });
 
-// ─── Favorites ────────────────────────────────────────────────────────────────
+// --- Favorites ----------------------------------------------------------------
 
 describe("GET /ingredients/favorites", () => {
   it("401: unauthenticated cannot get favorites", async () => {
@@ -400,7 +400,7 @@ describe("DELETE /ingredients/:ingredient_id/favorites", () => {
   });
 });
 
-// ─── GET /history ────────────────────────────────────────────────────────────
+// --- GET /history ------------------------------------------------------------
 
 describe("GET /ingredients/history", () => {
   const LOG_DATE = "2099-02-15";
@@ -473,7 +473,7 @@ describe("GET /ingredients/history", () => {
   });
 });
 
-// ─── POST /:id/upload ─────────────────────────────────────────────────────────
+// --- POST /:id/upload ---------------------------------------------------------
 
 describe("POST /:id/upload - onlyAdmin guard", () => {
   let ing_id: string;
@@ -514,7 +514,7 @@ describe("POST /:id/upload - onlyAdmin guard", () => {
   });
 });
 
-// ─── DELETE /:id/photo ────────────────────────────────────────────────────────
+// --- DELETE /:id/photo --------------------------------------------------------
 
 describe("DELETE /:id/photo - onlyAdmin guard", () => {
   let ing_id: string;
@@ -562,7 +562,7 @@ describe("DELETE /:id/photo - onlyAdmin guard", () => {
   });
 });
 
-// ─── Creator deleted ──────────────────────────────────────────────────────────
+// --- Creator deleted ----------------------------------------------------------
 
 describe("ingredient behaviour after creator is deleted", () => {
   let ephemeral_token: string;

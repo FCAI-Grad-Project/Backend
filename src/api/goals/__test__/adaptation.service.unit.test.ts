@@ -3,9 +3,9 @@ import { GoalType } from "../../../models/enums";
 import { AdaptationService, days_until_next_adaptation } from "../adaptation.service";
 import type { IAdaptationRepository, GoalsForAdaptation, LogForAdaptation, RecentLog } from "../../../repositories/interfaces/IAdaptationRepository";
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // Mock helpers
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 function makeGoals(overrides: Partial<GoalsForAdaptation> = {}): GoalsForAdaptation {
   return {
@@ -73,9 +73,9 @@ function makeMockRepo(overrides: Partial<IAdaptationRepository> = {}): IAdaptati
   return { ...base, ...overrides };
 }
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // days_until_next_adaptation (pure function)
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 describe("days_until_next_adaptation", () => {
   it("returns null when never adapted", () => {
@@ -106,9 +106,9 @@ describe("days_until_next_adaptation", () => {
   });
 });
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // AdaptationService.maybe_adapt — early returns
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 describe("AdaptationService.maybe_adapt — early returns", () => {
   it("does nothing when goals are null", async () => {
@@ -171,9 +171,9 @@ describe("AdaptationService.maybe_adapt — early returns", () => {
   });
 });
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // AdaptationService.maybe_adapt — correction too small
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 describe("AdaptationService.maybe_adapt — correction too small", () => {
   it("does nothing when |correction| < 50 kcal", async () => {
@@ -194,9 +194,9 @@ describe("AdaptationService.maybe_adapt — correction too small", () => {
   });
 });
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // AdaptationService.maybe_adapt — correction capped at ±300
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 describe("AdaptationService.maybe_adapt — correction capping", () => {
   it("caps correction at +300 when actual TDEE is much higher than estimate", async () => {
@@ -243,9 +243,9 @@ describe("AdaptationService.maybe_adapt — correction capping", () => {
   });
 });
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // AdaptationService.maybe_adapt — successful update
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 describe("AdaptationService.maybe_adapt — successful adaptation", () => {
   it("calls updateGoals with last_adapted_at set to now", async () => {
@@ -297,9 +297,9 @@ describe("AdaptationService.maybe_adapt — successful adaptation", () => {
   });
 });
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // AdaptationService.maybe_adapt — plateau detection
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 describe("AdaptationService.maybe_adapt — plateau detection", () => {
   it("skips plateau check for MAINTAIN goal", async () => {

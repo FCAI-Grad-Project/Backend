@@ -56,7 +56,7 @@ beforeAll(async () => {
   user_id = user!.id;
 });
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+// --- Helpers ------------------------------------------------------------------
 
 async function createMeal(token: string) {
   const { body } = await request(app)
@@ -92,7 +92,7 @@ async function createMealWithPendingAdminRequest(user_token: string) {
   return { meal_id: meal.id, request_id: req.id };
 }
 
-// ─── GET /admin/meals/pending ─────────────────────────────────────────────────
+// --- GET /admin/meals/pending -------------------------------------------------
 
 describe("GET /admin/meals/pending", () => {
   let pending_admin_meal_id: string;
@@ -152,7 +152,7 @@ describe("GET /admin/meals/pending", () => {
   });
 });
 
-// ─── PATCH /admin/meals/:meal_id/approve ─────────────────────────────────────
+// --- PATCH /admin/meals/:meal_id/approve -------------------------------------
 
 describe("PATCH /admin/meals/:meal_id/approve", () => {
   it("401: unauthenticated cannot approve", async () => {
@@ -251,7 +251,7 @@ describe("PATCH /admin/meals/:meal_id/approve", () => {
   });
 });
 
-// ─── Consumer: handleApprovalResult ──────────────────────────────────────────
+// --- Consumer: handleApprovalResult ------------------------------------------
 
 describe("Consumer: handleApprovalResult", () => {
   it("worker approved → status becomes AUTO_APPROVED and visibility set to public", async () => {
@@ -336,7 +336,7 @@ describe("Consumer: handleApprovalResult", () => {
   });
 });
 
-// ─── Consumer: handleApprovalFailed ──────────────────────────────────────────
+// --- Consumer: handleApprovalFailed ------------------------------------------
 
 describe("Consumer: handleApprovalFailed", () => {
   it("worker crash → PENDING_AUTO becomes PENDING_ADMIN for admin review", async () => {
@@ -373,7 +373,7 @@ describe("Consumer: handleApprovalFailed", () => {
   });
 });
 
-// ─── GET /admin/analytics/user-growth ────────────────────────────────────────
+// --- GET /admin/analytics/user-growth ----------------------------------------
 
 describe("GET /admin/analytics/user-growth", () => {
   it("401: unauthenticated", async () => {
@@ -440,7 +440,7 @@ describe("GET /admin/analytics/user-growth", () => {
   });
 });
 
-// ─── GET /admin/analytics/meal-distribution ───────────────────────────────────
+// --- GET /admin/analytics/meal-distribution -----------------------------------
 
 describe("GET /admin/analytics/meal-distribution", () => {
   it("401: unauthenticated", async () => {
@@ -478,7 +478,7 @@ describe("GET /admin/analytics/meal-distribution", () => {
   });
 });
 
-// ─── GET /admin/users/:user_id/stats ─────────────────────────────────────────
+// --- GET /admin/users/:user_id/stats -----------------------------------------
 
 describe("GET /admin/users/:user_id/stats", () => {
   it("401: unauthenticated", async () => {
@@ -513,7 +513,7 @@ describe("GET /admin/users/:user_id/stats", () => {
   });
 });
 
-// ─── GET /admin/users/:user_id/reports ────────────────────────────────────────
+// --- GET /admin/users/:user_id/reports ----------------------------------------
 
 describe("GET /admin/users/:user_id/reports", () => {
   it("401: unauthenticated", async () => {
@@ -545,7 +545,7 @@ describe("GET /admin/users/:user_id/reports", () => {
   });
 });
 
-// ─── GET /admin/users/:user_id/ai-reports ─────────────────────────────────────
+// --- GET /admin/users/:user_id/ai-reports -------------------------------------
 
 describe("GET /admin/users/:user_id/ai-reports", () => {
   it("401: unauthenticated", async () => {
@@ -579,7 +579,7 @@ describe("GET /admin/users/:user_id/ai-reports", () => {
   });
 });
 
-// ─── POST /admin/actions/send-email ───────────────────────────────────────────
+// --- POST /admin/actions/send-email -------------------------------------------
 
 describe("POST /admin/actions/send-email", () => {
   it("401: unauthenticated", async () => {
@@ -640,7 +640,7 @@ describe("POST /admin/actions/send-email", () => {
   });
 });
 
-// ─── POST /admin/actions/send-notification ────────────────────────────────────
+// --- POST /admin/actions/send-notification ------------------------------------
 
 describe("POST /admin/actions/send-notification", () => {
   it("401: unauthenticated", async () => {

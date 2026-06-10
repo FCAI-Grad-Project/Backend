@@ -22,7 +22,7 @@ function authHeader(token: string) {
   return { Authorization: `Bearer ${token}` };
 }
 
-// ─── Setup ────────────────────────────────────────────────────────────────────
+// --- Setup --------------------------------------------------------------------
 
 let user_token: string;
 let user_id: string;
@@ -112,7 +112,7 @@ afterAll(async () => {
   await db.user.deleteMany({ where: { email: other_email } });
 });
 
-// ─── GET / ───────────────────────────────────────────────────────────────────
+// --- GET / -------------------------------------------------------------------
 
 describe("GET /logs", () => {
   beforeAll(async () => {
@@ -216,7 +216,7 @@ describe("GET /logs", () => {
   });
 });
 
-// ─── GET /body ────────────────────────────────────────────────────────────────
+// --- GET /body ----------------------------------------------------------------
 
 describe("GET /logs/body", () => {
   it("200: returns paginated body measurements", async () => {
@@ -252,7 +252,7 @@ describe("GET /logs/body", () => {
   });
 });
 
-// ─── GET /:date ───────────────────────────────────────────────────────────────
+// --- GET /:date ---------------------------------------------------------------
 
 describe("GET /logs/:date", () => {
   beforeAll(async () => {
@@ -305,7 +305,7 @@ describe("GET /logs/:date", () => {
   });
 });
 
-// ─── POST /:date/meals ────────────────────────────────────────────────────────
+// --- POST /:date/meals --------------------------------------------------------
 
 describe("POST /logs/:date/meals", () => {
   afterAll(async () => {
@@ -429,7 +429,7 @@ describe("POST /logs/:date/meals", () => {
   });
 });
 
-// ─── PUT /:date/meals/:entryId ────────────────────────────────────────────────
+// --- PUT /:date/meals/:entryId ------------------------------------------------
 
 describe("PUT /logs/:date/meals/:entryId", () => {
   let entry_id: string;
@@ -538,7 +538,7 @@ describe("PUT /logs/:date/meals/:entryId", () => {
   });
 });
 
-// ─── DELETE /:date/meals/:entryId ─────────────────────────────────────────────
+// --- DELETE /:date/meals/:entryId ---------------------------------------------
 
 describe("DELETE /logs/:date/meals/:entryId", () => {
   let entry_id: string;
@@ -623,7 +623,7 @@ describe("DELETE /logs/:date/meals/:entryId", () => {
   });
 });
 
-// ─── POST /:date/ingredients ──────────────────────────────────────────────────
+// --- POST /:date/ingredients --------------------------------------------------
 
 describe("POST /logs/:date/ingredients", () => {
   afterAll(async () => {
@@ -751,7 +751,7 @@ describe("POST /logs/:date/ingredients", () => {
   });
 });
 
-// ─── PUT /:date/ingredients/:entryId ─────────────────────────────────────────
+// --- PUT /:date/ingredients/:entryId -----------------------------------------
 
 describe("PUT /logs/:date/ingredients/:entryId", () => {
   let entry_id: string;
@@ -861,7 +861,7 @@ describe("PUT /logs/:date/ingredients/:entryId", () => {
   });
 });
 
-// ─── DELETE /:date/ingredients/:entryId ───────────────────────────────────────
+// --- DELETE /:date/ingredients/:entryId ---------------------------------------
 
 describe("DELETE /logs/:date/ingredients/:entryId", () => {
   let entry_id: string;
@@ -946,7 +946,7 @@ describe("DELETE /logs/:date/ingredients/:entryId", () => {
   });
 });
 
-// ─── POST /:date/body ─────────────────────────────────────────────────────────
+// --- POST /:date/body ---------------------------------------------------------
 
 describe("POST /logs/:date/body", () => {
   let measurement_id: string;
@@ -1057,7 +1057,7 @@ describe("POST /logs/:date/body", () => {
   });
 });
 
-// ─── PUT /:date/body/:entryId ─────────────────────────────────────────────────
+// --- PUT /:date/body/:entryId -------------------------------------------------
 
 describe("PUT /logs/:date/body/:entryId", () => {
   let entry_id: string;
@@ -1154,7 +1154,7 @@ describe("PUT /logs/:date/body/:entryId", () => {
   });
 });
 
-// ─── DELETE /:date/body/:entryId ──────────────────────────────────────────────
+// --- DELETE /:date/body/:entryId ----------------------------------------------
 
 describe("DELETE /logs/:date/body/:entryId", () => {
   let entry_id: string;
@@ -1245,7 +1245,7 @@ describe("DELETE /logs/:date/body/:entryId", () => {
   });
 });
 
-// ─── Water endpoints ──────────────────────────────────────────────────────────
+// --- Water endpoints ----------------------------------------------------------
 
 describe("POST /:date/water", () => {
   afterAll(async () => {
@@ -1428,7 +1428,7 @@ describe("DELETE /:date/water", () => {
   });
 });
 
-// ─── Photo endpoints (WIP) ────────────────────────────────────────────────────
+// --- Photo endpoints (WIP) ----------------------------------------------------
 
 describe("Photo endpoints (WIP)", () => {
   it("501: POST /:date/photo returns not implemented", async () => {

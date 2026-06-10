@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { registry } from "../setup";
 
-// ─── Auth ──────────────────────────────────────────────────────────────────
+// --- Auth ------------------------------------------------------------------
 
 export const LoginRequest = registry.register(
   "LoginRequest",
@@ -77,7 +77,7 @@ export const GoogleTokenRequest = registry.register(
   }).openapi("GoogleTokenRequest"),
 );
 
-// ─── Meals ─────────────────────────────────────────────────────────────────
+// --- Meals -----------------------------------------------------------------
 
 const MealTypeEnum = z.enum(["BREAKFAST", "LUNCH", "DINNER", "SNACK"]);
 
@@ -148,7 +148,7 @@ export const MealNoteRequest = registry.register(
   }).openapi("MealNoteRequest"),
 );
 
-// ─── Ingredients ───────────────────────────────────────────────────────────
+// --- Ingredients -----------------------------------------------------------
 
 export const CreateIngredientRequest = registry.register(
   "CreateIngredientRequest",
@@ -189,7 +189,7 @@ export const AddAlternativesRequest = registry.register(
   }).openapi("AddAlternativesRequest"),
 );
 
-// ─── Daily Logs ────────────────────────────────────────────────────────────
+// --- Daily Logs ------------------------------------------------------------
 
 const IngredientUnitEnum = z.enum(["g", "kg", "oz", "lb", "ml", "l", "cup", "tbsp", "tsp", "pcs", "fl_oz"]);
 
@@ -246,7 +246,7 @@ export const WaterRequest = registry.register(
   }).openapi("WaterRequest"),
 );
 
-// ─── User / Goals / Setup ──────────────────────────────────────────────────
+// --- User / Goals / Setup --------------------------------------------------
 
 export const SetupProfileRequest = registry.register(
   "SetupProfileRequest",
@@ -330,7 +330,7 @@ export const PreferenceIdsRequest = registry.register(
   }).openapi("PreferenceIdsRequest"),
 );
 
-// ─── Chat ─────────────────────────────────────────────────────────────────
+// --- Chat -----------------------------------------------------------------
 
 export const CreateSessionRequest = registry.register(
   "CreateSessionRequest",
@@ -354,7 +354,44 @@ export const ReportInteractionRequest = registry.register(
   }).openapi("ReportInteractionRequest"),
 );
 
-// ─── Devices ──────────────────────────────────────────────────────────────
+// --- Meal Plans ------------------------------------------------------------
+
+export const CreateMealPlanRequest = registry.register(
+  "CreateMealPlanRequest",
+  z.object({
+    description: z.string().max(500).optional(),
+    start_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).openapi({ example: "2025-01-01" }),
+    end_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).openapi({ example: "2025-01-07" }),
+  }).openapi("CreateMealPlanRequest"),
+);
+
+export const UpdateMealPlanRequest = registry.register(
+  "UpdateMealPlanRequest",
+  z.object({
+    description: z.string().max(500).optional(),
+    start_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().openapi({ example: "2025-01-01" }),
+    end_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().openapi({ example: "2025-01-14" }),
+  }).openapi("UpdateMealPlanRequest"),
+);
+
+export const AddMealToPlanRequest = registry.register(
+  "AddMealToPlanRequest",
+  z.object({
+    meal_id: z.string().cuid().openapi({ example: "clxxxxx" }),
+    planned_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).openapi({ example: "2025-01-03" }),
+    meal_type: z.enum(["BREAKFAST", "LUNCH", "DINNER", "SNACK"]),
+  }).openapi("AddMealToPlanRequest"),
+);
+
+export const UpdatePlanMealRequest = registry.register(
+  "UpdatePlanMealRequest",
+  z.object({
+    planned_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().openapi({ example: "2025-01-04" }),
+    meal_type: z.enum(["BREAKFAST", "LUNCH", "DINNER", "SNACK"]).optional(),
+  }).openapi("UpdatePlanMealRequest"),
+);
+
+// --- Devices --------------------------------------------------------------
 
 export const DeviceTokenRequest = registry.register(
   "DeviceTokenRequest",

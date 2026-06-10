@@ -7,9 +7,9 @@ import { AuthController } from "../auth.controller";
 import type { IAuthRepository, SessionWithUser, TokenRecord } from "../../../repositories/interfaces/IAuthRepository";
 import type { IEmailSender } from "../../../interfaces/IEmailSender";
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // Mock helpers
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 function makeUser(overrides: Partial<User> = {}): User {
   return {
@@ -95,9 +95,9 @@ function getResponseBody(res: any): any {
   return (res.json as ReturnType<typeof mock>).mock.calls[0]?.[0];
 }
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // login
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 describe("AuthController.login", () => {
   it("returns 401 when user does not exist", async () => {
@@ -171,9 +171,9 @@ describe("AuthController.login", () => {
   });
 });
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // register
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 describe("AuthController.register", () => {
   it("returns 409 when email is already in use", async () => {
@@ -211,9 +211,9 @@ describe("AuthController.register", () => {
   });
 });
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // refresh
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 describe("AuthController.refresh", () => {
   it("returns 401 when session does not exist", async () => {
@@ -287,9 +287,9 @@ describe("AuthController.refresh", () => {
   });
 });
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // logout
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 describe("AuthController.logout", () => {
   it("calls deleteSessionsByToken with the provided token", async () => {
@@ -302,9 +302,9 @@ describe("AuthController.logout", () => {
   });
 });
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // forgot_password
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 describe("AuthController.forgot_password", () => {
   it("returns 200 silently when user does not exist (no error leak)", async () => {
@@ -343,9 +343,9 @@ describe("AuthController.forgot_password", () => {
   });
 });
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // reset_password
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 describe("AuthController.reset_password", () => {
   it("returns 400 when token record does not exist", async () => {
@@ -393,9 +393,9 @@ describe("AuthController.reset_password", () => {
   });
 });
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // verify_email
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 describe("AuthController.verify_email", () => {
   it("returns 400 when token does not exist", async () => {
@@ -439,9 +439,9 @@ describe("AuthController.verify_email", () => {
   });
 });
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // change_password
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 describe("AuthController.change_password", () => {
   it("returns 404 when user does not exist", async () => {
@@ -502,9 +502,9 @@ describe("AuthController.change_password", () => {
   });
 });
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // Token versioning
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 describe("AuthController — token versioning", () => {
   it("login embeds the version returned by getTokenVersion into the JWT", async () => {

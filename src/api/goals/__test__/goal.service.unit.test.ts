@@ -5,9 +5,9 @@ import { GoalService } from "../goal.service";
 import type { IGoalRepository } from "../../../repositories/interfaces/IGoalRepository";
 import { deriveGoalCalorieTarget } from "../../../utils/equations";
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // Mock helpers
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 function makeProfile(overrides: Partial<UserProfile> = {}): UserProfile {
   return {
@@ -80,9 +80,9 @@ function setupPayload(overrides: Record<string, any> = {}) {
   };
 }
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // setupProfile
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 describe("GoalService.setupProfile", () => {
   it("throws 409 when profile already exists", async () => {
@@ -166,9 +166,9 @@ describe("GoalService.setupProfile", () => {
   });
 });
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // getGoals
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 describe("GoalService.getGoals", () => {
   it("throws 404 when goals are not found", async () => {
@@ -188,9 +188,9 @@ describe("GoalService.getGoals", () => {
   });
 });
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // updateGoals
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 describe("GoalService.updateGoals", () => {
   it("throws 404 when goals are not found", async () => {
@@ -263,9 +263,9 @@ describe("GoalService.updateGoals", () => {
   });
 });
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // recalculateGoals
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 describe("GoalService.recalculateGoals", () => {
   it("throws 404 when profile is missing", async () => {
@@ -310,9 +310,9 @@ describe("GoalService.recalculateGoals", () => {
   });
 });
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // getGoalsStatus
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 describe("GoalService.getGoalsStatus", () => {
   it("throws 404 when goals are not found", async () => {

@@ -6,9 +6,9 @@ import type { IChatRepository, SessionSummary, InteractionSummary } from "../../
 import type { ILLMClient } from "../../../interfaces/ILLMClient";
 import { NotFoundError } from "../../../errors/app.error";
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // Mock helpers
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 function makeSession(overrides: Partial<ChatSession> = {}): ChatSession {
   return {
@@ -61,9 +61,9 @@ function makeMockRepo(): IChatRepository {
 // Minimal LLM mock — stream_response is out-of-scope for unit tests
 const mockLLM: ILLMClient = {} as any;
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // create_session
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 describe("ChatService.create_session", () => {
   it("uses 'New Chat' when no title is provided", async () => {
@@ -88,9 +88,9 @@ describe("ChatService.create_session", () => {
   });
 });
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // get_session
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 describe("ChatService.get_session", () => {
   it("throws NotFoundError when session does not exist", async () => {
@@ -110,9 +110,9 @@ describe("ChatService.get_session", () => {
   });
 });
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // rename_session
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 describe("ChatService.rename_session", () => {
   it("throws NotFoundError when session does not exist (ownership check)", async () => {
@@ -132,9 +132,9 @@ describe("ChatService.rename_session", () => {
   });
 });
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // delete_session
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 describe("ChatService.delete_session", () => {
   it("throws NotFoundError when session does not exist", async () => {
@@ -154,9 +154,9 @@ describe("ChatService.delete_session", () => {
   });
 });
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // get_sessions (pagination)
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 describe("ChatService.get_sessions", () => {
   it("passes correct offset and limit to the repository (page 1)", async () => {
@@ -184,9 +184,9 @@ describe("ChatService.get_sessions", () => {
   });
 });
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // get_session_messages (pagination)
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 describe("ChatService.get_session_messages", () => {
   it("throws NotFoundError when session does not exist", async () => {
@@ -217,9 +217,9 @@ describe("ChatService.get_session_messages", () => {
   });
 });
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // report_interaction
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 describe("ChatService.report_interaction", () => {
   it("throws NotFoundError when interaction does not exist or doesn't belong to user", async () => {

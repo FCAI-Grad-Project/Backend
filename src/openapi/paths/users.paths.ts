@@ -19,7 +19,7 @@ const body = (schema: z.ZodType) => ({
   body: { content: { "application/json": { schema } } },
 });
 
-// ─── Profile ──────────────────────────────────────────────────────────────
+// --- Profile --------------------------------------------------------------
 
 registry.registerPath({
   method: "get",
@@ -71,7 +71,7 @@ registry.registerPath({
   },
 });
 
-// ─── Settings ─────────────────────────────────────────────────────────────
+// --- Settings -------------------------------------------------------------
 
 registry.registerPath({
   method: "get",
@@ -99,7 +99,7 @@ registry.registerPath({
   },
 });
 
-// ─── Water Settings ───────────────────────────────────────────────────────
+// --- Water Settings -------------------------------------------------------
 
 registry.registerPath({
   method: "get",
@@ -127,7 +127,7 @@ registry.registerPath({
   },
 });
 
-// ─── Allergies ────────────────────────────────────────────────────────────
+// --- Allergies ------------------------------------------------------------
 
 registry.registerPath({
   method: "get",
@@ -171,7 +171,7 @@ registry.registerPath({
   },
 });
 
-// ─── Preferences ──────────────────────────────────────────────────────────
+// --- Preferences ----------------------------------------------------------
 
 registry.registerPath({
   method: "get",
@@ -215,7 +215,7 @@ registry.registerPath({
   },
 });
 
-// ─── Goals ────────────────────────────────────────────────────────────────
+// --- Goals ----------------------------------------------------------------
 
 registry.registerPath({
   method: "get",

@@ -21,7 +21,7 @@ export class AdminService {
     private incrementTokenVersion: (user_id: string) => Promise<void>,
   ) {}
 
-  // ─── Users ────────────────────────────────────────────────────────────────
+  // --- Users ----------------------------------------------------------------
 
   async get_users(
     page = 1,
@@ -85,7 +85,7 @@ export class AdminService {
     await this.repo.deleteUser(user_id);
   }
 
-  // ─── Meals ────────────────────────────────────────────────────────────────
+  // --- Meals ----------------------------------------------------------------
 
   async get_all_meals(
     page = 1,
@@ -158,7 +158,7 @@ export class AdminService {
     };
   }
 
-  // ─── Reports ─────────────────────────────────────────────────────────────
+  // --- Reports -------------------------------------------------------------
 
   async get_meal_reports(page = 1, limit = 10, meal_id?: string) {
     const skip = (page - 1) * limit;
@@ -179,7 +179,7 @@ export class AdminService {
     await this.repo.deleteReport(user_id, meal_id);
   }
 
-  // ─── Sessions ─────────────────────────────────────────────────────────────
+  // --- Sessions -------------------------------------------------------------
 
   async get_user_sessions(user_id: string) {
     const exists = await this.repo.findUserEmail(user_id);
@@ -197,7 +197,7 @@ export class AdminService {
     return { revoked: count };
   }
 
-  // ─── Ingredient types ─────────────────────────────────────────────────────
+  // --- Ingredient types -----------------------------------------------------
 
   async get_ingredient_types(page = 1, limit = 10, search?: string) {
     const skip = (page - 1) * limit;
@@ -238,7 +238,7 @@ export class AdminService {
     await this.repo.deleteIngredientType(id);
   }
 
-  // ─── Allergies ────────────────────────────────────────────────────────────
+  // --- Allergies ------------------------------------------------------------
 
   async get_allergies(page = 1, limit = 10, search?: string) {
     const skip = (page - 1) * limit;
@@ -271,7 +271,7 @@ export class AdminService {
     await this.repo.deleteAllergy(id);
   }
 
-  // ─── Unit conversions ────────────────────────────────────────────────────
+  // --- Unit conversions ----------------------------------------------------
 
   async get_unit_conversions(
     page = 1,
@@ -309,7 +309,7 @@ export class AdminService {
     await this.repo.deleteUnitConversion(id);
   }
 
-  // ─── AI Interactions ─────────────────────────────────────────────────────
+  // --- AI Interactions -----------------------------------------------------
 
   async get_ai_interactions(page = 1, limit = 10, user_id?: string) {
     const skip = (page - 1) * limit;
@@ -324,7 +324,7 @@ export class AdminService {
     };
   }
 
-  // ─── Analytics ────────────────────────────────────────────────────────────
+  // --- Analytics ------------------------------------------------------------
 
   async get_user_growth(
     granularity: "daily" | "weekly" | "monthly",
@@ -361,7 +361,7 @@ export class AdminService {
     };
   }
 
-  // ─── Per-user ─────────────────────────────────────────────────────────────
+  // --- Per-user -------------------------------------------------------------
 
   async get_user_stats(user_id: string) {
     const user = await this.repo.findUserCreatedAt(user_id);
@@ -420,7 +420,7 @@ export class AdminService {
     };
   }
 
-  // ─── Quick actions ────────────────────────────────────────────────────────
+  // --- Quick actions --------------------------------------------------------
 
   async send_admin_email(user_id: string, subject: string, body: string) {
     const user = await this.repo.findUserEmail(user_id);
@@ -448,7 +448,7 @@ export class AdminService {
     return { queued: true };
   }
 
-  // ─── Stats ────────────────────────────────────────────────────────────────
+  // --- Stats ----------------------------------------------------------------
 
   async get_stats() {
     const last7d = new Date(Date.now() - 7 * 86400_000);

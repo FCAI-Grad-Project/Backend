@@ -21,7 +21,7 @@ const userIdParam = z.object({ user_id: z.string() });
 const mealIdParam = z.object({ meal_id: z.string() });
 const idParam = z.object({ id: z.string() });
 
-// ─── Stats ────────────────────────────────────────────────────────────────
+// --- Stats ----------------------------------------------------------------
 
 registry.registerPath({
   method: "get",
@@ -36,7 +36,7 @@ registry.registerPath({
   },
 });
 
-// ─── Users ────────────────────────────────────────────────────────────────
+// --- Users ----------------------------------------------------------------
 
 registry.registerPath({
   method: "get",
@@ -201,7 +201,7 @@ registry.registerPath({
   },
 });
 
-// ─── Meals ────────────────────────────────────────────────────────────────
+// --- Meals ----------------------------------------------------------------
 
 registry.registerPath({
   method: "get",
@@ -263,7 +263,7 @@ registry.registerPath({
   },
 });
 
-// ─── Ingredient Types ──────────────────────────────────────────────────────
+// --- Ingredient Types ------------------------------------------------------
 
 registry.registerPath({
   method: "get",
@@ -327,7 +327,7 @@ registry.registerPath({
   },
 });
 
-// ─── Allergies ────────────────────────────────────────────────────────────
+// --- Allergies ------------------------------------------------------------
 
 registry.registerPath({
   method: "get",
@@ -391,7 +391,7 @@ registry.registerPath({
   },
 });
 
-// ─── Unit Conversions ──────────────────────────────────────────────────────
+// --- Unit Conversions ------------------------------------------------------
 
 registry.registerPath({
   method: "get",
@@ -467,7 +467,7 @@ registry.registerPath({
   },
 });
 
-// ─── Reports ───────────────────────────────────────────────────────────────
+// --- Reports ---------------------------------------------------------------
 
 registry.registerPath({
   method: "get",
@@ -506,7 +506,7 @@ registry.registerPath({
   },
 });
 
-// ─── AI Interactions ───────────────────────────────────────────────────────
+// --- AI Interactions -------------------------------------------------------
 
 registry.registerPath({
   method: "get",
@@ -528,7 +528,7 @@ registry.registerPath({
   },
 });
 
-// ─── Admin Analytics ───────────────────────────────────────────────────────
+// --- Admin Analytics -------------------------------------------------------
 
 registry.registerPath({
   method: "get",
@@ -563,7 +563,7 @@ registry.registerPath({
   },
 });
 
-// ─── Quick Actions ──────────────────────────────────────────────────────────
+// --- Quick Actions ----------------------------------------------------------
 
 registry.registerPath({
   method: "post",

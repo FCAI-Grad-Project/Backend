@@ -18,7 +18,7 @@ import type {
 export class PrismaAdminRepository implements IAdminRepository {
   constructor(private db: PrismaClient) {}
 
-  // ─── Filter builders ──────────────────────────────────────────────────────
+  // --- Filter builders ------------------------------------------------------
 
   private buildUserWhere(f: UserFilter): Prisma.UserWhereInput {
     const w: Prisma.UserWhereInput = {};
@@ -85,7 +85,7 @@ export class PrismaAdminRepository implements IAdminRepository {
     return w;
   }
 
-  // ─── Users ────────────────────────────────────────────────────────────────
+  // --- Users ----------------------------------------------------------------
 
   findUsers(filter: UserFilter, skip: number, take: number) {
     return this.db.user.findMany({
@@ -184,7 +184,7 @@ export class PrismaAdminRepository implements IAdminRepository {
     await this.db.user.delete({ where: { id: user_id } });
   }
 
-  // ─── Meals ────────────────────────────────────────────────────────────────
+  // --- Meals ----------------------------------------------------------------
 
   findMeals(filter: MealFilter, skip: number, take: number) {
     return this.db.meal.findMany({
@@ -264,7 +264,7 @@ export class PrismaAdminRepository implements IAdminRepository {
     return visibility;
   }
 
-  // ─── Reports ─────────────────────────────────────────────────────────────
+  // --- Reports -------------------------------------------------------------
 
   findMealReports(filter: MealReportFilter, skip: number, take: number) {
     return this.db.mealReport.findMany({
@@ -295,7 +295,7 @@ export class PrismaAdminRepository implements IAdminRepository {
     });
   }
 
-  // ─── Sessions ─────────────────────────────────────────────────────────────
+  // --- Sessions -------------------------------------------------------------
 
   findUserSessions(user_id: string) {
     return this.db.session.findMany({
@@ -309,7 +309,7 @@ export class PrismaAdminRepository implements IAdminRepository {
     return this.db.session.deleteMany({ where: { user_id } });
   }
 
-  // ─── Ingredient types ─────────────────────────────────────────────────────
+  // --- Ingredient types -----------------------------------------------------
 
   findIngredientTypes(filter: NameSearchFilter, skip: number, take: number) {
     return this.db.ingredientType.findMany({
@@ -350,7 +350,7 @@ export class PrismaAdminRepository implements IAdminRepository {
     await this.db.ingredientType.delete({ where: { id } });
   }
 
-  // ─── Allergies ────────────────────────────────────────────────────────────
+  // --- Allergies ------------------------------------------------------------
 
   findAllergies(filter: NameSearchFilter, skip: number, take: number) {
     return this.db.allergy.findMany({
@@ -388,7 +388,7 @@ export class PrismaAdminRepository implements IAdminRepository {
     await this.db.allergy.delete({ where: { id } });
   }
 
-  // ─── Unit conversions ────────────────────────────────────────────────────
+  // --- Unit conversions ----------------------------------------------------
 
   findUnitConversions(filter: UnitConversionFilter, skip: number, take: number) {
     return this.db.unitConversion.findMany({
@@ -424,7 +424,7 @@ export class PrismaAdminRepository implements IAdminRepository {
     await this.db.unitConversion.delete({ where: { id } });
   }
 
-  // ─── AI interactions ─────────────────────────────────────────────────────
+  // --- AI interactions -----------------------------------------------------
 
   findAIInteractions(filter: AIInteractionFilter, skip: number, take: number) {
     return this.db.aIInteraction.findMany({
@@ -440,7 +440,7 @@ export class PrismaAdminRepository implements IAdminRepository {
     return this.db.aIInteraction.count({ where: this.buildAIInteractionWhere(filter) });
   }
 
-  // ─── Analytics ────────────────────────────────────────────────────────────
+  // --- Analytics ------------------------------------------------------------
 
   getUserGrowth(since: Date, trunc: string): Promise<{ date: Date; count: bigint }[]> {
     return this.db.$queryRaw`

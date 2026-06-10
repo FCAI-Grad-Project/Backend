@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach, mock } from "bun:test";
+import jwt from "jsonwebtoken";
+import { env } from "../../../config/env";
 import { AccountStatus } from "../../../models/enums";
 import type { User } from "@prisma/client";
 import { AuthController } from "../auth.controller";
@@ -71,6 +73,7 @@ function makeMockRepo(): IAuthRepository {
 }
 
 const mockEmail: IEmailSender = mock(async () => undefined);
+const mockGetTokenVersion = mock(async (_id: string) => 0);
 
 function makeReq(body: Record<string, any> = {}, user?: { id: string }) {
   return { body, params: {}, user } as any;
@@ -99,7 +102,7 @@ function getResponseBody(res: any): any {
 describe("AuthController.login", () => {
   it("returns 401 when user does not exist", async () => {
     const repo = makeMockRepo();
-    const ctrl = new AuthController(repo, mockEmail, null);
+    const ctrl = new AuthController(repo, mockEmail, null, mockGetTokenVersion);
     const req = makeReq({ email: "no@one.com", password: "pass" });
     const res = makeRes();
     await ctrl.login(req, res);
@@ -111,7 +114,7 @@ describe("AuthController.login", () => {
     (repo.findUserByEmail as ReturnType<typeof mock>).mockImplementation(async () =>
       makeUser({ account_status: AccountStatus.SUSPENDED }),
     );
-    const ctrl = new AuthController(repo, mockEmail, null);
+    const ctrl = new AuthController(repo, mockEmail, null, mockGetTokenVersion);
     const res = makeRes();
     await ctrl.login(makeReq({ email: "a@b.com", password: "x" }), res);
     expect(getResponseStatus(res)).toBe(403);
@@ -122,7 +125,7 @@ describe("AuthController.login", () => {
     (repo.findUserByEmail as ReturnType<typeof mock>).mockImplementation(async () =>
       makeUser({ account_status: AccountStatus.PENDING_VERIFICATION }),
     );
-    const ctrl = new AuthController(repo, mockEmail, null);
+    const ctrl = new AuthController(repo, mockEmail, null, mockGetTokenVersion);
     const res = makeRes();
     await ctrl.login(makeReq({ email: "a@b.com", password: "x" }), res);
     expect(getResponseStatus(res)).toBe(403);
@@ -133,7 +136,7 @@ describe("AuthController.login", () => {
     (repo.findUserByEmail as ReturnType<typeof mock>).mockImplementation(async () =>
       makeUser({ hashed_password: null }),
     );
-    const ctrl = new AuthController(repo, mockEmail, null);
+    const ctrl = new AuthController(repo, mockEmail, null, mockGetTokenVersion);
     const res = makeRes();
     await ctrl.login(makeReq({ email: "a@b.com", password: "x" }), res);
     expect(getResponseStatus(res)).toBe(400);
@@ -146,7 +149,7 @@ describe("AuthController.login", () => {
     (repo.findUserByEmail as ReturnType<typeof mock>).mockImplementation(async () =>
       makeUser({ hashed_password: hashed }),
     );
-    const ctrl = new AuthController(repo, mockEmail, null);
+    const ctrl = new AuthController(repo, mockEmail, null, mockGetTokenVersion);
     const res = makeRes();
     await ctrl.login(makeReq({ email: "a@b.com", password: "wrong-password" }), res);
     expect(getResponseStatus(res)).toBe(401);
@@ -158,7 +161,7 @@ describe("AuthController.login", () => {
     (repo.findUserByEmail as ReturnType<typeof mock>).mockImplementation(async () =>
       makeUser({ hashed_password: hashed }),
     );
-    const ctrl = new AuthController(repo, mockEmail, null);
+    const ctrl = new AuthController(repo, mockEmail, null, mockGetTokenVersion);
     const res = makeRes();
     await ctrl.login(makeReq({ email: "a@b.com", password: "my-password" }), res);
     expect(getResponseStatus(res)).toBe(200);
@@ -176,7 +179,7 @@ describe("AuthController.register", () => {
   it("returns 409 when email is already in use", async () => {
     const repo = makeMockRepo();
     (repo.findUserByEmail as ReturnType<typeof mock>).mockImplementation(async () => makeUser());
-    const ctrl = new AuthController(repo, mockEmail, null);
+    const ctrl = new AuthController(repo, mockEmail, null, mockGetTokenVersion);
     const res = makeRes();
     await ctrl.register(makeReq({ email: "a@b.com", password: "x" }), res);
     expect(getResponseStatus(res)).toBe(409);
@@ -184,7 +187,7 @@ describe("AuthController.register", () => {
 
   it("creates a user and verification token on success", async () => {
     const repo = makeMockRepo();
-    const ctrl = new AuthController(repo, mockEmail, null);
+    const ctrl = new AuthController(repo, mockEmail, null, mockGetTokenVersion);
     const res = makeRes();
     await ctrl.register(makeReq({ email: "new@user.com", password: "pass123" }), res);
     expect(repo.createUser).toHaveBeenCalledTimes(1);
@@ -200,7 +203,7 @@ describe("AuthController.register", () => {
   it("does NOT send email outside production mode", async () => {
     const emailMock: IEmailSender = mock(async () => undefined);
     const repo = makeMockRepo();
-    const ctrl = new AuthController(repo, emailMock, null);
+    const ctrl = new AuthController(repo, emailMock, null, mockGetTokenVersion);
     const res = makeRes();
     await ctrl.register(makeReq({ email: "new@user.com", password: "pass123" }), res);
     // ENV_TYPE is development/testing — email only sent in production
@@ -215,7 +218,7 @@ describe("AuthController.register", () => {
 describe("AuthController.refresh", () => {
   it("returns 401 when session does not exist", async () => {
     const repo = makeMockRepo();
-    const ctrl = new AuthController(repo, mockEmail, null);
+    const ctrl = new AuthController(repo, mockEmail, null, mockGetTokenVersion);
     const res = makeRes();
     await ctrl.refresh(makeReq({ refresh_token: "bad-token" }), res);
     expect(getResponseStatus(res)).toBe(401);
@@ -226,7 +229,7 @@ describe("AuthController.refresh", () => {
     (repo.findSessionWithUser as ReturnType<typeof mock>).mockImplementation(async () =>
       makeSession({ expires_at: new Date(Date.now() - 1000) }),
     );
-    const ctrl = new AuthController(repo, mockEmail, null);
+    const ctrl = new AuthController(repo, mockEmail, null, mockGetTokenVersion);
     const res = makeRes();
     await ctrl.refresh(makeReq({ refresh_token: "old-token" }), res);
     expect(getResponseStatus(res)).toBe(401);
@@ -237,7 +240,7 @@ describe("AuthController.refresh", () => {
     (repo.findSessionWithUser as ReturnType<typeof mock>).mockImplementation(async () =>
       makeSession({ user: makeUser({ account_status: AccountStatus.SUSPENDED }) }),
     );
-    const ctrl = new AuthController(repo, mockEmail, null);
+    const ctrl = new AuthController(repo, mockEmail, null, mockGetTokenVersion);
     const res = makeRes();
     await ctrl.refresh(makeReq({ refresh_token: "ok" }), res);
     expect(getResponseStatus(res)).toBe(403);
@@ -248,7 +251,7 @@ describe("AuthController.refresh", () => {
     (repo.findSessionWithUser as ReturnType<typeof mock>).mockImplementation(async () =>
       makeSession({ used_at: new Date() }),
     );
-    const ctrl = new AuthController(repo, mockEmail, null);
+    const ctrl = new AuthController(repo, mockEmail, null, mockGetTokenVersion);
     const res = makeRes();
     await ctrl.refresh(makeReq({ refresh_token: "reused" }), res);
     expect(getResponseStatus(res)).toBe(401);
@@ -261,7 +264,7 @@ describe("AuthController.refresh", () => {
       makeSession({ used_at: null }),
     );
     (repo.markSessionUsed as ReturnType<typeof mock>).mockImplementation(async () => ({ count: 0 }));
-    const ctrl = new AuthController(repo, mockEmail, null);
+    const ctrl = new AuthController(repo, mockEmail, null, mockGetTokenVersion);
     const res = makeRes();
     await ctrl.refresh(makeReq({ refresh_token: "race" }), res);
     expect(getResponseStatus(res)).toBe(401);
@@ -273,7 +276,7 @@ describe("AuthController.refresh", () => {
     (repo.findSessionWithUser as ReturnType<typeof mock>).mockImplementation(async () =>
       makeSession({ used_at: null }),
     );
-    const ctrl = new AuthController(repo, mockEmail, null);
+    const ctrl = new AuthController(repo, mockEmail, null, mockGetTokenVersion);
     const res = makeRes();
     await ctrl.refresh(makeReq({ refresh_token: "valid" }), res);
     expect(getResponseStatus(res)).toBe(200);
@@ -291,7 +294,7 @@ describe("AuthController.refresh", () => {
 describe("AuthController.logout", () => {
   it("calls deleteSessionsByToken with the provided token", async () => {
     const repo = makeMockRepo();
-    const ctrl = new AuthController(repo, mockEmail, null);
+    const ctrl = new AuthController(repo, mockEmail, null, mockGetTokenVersion);
     const res = makeRes();
     await ctrl.logout(makeReq({ refresh_token: "my-token" }), res);
     expect(repo.deleteSessionsByToken).toHaveBeenCalledWith("my-token");
@@ -306,7 +309,7 @@ describe("AuthController.logout", () => {
 describe("AuthController.forgot_password", () => {
   it("returns 200 silently when user does not exist (no error leak)", async () => {
     const repo = makeMockRepo(); // findUserByEmail returns null by default
-    const ctrl = new AuthController(repo, mockEmail, null);
+    const ctrl = new AuthController(repo, mockEmail, null, mockGetTokenVersion);
     const res = makeRes();
     await ctrl.forgot_password(makeReq({ email: "ghost@none.com" }), res);
     expect(getResponseStatus(res)).toBe(200);
@@ -317,7 +320,7 @@ describe("AuthController.forgot_password", () => {
     const repo = makeMockRepo();
     (repo.findUserByEmail as ReturnType<typeof mock>).mockImplementation(async () => makeUser());
     (repo.findRecentToken as ReturnType<typeof mock>).mockImplementation(async () => ({ id: "t-1" }));
-    const ctrl = new AuthController(repo, mockEmail, null);
+    const ctrl = new AuthController(repo, mockEmail, null, mockGetTokenVersion);
     const res = makeRes();
     await ctrl.forgot_password(makeReq({ email: "a@b.com" }), res);
     expect(getResponseStatus(res)).toBe(200);
@@ -327,7 +330,7 @@ describe("AuthController.forgot_password", () => {
   it("creates a reset token when no recent token exists", async () => {
     const repo = makeMockRepo();
     (repo.findUserByEmail as ReturnType<typeof mock>).mockImplementation(async () => makeUser());
-    const ctrl = new AuthController(repo, mockEmail, null);
+    const ctrl = new AuthController(repo, mockEmail, null, mockGetTokenVersion);
     const res = makeRes();
     await ctrl.forgot_password(makeReq({ email: "a@b.com" }), res);
     expect(repo.createToken).toHaveBeenCalledWith(
@@ -347,7 +350,7 @@ describe("AuthController.forgot_password", () => {
 describe("AuthController.reset_password", () => {
   it("returns 400 when token record does not exist", async () => {
     const repo = makeMockRepo();
-    const ctrl = new AuthController(repo, mockEmail, null);
+    const ctrl = new AuthController(repo, mockEmail, null, mockGetTokenVersion);
     const res = makeRes();
     await ctrl.reset_password(makeReq({ token: "bad", new_password: "newpass" }), res);
     expect(getResponseStatus(res)).toBe(400);
@@ -358,7 +361,7 @@ describe("AuthController.reset_password", () => {
     (repo.findToken as ReturnType<typeof mock>).mockImplementation(async () =>
       makeToken({ expires_at: new Date(Date.now() - 1000) }),
     );
-    const ctrl = new AuthController(repo, mockEmail, null);
+    const ctrl = new AuthController(repo, mockEmail, null, mockGetTokenVersion);
     const res = makeRes();
     await ctrl.reset_password(makeReq({ token: "expired", new_password: "newpass" }), res);
     expect(getResponseStatus(res)).toBe(400);
@@ -369,7 +372,7 @@ describe("AuthController.reset_password", () => {
     (repo.findToken as ReturnType<typeof mock>).mockImplementation(async () =>
       makeToken({ used_at: new Date() }),
     );
-    const ctrl = new AuthController(repo, mockEmail, null);
+    const ctrl = new AuthController(repo, mockEmail, null, mockGetTokenVersion);
     const res = makeRes();
     await ctrl.reset_password(makeReq({ token: "used", new_password: "newpass" }), res);
     expect(getResponseStatus(res)).toBe(400);
@@ -378,7 +381,7 @@ describe("AuthController.reset_password", () => {
   it("calls resetPassword on success", async () => {
     const repo = makeMockRepo();
     (repo.findToken as ReturnType<typeof mock>).mockImplementation(async () => makeToken());
-    const ctrl = new AuthController(repo, mockEmail, null);
+    const ctrl = new AuthController(repo, mockEmail, null, mockGetTokenVersion);
     const res = makeRes();
     await ctrl.reset_password(makeReq({ token: "valid", new_password: "newpass" }), res);
     expect(repo.resetPassword).toHaveBeenCalledWith(
@@ -397,7 +400,7 @@ describe("AuthController.reset_password", () => {
 describe("AuthController.verify_email", () => {
   it("returns 400 when token does not exist", async () => {
     const repo = makeMockRepo();
-    const ctrl = new AuthController(repo, mockEmail, null);
+    const ctrl = new AuthController(repo, mockEmail, null, mockGetTokenVersion);
     const res = makeRes();
     await ctrl.verify_email(makeReq({ token: "bad" }), res);
     expect(getResponseStatus(res)).toBe(400);
@@ -408,7 +411,7 @@ describe("AuthController.verify_email", () => {
     (repo.findToken as ReturnType<typeof mock>).mockImplementation(async () =>
       makeToken({ expires_at: new Date(Date.now() - 1000) }),
     );
-    const ctrl = new AuthController(repo, mockEmail, null);
+    const ctrl = new AuthController(repo, mockEmail, null, mockGetTokenVersion);
     const res = makeRes();
     await ctrl.verify_email(makeReq({ token: "expired" }), res);
     expect(getResponseStatus(res)).toBe(400);
@@ -419,7 +422,7 @@ describe("AuthController.verify_email", () => {
     (repo.findToken as ReturnType<typeof mock>).mockImplementation(async () =>
       makeToken({ used_at: new Date() }),
     );
-    const ctrl = new AuthController(repo, mockEmail, null);
+    const ctrl = new AuthController(repo, mockEmail, null, mockGetTokenVersion);
     const res = makeRes();
     await ctrl.verify_email(makeReq({ token: "used" }), res);
     expect(getResponseStatus(res)).toBe(400);
@@ -428,7 +431,7 @@ describe("AuthController.verify_email", () => {
   it("calls verifyEmail on success", async () => {
     const repo = makeMockRepo();
     (repo.findToken as ReturnType<typeof mock>).mockImplementation(async () => makeToken());
-    const ctrl = new AuthController(repo, mockEmail, null);
+    const ctrl = new AuthController(repo, mockEmail, null, mockGetTokenVersion);
     const res = makeRes();
     await ctrl.verify_email(makeReq({ token: "good" }), res);
     expect(repo.verifyEmail).toHaveBeenCalledWith("token-1", "user-1");
@@ -444,7 +447,7 @@ describe("AuthController.change_password", () => {
   it("returns 404 when user does not exist", async () => {
     const repo = makeMockRepo();
     // findUserById returns null by default
-    const ctrl = new AuthController(repo, mockEmail, null);
+    const ctrl = new AuthController(repo, mockEmail, null, mockGetTokenVersion);
     const res = makeRes();
     await ctrl.change_password(
       makeReq({ current_password: "old", new_password: "new" }, { id: "user-1" }),
@@ -458,7 +461,7 @@ describe("AuthController.change_password", () => {
     (repo.findUserById as ReturnType<typeof mock>).mockImplementation(async () =>
       makeUser({ hashed_password: null }),
     );
-    const ctrl = new AuthController(repo, mockEmail, null);
+    const ctrl = new AuthController(repo, mockEmail, null, mockGetTokenVersion);
     const res = makeRes();
     await ctrl.change_password(
       makeReq({ current_password: "old", new_password: "new" }, { id: "user-1" }),
@@ -473,7 +476,7 @@ describe("AuthController.change_password", () => {
     (repo.findUserById as ReturnType<typeof mock>).mockImplementation(async () =>
       makeUser({ hashed_password: hashed }),
     );
-    const ctrl = new AuthController(repo, mockEmail, null);
+    const ctrl = new AuthController(repo, mockEmail, null, mockGetTokenVersion);
     const res = makeRes();
     await ctrl.change_password(
       makeReq({ current_password: "wrong-pw", new_password: "new" }, { id: "user-1" }),
@@ -488,7 +491,7 @@ describe("AuthController.change_password", () => {
     (repo.findUserById as ReturnType<typeof mock>).mockImplementation(async () =>
       makeUser({ hashed_password: hashed }),
     );
-    const ctrl = new AuthController(repo, mockEmail, null);
+    const ctrl = new AuthController(repo, mockEmail, null, mockGetTokenVersion);
     const res = makeRes();
     await ctrl.change_password(
       makeReq({ current_password: "old-password", new_password: "new-pw" }, { id: "user-1" }),
@@ -496,5 +499,58 @@ describe("AuthController.change_password", () => {
     );
     expect(repo.changePassword).toHaveBeenCalledWith("user-1", expect.any(String));
     expect(getResponseStatus(res)).toBe(200);
+  });
+});
+
+// ─────────────────────────────────────────────
+// Token versioning
+// ─────────────────────────────────────────────
+
+describe("AuthController — token versioning", () => {
+  it("login embeds the version returned by getTokenVersion into the JWT", async () => {
+    const hashed = await Bun.password.hash("pw");
+    const repo = makeMockRepo();
+    (repo.findUserByEmail as ReturnType<typeof mock>).mockImplementation(async () =>
+      makeUser({ id: "u42", hashed_password: hashed }),
+    );
+    const getVersion = mock(async () => 7);
+    const ctrl = new AuthController(repo, mockEmail, null, getVersion);
+    const res = makeRes();
+
+    await ctrl.login(makeReq({ email: "a@b.com", password: "pw" }), res);
+
+    expect(getVersion).toHaveBeenCalledWith("u42");
+    const { access_token } = getResponseBody(res).data;
+    const decoded = jwt.verify(access_token, env.auth.jwt_secret) as any;
+    expect(decoded.token_version).toBe(7);
+  });
+
+  it("refresh embeds the version returned by getTokenVersion into the JWT", async () => {
+    const repo = makeMockRepo();
+    (repo.findSessionWithUser as ReturnType<typeof mock>).mockImplementation(async () =>
+      makeSession({ user: makeUser({ id: "u99" }) }),
+    );
+    const getVersion = mock(async () => 3);
+    const ctrl = new AuthController(repo, mockEmail, null, getVersion);
+    const res = makeRes();
+
+    await ctrl.refresh(makeReq({ refresh_token: "valid-refresh-token" }), res);
+
+    expect(getVersion).toHaveBeenCalledWith("u99");
+    const { access_token } = getResponseBody(res).data;
+    const decoded = jwt.verify(access_token, env.auth.jwt_secret) as any;
+    expect(decoded.token_version).toBe(3);
+  });
+
+  it("login does not call getTokenVersion when credentials are invalid", async () => {
+    const repo = makeMockRepo();
+    const getVersion = mock(async () => 0);
+    const ctrl = new AuthController(repo, mockEmail, null, getVersion);
+    const res = makeRes();
+
+    await ctrl.login(makeReq({ email: "no@one.com", password: "pw" }), res);
+
+    expect(getResponseStatus(res)).toBe(401);
+    expect(getVersion).not.toHaveBeenCalled();
   });
 });

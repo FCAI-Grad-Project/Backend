@@ -16,6 +16,7 @@ const generate_access_token = (payload: {
   id: string;
   email: string;
   role: string;
+  token_version: number;
 }) => {
   const options: SignOptions = {
     expiresIn: env.auth.jwt_expires_in as SignOptions["expiresIn"],
@@ -30,6 +31,7 @@ export class AuthController {
     private repo: IAuthRepository,
     private sendEmail: IEmailSender,
     private googleClient: IGoogleAuthClient | null,
+    private getTokenVersion: (user_id: string) => Promise<number>,
   ) {}
 
   async login(req: Request, res: Response) {
@@ -69,10 +71,12 @@ export class AuthController {
         message: "Invalid credentials",
       });
 
+    const token_version = await this.getTokenVersion(user.id);
     const access_token = generate_access_token({
       id: user.id,
       email: user.email,
       role: user.role,
+      token_version,
     });
     const refresh_token = generate_refresh_token();
     const expires_at = new Date(Date.now() + env.auth.refresh_expires_in);
@@ -180,10 +184,12 @@ export class AuthController {
       expires_at,
     );
 
+    const token_version = await this.getTokenVersion(session.user.id);
     const access_token = generate_access_token({
       id: session.user.id,
       email: session.user.email,
       role: session.user.role,
+      token_version,
     });
     return sendSuccess({
       res,
@@ -516,10 +522,12 @@ export class AuthController {
     res: Response,
     user: { id: string; email: string; role: string },
   ) {
+    const token_version = await this.getTokenVersion(user.id);
     const access_token = generate_access_token({
       id: user.id,
       email: user.email,
       role: user.role,
+      token_version,
     });
     const refresh_token = generate_refresh_token();
     const expires_at = new Date(Date.now() + env.auth.refresh_expires_in);

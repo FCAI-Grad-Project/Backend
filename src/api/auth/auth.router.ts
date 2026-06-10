@@ -7,6 +7,7 @@ import { sendEmail } from "../../queues/email.publisher";
 import { db } from "../../lib/db";
 import { env } from "../../config/env";
 import { OAuth2Client } from "google-auth-library";
+import { get_token_version } from "../../lib/redis";
 import { validateRequest } from "../../middleware/validateRequest";
 import {
   LoginSchema,
@@ -35,6 +36,7 @@ const controller = new AuthController(
   new PrismaAuthRepository(db),
   sendEmail,
   googleClient as any,
+  get_token_version,
 );
 
 auth_router.post(

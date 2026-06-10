@@ -9,6 +9,7 @@ declare global {
         id: string;
         email: string;
         role: string;
+        token_version: number;
       };
       parsed: {
         [key: string]: any;

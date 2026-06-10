@@ -15,6 +15,7 @@ import { ReminderNotificationService } from "../../lib/notification.adapter";
 import { PrismaUserRepository } from "../../repositories/prisma/PrismaUserRepository";
 import { sendEmail } from "../../queues/email.publisher";
 import { db } from "../../lib/db";
+import { increment_token_version } from "../../lib/redis";
 
 export const admin_router: Router = express.Router();
 
@@ -22,6 +23,7 @@ const admin_service = new AdminService(
   new PrismaAdminRepository(db),
   sendEmail,
   new ReminderNotificationService(new PrismaUserRepository(db)),
+  increment_token_version,
 );
 
 admin_router.use(auth_middleware);

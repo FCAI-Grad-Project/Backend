@@ -18,6 +18,7 @@ export class AdminService {
     private repo: IAdminRepository,
     private sendEmail: IEmailSender,
     private notifications: INotificationService,
+    private incrementTokenVersion: (user_id: string) => Promise<void>,
   ) {}
 
   // ─── Users ────────────────────────────────────────────────────────────────
@@ -56,7 +57,10 @@ export class AdminService {
     const exists = await this.repo.findUserEmail(user_id);
     if (!exists)
       throw new NotFoundError(`User ${user_id} not found`);
-    return this.repo.updateUserStatus(user_id, status);
+    const result = await this.repo.updateUserStatus(user_id, status);
+    if (status === AccountStatus.SUSPENDED)
+      await this.incrementTokenVersion(user_id);
+    return result;
   }
 
   async update_user_role(admin_id: string, user_id: string, role: Role) {
@@ -65,7 +69,9 @@ export class AdminService {
     const exists = await this.repo.findUserEmail(user_id);
     if (!exists)
       throw new NotFoundError(`User ${user_id} not found`);
-    return this.repo.updateUserRole(user_id, role);
+    const result = await this.repo.updateUserRole(user_id, role);
+    await this.incrementTokenVersion(user_id);
+    return result;
   }
 
   async delete_user(admin_id: string, user_id: string) {
@@ -187,6 +193,7 @@ export class AdminService {
     if (!exists)
       throw new NotFoundError(`User ${user_id} not found`);
     const { count } = await this.repo.deleteUserSessions(user_id);
+    await this.incrementTokenVersion(user_id);
     return { revoked: count };
   }
 

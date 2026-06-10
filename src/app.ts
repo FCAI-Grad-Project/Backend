@@ -51,11 +51,11 @@ if (env.server.env_type !== "production") {
   const { openApiSpec } = await import("./openapi/spec");
   const swaggerUi = await import("swagger-ui-express");
   app.use(
-    "/api-docs",
+    "/api/docs",
     swaggerUi.default.serve,
     swaggerUi.default.setup(openApiSpec),
   );
-  app.get("/api-docs.json", (_req, res) => res.json(openApiSpec));
+  app.get("/api/docs.json", (_req, res) => res.json(openApiSpec));
 }
 
 // Error handlers

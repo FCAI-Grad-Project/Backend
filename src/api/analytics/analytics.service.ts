@@ -1,9 +1,11 @@
-import { db } from "../../lib/db";
+import type { IAnalyticsRepository } from "../../repositories/interfaces/IAnalyticsRepository";
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
 const TOLERANCE = 0.1;
 
 export class AnalyticsService {
+  constructor(private repo: IAnalyticsRepository) {}
+
   async get_stats(user_id: string, from?: string, to?: string) {
     const end = to ? new Date(to) : new Date();
     end.setHours(23, 59, 59, 999);
@@ -18,36 +20,9 @@ export class AnalyticsService {
         })();
 
     const [logs, goals, weights] = await Promise.all([
-      db.dailyLog.findMany({
-        where: {
-          user_id,
-          date: { gte: start, lte: end },
-          total_calories: { gt: 0 },
-        },
-        select: {
-          date: true,
-          total_calories: true,
-          total_protein: true,
-          total_carbs: true,
-          total_fat: true,
-          total_fiber: true,
-        },
-        orderBy: { date: "asc" },
-      }),
-      db.userGoals.findUnique({
-        where: { user_id },
-        select: {
-          daily_calorie_target: true,
-          daily_protein_target: true,
-          daily_carb_target: true,
-          daily_fat_target: true,
-        },
-      }),
-      db.bodyMeasurement.findMany({
-        where: { user_id, recorded_at: { gte: start, lte: end } },
-        select: { recorded_at: true, weight_kg: true },
-        orderBy: { recorded_at: "asc" },
-      }),
+      this.repo.getDailyLogs(user_id, start, end),
+      this.repo.getGoalTargets(user_id),
+      this.repo.getWeightMeasurements(user_id, start, end),
     ]);
 
     const n = logs.length;
@@ -63,9 +38,8 @@ export class AnalyticsService {
             fiber: r1(logs.reduce((s, l) => s + (l.total_fiber ?? 0), 0) / n),
           };
 
-    const within =
-      (actual: number, target: number) =>
-        target > 0 && Math.abs(actual - target) / target <= TOLERANCE;
+    const within = (actual: number, target: number) =>
+      target > 0 && Math.abs(actual - target) / target <= TOLERANCE;
 
     const goal_adherence =
       goals && n > 0
@@ -94,9 +68,8 @@ export class AnalyticsService {
                 100,
             ),
             fat_pct: r1(
-              (logs.filter((l) =>
-                within(l.total_fat, goals.daily_fat_target),
-              ).length /
+              (logs.filter((l) => within(l.total_fat, goals.daily_fat_target))
+                .length /
                 n) *
                 100,
             ),
@@ -109,8 +82,7 @@ export class AnalyticsService {
             start_weight: weights[0]!.weight_kg,
             end_weight: weights[weights.length - 1]!.weight_kg,
             change_kg: r1(
-              weights[weights.length - 1]!.weight_kg -
-                weights[0]!.weight_kg,
+              weights[weights.length - 1]!.weight_kg - weights[0]!.weight_kg,
             ),
             data_points: weights.map((w) => ({
               date: (w.recorded_at as Date).toISOString().slice(0, 10),

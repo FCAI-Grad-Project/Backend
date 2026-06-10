@@ -1,5 +1,5 @@
 import type { Response } from "express";
-import type { IAPIResponse, IErrorResponse } from "../models/response.types.ts";
+import type { IAPIResponse, IErrorResponse, FieldError } from "../models/response.types.ts";
 
 type SendSuccessParams<T> = {
   res: Response;
@@ -29,7 +29,7 @@ type SendErrorParams = {
   res: Response;
   statusCode?: number;
   message?: string;
-  errors?: Error[];
+  errors?: FieldError[];
 };
 
 export const sendError = ({

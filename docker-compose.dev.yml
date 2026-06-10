@@ -20,6 +20,10 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
+    networks:
+      - project
+      - internal
+
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB "]
       interval: 5s
@@ -36,8 +40,39 @@ services:
     ports:
       - "${REDIS_PORT}:6379"
 
+    networks:
+      - project
+      - internal
+
     volumes:
       - redis_data:/data
+
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+
+  rabbitmq:
+    image: rabbitmq:management-alpine
+    container_name: rabbitmq
+    ports:
+      - "${RABBITMQ_PORT}:5672"
+      - "${RABBITMQ_INTERFACE_PORT}:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER} 
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS} 
+    networks:
+      - project
+    healthcheck:
+      test: rabbitmq-diagnostics check_port_connectivity
+      interval: 10s
+      retries: 5
+
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - rabbitmq_log:/var/log/rabbitmq
 
   minio:
     image: minio/minio:latest
@@ -54,7 +89,10 @@ services:
       MINIO_ROOT_USER: ${OBJECT_STORAGE_ACCESS_KEY}
       MINIO_ROOT_PASSWORD: ${OBJECT_STORAGE_SECRET_KEY}
 
-    command: server /data --console-address ":9001"
+    command: server /data --console-address ":${MINIO_WEB_INTERFACE_PORT}"
+    
+    networks:
+      - internal
 
     volumes:
       - minio_data:/data
@@ -65,7 +103,19 @@ services:
       timeout: 5s
       retries: 5
 
+
+# docker network create grad-project
+networks:
+  project:
+    external: true
+    name: grad-project
+  internal:
+    driver: bridge
+
 volumes:
   postgres_data:
   redis_data:
   minio_data:
+  rabbitmq_data:
+  rabbitmq_log:
+

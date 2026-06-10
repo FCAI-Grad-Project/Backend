@@ -12,84 +12,74 @@ import {
   CreateTagSchema,
   UpdateMealSchema,
   UpdateTagSchema,
+  MealSearchQuerySchema,
+  MealNoteSchema,
+  type MealSearchQueryType,
   type CreateTagInput,
   type UpdateMealInput,
   type UpdateTagInput,
 } from "../../models/DTOs/meal.types";
+import {
+  PaginationSchema,
+  type PaginationType,
+} from "../../models/DTOs/shared.types";
 import { MealService } from "./meal.service";
+import { PrismaMealRepository } from "../../repositories/prisma/PrismaMealRepository";
+import { S3StorageService } from "../../lib/s3.adapter";
+import { publishMealForApproval } from "../../queues/mealApprovalPublisher";
 import { upload } from "../../middleware/upload.handler";
 import logger from "../../utils/logger";
 import { adminOrCreator } from "../../middleware/authorization.middleware";
 import { db } from "../../lib/db";
-import { Role } from "@prisma/client";
+import { Role } from "../../models/enums";
 
-const meal_service = new MealService();
+const meal_repo = new PrismaMealRepository(db);
+const meal_service = new MealService(
+  meal_repo,
+  new S3StorageService(),
+  publishMealForApproval,
+);
 export const meal_router: Router = express.Router();
 
 // NOTE: static routes FIRST
 
-meal_router.get("/", optional_auth_middleware, async (req, res) => {
-  const {
-    page = "1",
-    limit = "10",
-    search,
-    type,
-    tag,
-    ingredients,
-    min_coverage = "0",
-  } = req.query as Record<string, string>;
-  if (ingredients) {
-    const ingredient_list = ingredients
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
+meal_router.get(
+  "/",
+  optional_auth_middleware,
+  validateRequest(MealSearchQuerySchema, "query"),
+  async (req: Request, res) => {
+    const { page, limit, search, type, tag, ingredients, min_coverage } =
+      req.parsed.query as MealSearchQueryType;
 
-    if (ingredient_list.length === 0) {
-      return sendError({
-        res,
-        statusCode: StatusCodes.BAD_REQUEST,
-        message: "ingredients must be a non-empty comma-separated list",
-      });
+    if (ingredients !== undefined) {
+      if (ingredients.length === 0) {
+        return sendError({
+          res,
+          statusCode: StatusCodes.BAD_REQUEST,
+          message: "ingredients must be a non-empty comma-separated list",
+        });
+      }
+      const result = await meal_service.search_meals_by_ingredients(
+        ingredients,
+        page,
+        limit,
+        min_coverage,
+        req.user?.id,
+      );
+      return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
     }
 
-    const min_coverage_num = parseFloat(min_coverage);
-    if (
-      isNaN(min_coverage_num) ||
-      min_coverage_num < 0 ||
-      min_coverage_num > 1
-    ) {
-      return sendError({
-        res,
-        statusCode: StatusCodes.BAD_REQUEST,
-        message: "min_coverage must be a number between 0 and 1",
-      });
-    }
-    const result = await meal_service.search_meals_by_ingredients(
-      ingredient_list,
-      Number(page),
-      Number(limit),
-      min_coverage_num,
+    const meals_page = await meal_service.get_meals(
+      page,
+      limit,
+      search,
+      type,
+      tag,
       req.user?.id,
     );
-
-    return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
-  }
-
-  const meals_page = await meal_service.get_meals(
-    Number(page),
-    Number(limit),
-    search,
-    type,
-    tag,
-    req.user?.id,
-  );
-
-  return sendSuccess({
-    res,
-    statusCode: StatusCodes.OK,
-    data: meals_page,
-  });
-});
+    return sendSuccess({ res, statusCode: StatusCodes.OK, data: meals_page });
+  },
+);
 
 meal_router.post(
   "/",
@@ -120,34 +110,28 @@ meal_router.get("/favorites", auth_middleware, async (req: Request, res) => {
   });
 });
 
-meal_router.get("/history", auth_middleware, async (req: Request, res) => {
-  const user_id = req.user!.id;
-  const { page = "1", limit = "10" } = req.query as Record<string, string>;
+meal_router.get(
+  "/history",
+  auth_middleware,
+  validateRequest(PaginationSchema, "query"),
+  async (req: Request, res) => {
+    const user_id = req.user!.id;
+    const { page, limit } = req.parsed.query as PaginationType;
 
-  const meals = await meal_service.get_users_history_meals(
-    user_id,
-    Number(page),
-    Number(limit),
-  );
-  return sendSuccess({
-    res,
-    statusCode: StatusCodes.OK,
-    data: meals,
-  });
-});
+    const meals = await meal_service.get_users_history_meals(user_id, page, limit);
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.OK,
+      data: meals,
+    });
+  },
+);
 
-meal_router.get("/tag", async (req, res) => {
-  const {
-    page = "1",
-    limit = "10",
-    search,
-  } = req.query as Record<string, string>;
+meal_router.get("/tag", validateRequest(PaginationSchema, "query"), async (req, res) => {
+  const { page, limit } = req.parsed.query as PaginationType;
+  const { search } = req.query as Record<string, string>;
 
-  const tags_page = await meal_service.get_tags(
-    Number(page),
-    Number(limit),
-    search,
-  );
+  const tags_page = await meal_service.get_tags(page, limit, search);
 
   return sendSuccess({
     res,
@@ -269,7 +253,7 @@ meal_router.post(
   auth_middleware,
   async (req: Request, res) => {
     const user_id = req.user!.id;
-    const meal_id = req.params.meal_id;
+    const meal_id = req.params.meal_id as string;
 
     const meal = await meal_service.request_public(meal_id, user_id);
 
@@ -376,22 +360,16 @@ meal_router.get(
 meal_router.put(
   "/:meal_id/notes",
   auth_middleware,
+  validateRequest(MealNoteSchema),
   async (req: Request, res) => {
     const user = req.user!;
     const meal_id = req.params.meal_id as string;
-    const note_data = req.body;
+    const { note } = req.body;
 
-    if (!note_data.note || note_data.note === "") {
-      return sendError({
-        res,
-        statusCode: StatusCodes.BAD_REQUEST,
-        message: "`note` is not sent in the body",
-      });
-    }
     const users_note = await meal_service.create_note(
       user.id,
       meal_id,
-      note_data.note.trim(),
+      note.trim(),
     );
 
     return sendSuccess({
@@ -422,7 +400,7 @@ meal_router.delete(
 meal_router.post(
   "/:meal_id/photo",
   auth_middleware,
-  adminOrCreator(db.meal, "created_by", "meal_id"),
+  adminOrCreator((id) => meal_repo.getOwnerId(id), "meal_id"),
   upload.single("file"),
   async (req: Request, res) => {
     const user_id = req.user!.id;
@@ -456,7 +434,7 @@ meal_router.post(
 meal_router.delete(
   "/:meal_id/photo",
   auth_middleware,
-  adminOrCreator(db.meal, "created_by", "meal_id"),
+  adminOrCreator((id) => meal_repo.getOwnerId(id), "meal_id"),
   async (req: Request, res) => {
     const meal_id = req.params.meal_id as string;
 

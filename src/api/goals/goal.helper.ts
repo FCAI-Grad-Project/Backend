@@ -1,4 +1,4 @@
-import { DietaryType } from "@prisma/client";
+import { DietaryType } from "../../models/enums";
 
 /**
  * Macro ratios (% of total calories) by dietary type.

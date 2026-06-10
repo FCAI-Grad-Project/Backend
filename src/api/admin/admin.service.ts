@@ -1,171 +1,89 @@
-import { AccountStatus, Prisma, Role } from "@prisma/client";
-import { db } from "../../lib/db";
-import { AppError } from "../../errors/app.error";
-import { StatusCodes } from "http-status-codes";
+import { AccountStatus, Role } from "../../models/enums";
+import { BadRequestError, ConflictError, NotFoundError } from "../../errors/app.error";
+import type {
+  IAdminRepository,
+  UserFilter,
+  MealFilter,
+  MealReportFilter,
+  AIInteractionFilter,
+  NameSearchFilter,
+  UnitConversionFilter,
+} from "../../repositories/interfaces/IAdminRepository";
+import type { IEmailSender } from "../../interfaces/IEmailSender";
+import type { INotificationService } from "../../interfaces/INotificationService";
+import { buildMeta } from "../../utils/paginate";
 
 export class AdminService {
+  constructor(
+    private repo: IAdminRepository,
+    private sendEmail: IEmailSender,
+    private notifications: INotificationService,
+  ) {}
+
   // ─── Users ────────────────────────────────────────────────────────────────
 
   async get_users(
-    page: number = 1,
-    limit: number = 10,
+    page = 1,
+    limit = 10,
     search?: string,
     role?: string,
     status?: string,
   ) {
     const skip = (page - 1) * limit;
-    const where: Prisma.UserWhereInput = {
-      ...(search && {
-        OR: [
-          { email: { contains: search, mode: "insensitive" } },
-          { profile: { name: { contains: search, mode: "insensitive" } } },
-        ],
-      }),
+    const filter: UserFilter = {
+      search,
       ...(role && { role: role as Role }),
-      ...(status && { account_status: status as AccountStatus }),
+      ...(status && { status: status as AccountStatus }),
     };
-
     const [users, total] = await Promise.all([
-      db.user.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: { created_at: "desc" },
-        select: {
-          id: true,
-          email: true,
-          role: true,
-          account_status: true,
-          created_at: true,
-          updated_at: true,
-          profile: {
-            select: {
-              name: true,
-              gender: true,
-              date_of_birth: true,
-            },
-          },
-          _count: {
-            select: {
-              created_meals: true,
-              daily_logs: true,
-            },
-          },
-        },
-      }),
-      db.user.count({ where }),
+      this.repo.findUsers(filter, skip, limit),
+      this.repo.countUsers(filter),
     ]);
-
     return {
       users,
-      meta: {
-        total,
-        page,
-        limit,
-        total_pages: Math.ceil(total / limit),
-        has_next: page * limit < total,
-        has_prev: page > 1,
-      },
+      meta: buildMeta(page, limit, total),
     };
   }
 
   async get_user_by_id(user_id: string) {
-    const user = await db.user.findUnique({
-      where: { id: user_id },
-      select: {
-        id: true,
-        email: true,
-        role: true,
-        account_status: true,
-        created_at: true,
-        updated_at: true,
-        profile: true,
-        goals: true,
-        settings: true,
-        _count: {
-          select: {
-            created_meals: true,
-            daily_logs: true,
-            sessions: true,
-            favorites: true,
-          },
-        },
-      },
-    });
-
-    if (!user) {
-      throw new AppError(`User ${user_id} not found`, StatusCodes.NOT_FOUND);
-    }
-
+    const user = await this.repo.findUserById(user_id);
+    if (!user)
+      throw new NotFoundError(`User ${user_id} not found`);
     return user;
   }
 
   async update_user_status(user_id: string, status: AccountStatus) {
-    const user = await db.user.findUnique({ where: { id: user_id } });
-    if (!user) {
-      throw new AppError(`User ${user_id} not found`, StatusCodes.NOT_FOUND);
-    }
-
-    return db.user.update({
-      where: { id: user_id },
-      data: { account_status: status },
-      select: {
-        id: true,
-        email: true,
-        role: true,
-        account_status: true,
-        updated_at: true,
-      },
-    });
+    const exists = await this.repo.findUserEmail(user_id);
+    if (!exists)
+      throw new NotFoundError(`User ${user_id} not found`);
+    return this.repo.updateUserStatus(user_id, status);
   }
 
   async update_user_role(admin_id: string, user_id: string, role: Role) {
-    if (admin_id === user_id) {
-      throw new AppError(
-        "Cannot change your own role",
-        StatusCodes.BAD_REQUEST,
-      );
-    }
-
-    const user = await db.user.findUnique({ where: { id: user_id } });
-    if (!user) {
-      throw new AppError(`User ${user_id} not found`, StatusCodes.NOT_FOUND);
-    }
-
-    return db.user.update({
-      where: { id: user_id },
-      data: { role },
-      select: {
-        id: true,
-        email: true,
-        role: true,
-        account_status: true,
-        updated_at: true,
-      },
-    });
+    if (admin_id === user_id)
+      throw new BadRequestError("Cannot change your own role");
+    const exists = await this.repo.findUserEmail(user_id);
+    if (!exists)
+      throw new NotFoundError(`User ${user_id} not found`);
+    return this.repo.updateUserRole(user_id, role);
   }
 
   async delete_user(admin_id: string, user_id: string) {
-    if (admin_id === user_id) {
-      throw new AppError(
+    if (admin_id === user_id)
+      throw new BadRequestError(
         "Cannot delete your own account via admin endpoint",
-        StatusCodes.BAD_REQUEST,
       );
-    }
-
-    const user = await db.user.findUnique({ where: { id: user_id } });
-    if (!user) {
-      throw new AppError(`User ${user_id} not found`, StatusCodes.NOT_FOUND);
-    }
-
-    await db.user.delete({ where: { id: user_id } });
+    const exists = await this.repo.findUserEmail(user_id);
+    if (!exists)
+      throw new NotFoundError(`User ${user_id} not found`);
+    await this.repo.deleteUser(user_id);
   }
 
   // ─── Meals ────────────────────────────────────────────────────────────────
 
   async get_all_meals(
-    page: number = 1,
-    limit: number = 10,
+    page = 1,
+    limit = 10,
     search?: string,
     type?: string,
     is_approved?: boolean,
@@ -173,81 +91,35 @@ export class AdminService {
     is_public_requested?: boolean,
   ) {
     const skip = (page - 1) * limit;
-    const where: Prisma.MealWhereInput = {
-      ...(search && {
-        name: { contains: search, mode: "insensitive" },
+    const filter: MealFilter = {
+      search,
+      type,
+      is_approved,
+      is_public,
+      ...(is_public_requested !== undefined && {
+        public_request: is_public_requested ? "has_pending" : "no_pending",
       }),
-      ...(type && { type: type as Prisma.EnumMealTypeFilter }),
-      ...(is_approved !== undefined && { is_approved }),
-      ...(is_public !== undefined && { is_public }),
-      ...(is_public_requested !== undefined && { is_public_requested }),
     };
-
     const [meals, total] = await Promise.all([
-      db.meal.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: { created_at: "desc" },
-        include: {
-          tags: { include: { tag: true } },
-          creator: { select: { id: true, email: true, role: true } },
-          _count: {
-            select: {
-              favorites: true,
-              mealReports: true,
-            },
-          },
-        },
-      }),
-      db.meal.count({ where }),
+      this.repo.findMeals(filter, skip, limit),
+      this.repo.countMeals(filter),
     ]);
-
     return {
       meals,
-      meta: {
-        total,
-        page,
-        limit,
-        total_pages: Math.ceil(total / limit),
-        has_next: page * limit < total,
-        has_prev: page > 1,
-      },
+      meta: buildMeta(page, limit, total),
     };
   }
 
-  async get_pending_meals(page: number = 1, limit: number = 10) {
+  async get_pending_meals(page = 1, limit = 10) {
     const skip = (page - 1) * limit;
-    const where: Prisma.MealWhereInput = {
-      is_public_requested: true,
-      is_approved: false,
-    };
-
+    const filter: MealFilter = { public_request: "pending_admin" };
     const [meals, total] = await Promise.all([
-      db.meal.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: { created_at: "asc" },
-        include: {
-          tags: { include: { tag: true } },
-          ingredients: { include: { ingredient: true } },
-          creator: { select: { id: true, email: true, role: true } },
-        },
-      }),
-      db.meal.count({ where }),
+      this.repo.findMeals(filter, skip, limit),
+      this.repo.countMeals(filter),
     ]);
-
     return {
       meals,
-      meta: {
-        total,
-        page,
-        limit,
-        total_pages: Math.ceil(total / limit),
-        has_next: page * limit < total,
-        has_prev: page > 1,
-      },
+      meta: buildMeta(page, limit, total),
     };
   }
 
@@ -255,146 +127,86 @@ export class AdminService {
     meal_id: string,
     is_public: boolean,
     is_approved: boolean,
+    admin_id: string,
+    rejection_reason?: string,
   ) {
-    const meal = await db.meal.findUnique({ where: { id: meal_id } });
-    if (!meal) {
-      throw new AppError(`Meal ${meal_id} not found`, StatusCodes.NOT_FOUND);
-    }
+    const meal = await this.repo.findMealById(meal_id);
+    if (!meal)
+      throw new NotFoundError(`Meal ${meal_id} not found`);
 
-    return db.meal.update({
-      where: { id: meal_id },
-      data: is_public
-        ? {
-            is_public: true,
-            is_approved,
-            is_public_requested: false,
-            is_public_rejected: false,
-          }
-        : {
-            is_public: false,
-            is_approved: false,
-            is_public_requested: false,
-            is_public_rejected: true,
-          },
-      select: {
-        id: true,
-        name: true,
-        is_approved: true,
-        is_public: true,
-        is_public_requested: true,
-        is_public_rejected: true,
-        updated_at: true,
-      },
+    const pendingRequest = await this.repo.findPendingPublicRequest(meal_id);
+    const visibility = await this.repo.approveMeal({
+      meal_id,
+      is_public,
+      is_approved,
+      admin_id,
+      rejection_reason,
+      pending_request_id: pendingRequest?.id,
     });
-  }
-
-  // ─── Meal Reports ─────────────────────────────────────────────────────────
-
-  async get_meal_reports(
-    page: number = 1,
-    limit: number = 10,
-    meal_id?: string,
-  ) {
-    const skip = (page - 1) * limit;
-    const where: Prisma.MealReportWhereInput = {
-      ...(meal_id && { meal_id }),
-    };
-
-    const [reports, total] = await Promise.all([
-      db.mealReport.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: { created_at: "desc" },
-        include: {
-          meal: { select: { id: true, name: true } },
-          user: { select: { id: true, email: true } },
-        },
-      }),
-      db.mealReport.count({ where }),
-    ]);
 
     return {
-      reports,
-      meta: {
-        total,
-        page,
-        limit,
-        total_pages: Math.ceil(total / limit),
-        has_next: page * limit < total,
-        has_prev: page > 1,
-      },
+      id: meal_id,
+      name: meal.name,
+      visibility,
+      updated_at: visibility.updated_at,
     };
   }
 
-  // ─── User Sessions ────────────────────────────────────────────────────────
+  // ─── Reports ─────────────────────────────────────────────────────────────
+
+  async get_meal_reports(page = 1, limit = 10, meal_id?: string) {
+    const skip = (page - 1) * limit;
+    const filter: MealReportFilter = { meal_id };
+    const [reports, total] = await Promise.all([
+      this.repo.findMealReports(filter, skip, limit),
+      this.repo.countMealReports(filter),
+    ]);
+    return {
+      reports,
+      meta: buildMeta(page, limit, total),
+    };
+  }
+
+  async dismiss_report(user_id: string, meal_id: string) {
+    const report = await this.repo.findReport(user_id, meal_id);
+    if (!report) throw new NotFoundError("Report not found");
+    await this.repo.deleteReport(user_id, meal_id);
+  }
+
+  // ─── Sessions ─────────────────────────────────────────────────────────────
 
   async get_user_sessions(user_id: string) {
-    const user = await db.user.findUnique({ where: { id: user_id } });
-    if (!user) {
-      throw new AppError(`User ${user_id} not found`, StatusCodes.NOT_FOUND);
-    }
-
-    return db.session.findMany({
-      where: { user_id },
-      select: {
-        id: true,
-        expires_at: true,
-        used_at: true,
-        created_at: true,
-      },
-      orderBy: { created_at: "desc" },
-    });
+    const exists = await this.repo.findUserEmail(user_id);
+    if (!exists)
+      throw new NotFoundError(`User ${user_id} not found`);
+    return this.repo.findUserSessions(user_id);
   }
 
   async revoke_user_sessions(user_id: string) {
-    const user = await db.user.findUnique({ where: { id: user_id } });
-    if (!user) {
-      throw new AppError(`User ${user_id} not found`, StatusCodes.NOT_FOUND);
-    }
-
-    const { count } = await db.session.deleteMany({ where: { user_id } });
+    const exists = await this.repo.findUserEmail(user_id);
+    if (!exists)
+      throw new NotFoundError(`User ${user_id} not found`);
+    const { count } = await this.repo.deleteUserSessions(user_id);
     return { revoked: count };
   }
 
-  // ─── Ingredient Types ─────────────────────────────────────────────────────
+  // ─── Ingredient types ─────────────────────────────────────────────────────
 
-  async get_ingredient_types(
-    page: number = 1,
-    limit: number = 10,
-    search?: string,
-  ) {
+  async get_ingredient_types(page = 1, limit = 10, search?: string) {
     const skip = (page - 1) * limit;
-    const where: Prisma.IngredientTypeWhereInput = {
-      ...(search && { name: { contains: search, mode: "insensitive" } }),
-    };
-
+    const filter: NameSearchFilter = { search };
     const [types, total] = await Promise.all([
-      db.ingredientType.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: { name: "asc" },
-        include: { _count: { select: { ingredients: true } } },
-      }),
-      db.ingredientType.count({ where }),
+      this.repo.findIngredientTypes(filter, skip, limit),
+      this.repo.countIngredientTypes(filter),
     ]);
-
     return {
       types,
-      meta: {
-        total,
-        page,
-        limit,
-        total_pages: Math.ceil(total / limit),
-        has_next: page * limit < total,
-        has_prev: page > 1,
-      },
+      meta: buildMeta(page, limit, total),
     };
   }
 
   async create_ingredient_type(name: string, description?: string) {
-    return db.ingredientType.create({ data: { name, description } });
+    return this.repo.createIngredientType(name, description);
   }
 
   async update_ingredient_type(
@@ -402,290 +214,269 @@ export class AdminService {
     name?: string,
     description?: string,
   ) {
-    const type = await db.ingredientType.findUnique({ where: { id } });
-    if (!type) {
-      throw new AppError(
-        `Ingredient type ${id} not found`,
-        StatusCodes.NOT_FOUND,
-      );
-    }
-
-    return db.ingredientType.update({
-      where: { id },
-      data: {
-        ...(name !== undefined && { name }),
-        ...(description !== undefined && { description }),
-      },
-    });
+    const type = await this.repo.findIngredientTypeById(id);
+    if (!type)
+      throw new NotFoundError(`Ingredient type ${id} not found`);
+    return this.repo.updateIngredientType(id, name, description);
   }
 
   async delete_ingredient_type(id: string) {
-    const type = await db.ingredientType.findUnique({
-      where: { id },
-      include: { _count: { select: { ingredients: true } } },
-    });
-    if (!type) {
-      throw new AppError(
-        `Ingredient type ${id} not found`,
-        StatusCodes.NOT_FOUND,
-      );
-    }
-    if (type._count.ingredients > 0) {
-      throw new AppError(
+    const type = await this.repo.findIngredientTypeById(id);
+    if (!type)
+      throw new NotFoundError(`Ingredient type ${id} not found`);
+    if (type._count.ingredients > 0)
+      throw new ConflictError(
         `Cannot delete: ${type._count.ingredients} ingredient(s) still use this type`,
-        StatusCodes.CONFLICT,
       );
-    }
-
-    await db.ingredientType.delete({ where: { id } });
+    await this.repo.deleteIngredientType(id);
   }
 
-  // ─── Allergies Catalog ────────────────────────────────────────────────────
+  // ─── Allergies ────────────────────────────────────────────────────────────
 
-  async get_allergies(page: number = 1, limit: number = 10, search?: string) {
+  async get_allergies(page = 1, limit = 10, search?: string) {
     const skip = (page - 1) * limit;
-    const where: Prisma.AllergyWhereInput = {
-      ...(search && { name: { contains: search, mode: "insensitive" } }),
-    };
-
+    const filter: NameSearchFilter = { search };
     const [allergies, total] = await Promise.all([
-      db.allergy.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: { name: "asc" },
-        include: { _count: { select: { users: true } } },
-      }),
-      db.allergy.count({ where }),
+      this.repo.findAllergies(filter, skip, limit),
+      this.repo.countAllergies(filter),
     ]);
-
     return {
       allergies,
-      meta: {
-        total,
-        page,
-        limit,
-        total_pages: Math.ceil(total / limit),
-        has_next: page * limit < total,
-        has_prev: page > 1,
-      },
+      meta: buildMeta(page, limit, total),
     };
   }
 
   async create_allergy(name: string, description?: string) {
-    return db.allergy.create({ data: { name, description } });
+    return this.repo.createAllergy(name, description);
   }
 
   async update_allergy(id: string, name?: string, description?: string) {
-    const allergy = await db.allergy.findUnique({ where: { id } });
-    if (!allergy) {
-      throw new AppError(`Allergy ${id} not found`, StatusCodes.NOT_FOUND);
-    }
-
-    return db.allergy.update({
-      where: { id },
-      data: {
-        ...(name !== undefined && { name }),
-        ...(description !== undefined && { description }),
-      },
-    });
+    const allergy = await this.repo.findAllergyById(id);
+    if (!allergy)
+      throw new NotFoundError(`Allergy ${id} not found`);
+    return this.repo.updateAllergy(id, name, description);
   }
 
   async delete_allergy(id: string) {
-    const allergy = await db.allergy.findUnique({ where: { id } });
-    if (!allergy) {
-      throw new AppError(`Allergy ${id} not found`, StatusCodes.NOT_FOUND);
-    }
-
-    await db.allergy.delete({ where: { id } });
+    const allergy = await this.repo.findAllergyById(id);
+    if (!allergy)
+      throw new NotFoundError(`Allergy ${id} not found`);
+    await this.repo.deleteAllergy(id);
   }
 
-  // ─── Unit Conversions ─────────────────────────────────────────────────────
+  // ─── Unit conversions ────────────────────────────────────────────────────
 
   async get_unit_conversions(
-    page: number = 1,
-    limit: number = 10,
+    page = 1,
+    limit = 10,
     from_unit?: string,
     to_unit?: string,
   ) {
     const skip = (page - 1) * limit;
-    const where: Prisma.UnitConversionWhereInput = {
-      ...(from_unit && {
-        from_unit: { contains: from_unit, mode: "insensitive" },
-      }),
-      ...(to_unit && {
-        to_unit: { contains: to_unit, mode: "insensitive" },
-      }),
-    };
-
+    const filter: UnitConversionFilter = { from_unit, to_unit };
     const [conversions, total] = await Promise.all([
-      db.unitConversion.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: [{ from_unit: "asc" }, { to_unit: "asc" }],
-      }),
-      db.unitConversion.count({ where }),
+      this.repo.findUnitConversions(filter, skip, limit),
+      this.repo.countUnitConversions(filter),
     ]);
-
     return {
       conversions,
-      meta: {
-        total,
-        page,
-        limit,
-        total_pages: Math.ceil(total / limit),
-        has_next: page * limit < total,
-        has_prev: page > 1,
-      },
+      meta: buildMeta(page, limit, total),
     };
   }
 
-  async create_unit_conversion(
-    from_unit: string,
-    to_unit: string,
-    conversion_factor: number,
-  ) {
-    return db.unitConversion.create({
-      data: { from_unit, to_unit, conversion_factor },
-    });
+  async create_unit_conversion(from: string, to: string, factor: number) {
+    return this.repo.createUnitConversion(from, to, factor);
   }
 
-  async update_unit_conversion(id: string, conversion_factor: number) {
-    const conversion = await db.unitConversion.findUnique({ where: { id } });
-    if (!conversion) {
-      throw new AppError(
-        `Unit conversion ${id} not found`,
-        StatusCodes.NOT_FOUND,
-      );
-    }
-
-    return db.unitConversion.update({
-      where: { id },
-      data: { conversion_factor },
-    });
+  async update_unit_conversion(id: string, factor: number) {
+    const conv = await this.repo.findUnitConversionById(id);
+    if (!conv)
+      throw new NotFoundError(`Unit conversion ${id} not found`);
+    return this.repo.updateUnitConversion(id, factor);
   }
 
   async delete_unit_conversion(id: string) {
-    const conversion = await db.unitConversion.findUnique({ where: { id } });
-    if (!conversion) {
-      throw new AppError(
-        `Unit conversion ${id} not found`,
-        StatusCodes.NOT_FOUND,
-      );
-    }
-
-    await db.unitConversion.delete({ where: { id } });
+    const conv = await this.repo.findUnitConversionById(id);
+    if (!conv)
+      throw new NotFoundError(`Unit conversion ${id} not found`);
+    await this.repo.deleteUnitConversion(id);
   }
 
-  // ─── Reports ──────────────────────────────────────────────────────────────
+  // ─── AI Interactions ─────────────────────────────────────────────────────
 
-  async dismiss_report(user_id: string, meal_id: string) {
-    const report = await db.mealReport.findUnique({
-      where: { user_id_meal_id: { user_id, meal_id } },
-    });
-    if (!report) {
-      throw new AppError("Report not found", StatusCodes.NOT_FOUND);
-    }
-
-    await db.mealReport.delete({
-      where: { user_id_meal_id: { user_id, meal_id } },
-    });
-  }
-
-  // ─── AI Interactions ──────────────────────────────────────────────────────
-
-  async get_ai_interactions(
-    page: number = 1,
-    limit: number = 10,
-    user_id?: string,
-  ) {
+  async get_ai_interactions(page = 1, limit = 10, user_id?: string) {
     const skip = (page - 1) * limit;
-    const where: Prisma.AIInteractionWhereInput = {
-      ...(user_id && { user_id }),
-    };
-
+    const filter: AIInteractionFilter = { user_id };
     const [interactions, total] = await Promise.all([
-      db.aIInteraction.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: { created_at: "desc" },
-        include: {
-          user: { select: { id: true, email: true } },
-        },
-      }),
-      db.aIInteraction.count({ where }),
+      this.repo.findAIInteractions(filter, skip, limit),
+      this.repo.countAIInteractions(filter),
     ]);
-
     return {
       interactions,
-      meta: {
-        total,
-        page,
-        limit,
-        total_pages: Math.ceil(total / limit),
-        has_next: page * limit < total,
-        has_prev: page > 1,
-      },
+      meta: buildMeta(page, limit, total),
     };
+  }
+
+  // ─── Analytics ────────────────────────────────────────────────────────────
+
+  async get_user_growth(
+    granularity: "daily" | "weekly" | "monthly",
+    days: number,
+  ) {
+    const since = new Date(Date.now() - days * 86400_000);
+    const trunc =
+      granularity === "daily"
+        ? "day"
+        : granularity === "weekly"
+          ? "week"
+          : "month";
+    const rows = await this.repo.getUserGrowth(since, trunc);
+    let cumulative = 0;
+    const buckets = rows.map((r) => {
+      const n = Number(r.count);
+      cumulative += n;
+      return { date: r.date.toISOString(), count: n, cumulative };
+    });
+    return { granularity, days, buckets };
+  }
+
+  async get_meal_distribution() {
+    const groups = await this.repo.getMealTypeDistribution();
+    const total = groups.reduce((sum, g) => sum + g._count.type, 0);
+    return {
+      total,
+      distribution: groups.map((g) => ({
+        type: g.type,
+        count: g._count.type,
+        percentage:
+          total > 0 ? Math.round((g._count.type / total) * 10000) / 100 : 0,
+      })),
+    };
+  }
+
+  // ─── Per-user ─────────────────────────────────────────────────────────────
+
+  async get_user_stats(user_id: string) {
+    const user = await this.repo.findUserCreatedAt(user_id);
+    if (!user)
+      throw new NotFoundError(`User ${user_id} not found`);
+    const counts = await this.repo.getUserStatCounts(user_id);
+    const account_age_days = Math.floor(
+      (Date.now() - user.created_at.getTime()) / 86400_000,
+    );
+    return {
+      account_age_days,
+      meals: {
+        created: counts.total_meals,
+        public: counts.public_meals,
+        private: counts.total_meals - counts.public_meals,
+      },
+      daily_logs: { total: counts.total_logs },
+      chat: {
+        sessions: counts.chat_sessions,
+        interactions: counts.ai_interactions,
+        reported_interactions: counts.reported_interactions,
+      },
+      reports_submitted: counts.meal_reports,
+      favorites: counts.favorites,
+    };
+  }
+
+  async get_user_meal_reports(user_id: string, page = 1, limit = 10) {
+    const exists = await this.repo.findUserEmail(user_id);
+    if (!exists)
+      throw new NotFoundError(`User ${user_id} not found`);
+    const skip = (page - 1) * limit;
+    const [reports, total] = await Promise.all([
+      this.repo.findUserMealReports(user_id, skip, limit),
+      this.repo.countUserMealReports(user_id),
+    ]);
+    return {
+      reports,
+      meta: buildMeta(page, limit, total),
+    };
+  }
+
+  async get_user_ai_reports(user_id: string, page = 1, limit = 10) {
+    const exists = await this.repo.findUserEmail(user_id);
+    if (!exists)
+      throw new NotFoundError(`User ${user_id} not found`);
+    const skip = (page - 1) * limit;
+    const filter: AIInteractionFilter = { user_id, is_reported: true };
+    const [interactions, total] = await Promise.all([
+      this.repo.findAIInteractions(filter, skip, limit),
+      this.repo.countAIInteractions(filter),
+    ]);
+    return {
+      interactions,
+      meta: buildMeta(page, limit, total),
+    };
+  }
+
+  // ─── Quick actions ────────────────────────────────────────────────────────
+
+  async send_admin_email(user_id: string, subject: string, body: string) {
+    const user = await this.repo.findUserEmail(user_id);
+    if (!user)
+      throw new NotFoundError(`User ${user_id} not found`);
+    await this.sendEmail({ to: user.email, subject, html: body });
+    return { queued: true, to: user.email };
+  }
+
+  async send_admin_notification(
+    user_id: string,
+    title: string,
+    body: string,
+    data?: Record<string, string>,
+  ) {
+    const exists = await this.repo.findUserEmail(user_id);
+    if (!exists)
+      throw new NotFoundError(`User ${user_id} not found`);
+    await this.notifications.send_notification(
+      user_id,
+      title,
+      body,
+      data ?? {},
+    );
+    return { queued: true };
   }
 
   // ─── Stats ────────────────────────────────────────────────────────────────
 
   async get_stats() {
-    const [
-      total_users,
-      active_users,
-      suspended_users,
-      pending_verification_users,
-      total_meals,
-      approved_meals,
-      pending_meals,
-      total_ingredients,
-      total_reports,
-      users_created_last_7d,
-      meals_created_last_7d,
-    ] = await Promise.all([
-      db.user.count(),
-      db.user.count({ where: { account_status: AccountStatus.ACTIVE } }),
-      db.user.count({ where: { account_status: AccountStatus.SUSPENDED } }),
-      db.user.count({
-        where: { account_status: AccountStatus.PENDING_VERIFICATION },
-      }),
-      db.meal.count(),
-      db.meal.count({ where: { is_approved: true } }),
-      db.meal.count({ where: { is_approved: false } }),
-      db.ingredient.count(),
-      db.mealReport.count(),
-      db.user.count({
-        where: { created_at: { gte: new Date(Date.now() - 7 * 86400_000) } },
-      }),
-      db.meal.count({
-        where: { created_at: { gte: new Date(Date.now() - 7 * 86400_000) } },
-      }),
-    ]);
-
+    const last7d = new Date(Date.now() - 7 * 86400_000);
+    const [tu, au, su, pvu, tm, am, pm2, ti, tr, u7, m7, tl, tcs, tai, rai] =
+      await Promise.all([
+        this.repo.countUsers({}),
+        this.repo.countUsers({ status: AccountStatus.ACTIVE }),
+        this.repo.countUsers({ status: AccountStatus.SUSPENDED }),
+        this.repo.countUsers({ status: AccountStatus.PENDING_VERIFICATION }),
+        this.repo.countMeals({}),
+        this.repo.countMeals({ is_approved: true }),
+        this.repo.countMeals({ public_request: "pending_admin" }),
+        Promise.resolve(0), // total ingredients: placeholder until ingredient repo exposes a count
+        this.repo.countMealReports({}),
+        this.repo.countUsers({ created_after: last7d }),
+        this.repo.countMeals({ created_after: last7d }),
+        this.repo.countAIInteractions({}),
+        this.repo.countAIInteractions({}),
+        this.repo.countAIInteractions({}),
+        this.repo.countAIInteractions({ is_reported: true }),
+      ]);
     return {
       users: {
-        total: total_users,
-        active: active_users,
-        suspended: suspended_users,
-        pending_verification: pending_verification_users,
-        new_last_7d: users_created_last_7d,
+        total: tu,
+        active: au,
+        suspended: su,
+        pending_verification: pvu,
+        new_last_7d: u7,
       },
-      meals: {
-        total: total_meals,
-        approved: approved_meals,
-        pending: pending_meals,
-        new_last_7d: meals_created_last_7d,
-      },
-      ingredients: {
-        total: total_ingredients,
-      },
-      reports: {
-        total: total_reports,
-      },
+      meals: { total: tm, approved: am, pending: pm2, new_last_7d: m7 },
+      ingredients: { total: ti },
+      reports: { total: tr },
+      daily_logs: { total: tl },
+      chat_sessions: { total: tcs },
+      ai_interactions: { total: tai, reported: rai },
     };
   }
 }

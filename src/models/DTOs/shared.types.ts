@@ -51,6 +51,15 @@ export const paginationRequestSchema = z.object({
   limit: z.number().int().positive().max(100).optional().default(10),
 });
 
+export const makePaginationSchema = (defaultLimit = 10) =>
+  z.object({
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(defaultLimit),
+  });
+
+export const PaginationSchema = makePaginationSchema();
+export type PaginationType = z.infer<typeof PaginationSchema>;
+
 export const userProfileSchema = z.object({
   name: z.string().min(1).max(255),
   gender: genderSchema,

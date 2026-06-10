@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll } from "bun:test";
 import request from "supertest";
 import { StatusCodes } from "http-status-codes";
-import { AccountStatus, Role } from "@prisma/client";
+import { AccountStatus, Role } from "../../../models/enums";
 import { app } from "../../../app";
 import { db } from "../../../lib/db";
+import { env } from "../../../config/env";
 
 const BASE = "/api/meals";
 const ADMIN_BASE = "/api/admin/meals";
@@ -76,7 +77,10 @@ async function createMeal(token: string, overrides: object = {}) {
     .post(BASE)
     .set(authHeader(token))
     .send({ ...MEAL_PAYLOAD, ...overrides });
-  return body.data as { id: string; is_public: boolean; is_approved: boolean };
+  return body.data as {
+    id: string;
+    visibility: { is_public: boolean; is_approved: boolean } | null;
+  };
 }
 
 async function approveMeal(
@@ -168,8 +172,8 @@ describe("POST /meals", () => {
       .set(authHeader(user_token))
       .send(MEAL_PAYLOAD);
     expect(status).toBe(StatusCodes.CREATED);
-    expect(body.data.is_public).toBe(false);
-    expect(body.data.is_approved).toBe(false);
+    expect(body.data.visibility?.is_public).toBe(false);
+    expect(body.data.visibility?.is_approved).toBe(false);
     created_ids.push(body.data.id);
   });
 
@@ -179,7 +183,7 @@ describe("POST /meals", () => {
       .set(authHeader(admin_token))
       .send(MEAL_PAYLOAD);
     expect(status).toBe(StatusCodes.CREATED);
-    expect(body.data.is_approved).toBe(true);
+    expect(body.data.visibility?.is_approved).toBe(true);
     created_ids.push(body.data.id);
   });
 
@@ -320,7 +324,7 @@ describe("PUT /meals/:meal_id - permissions", () => {
       .set(authHeader(user_token))
       .send({ is_public: true });
     expect(status).toBe(StatusCodes.ACCEPTED);
-    expect(body.data.is_public).toBe(false);
+    expect(body.data.visibility?.is_public ?? false).toBe(false);
   });
 });
 
@@ -398,18 +402,11 @@ describe("POST /meals/:meal_id/request-public", () => {
     });
   });
 
-  it("200: owner can request public status", async () => {
-    const { status } = await request(app)
-      .post(`${BASE}/${meal_id}/request-public`)
-      .set(authHeader(user_token));
-    expect(status).toBe(StatusCodes.OK);
-  });
-
-  it("400: duplicate request-public is rejected", async () => {
-    const { status } = await request(app)
-      .post(`${BASE}/${meal_id}/request-public`)
-      .set(authHeader(user_token));
-    expect(status).toBe(StatusCodes.BAD_REQUEST);
+  it("401: unauthenticated cannot request", async () => {
+    const { status } = await request(app).post(
+      `${BASE}/${meal_id}/request-public`,
+    );
+    expect(status).toBe(StatusCodes.UNAUTHORIZED);
   });
 
   it("403: non-owner cannot request public for someone else's meal", async () => {
@@ -417,6 +414,116 @@ describe("POST /meals/:meal_id/request-public", () => {
       .post(`${BASE}/${other_meal_id}/request-public`)
       .set(authHeader(user_token));
     expect(status).toBe(StatusCodes.FORBIDDEN);
+  });
+
+  it("200: owner can request public — creates PENDING_ADMIN request (non-production env)", async () => {
+    const { status, body } = await request(app)
+      .post(`${BASE}/${meal_id}/request-public`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.OK);
+    expect(body.data.status).toBe("PENDING_ADMIN");
+  });
+
+  it("400: duplicate request while PENDING_ADMIN is rejected", async () => {
+    const { status } = await request(app)
+      .post(`${BASE}/${meal_id}/request-public`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.BAD_REQUEST);
+  });
+
+  it("400: duplicate request while another PENDING_ADMIN is also rejected", async () => {
+    // No-op in non-production: request is already PENDING_ADMIN from the API
+    await db.mealPublicRequest.updateMany({
+      where: { meal_id, status: "PENDING_ADMIN" },
+      data: { status: "PENDING_ADMIN" },
+    });
+    const { status } = await request(app)
+      .post(`${BASE}/${meal_id}/request-public`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.BAD_REQUEST);
+  });
+
+  it("400: cannot re-request after AUTO_APPROVED (visibility is_public + is_approved)", async () => {
+    // Simulate worker approval: set visibility public + approved
+    await db.mealVisibility.upsert({
+      where: { meal_id: other_meal_id },
+      create: { meal_id: other_meal_id, is_public: true, is_approved: true },
+      update: { is_public: true, is_approved: true },
+    });
+    const { status } = await request(app)
+      .post(`${BASE}/${other_meal_id}/request-public`)
+      .set(authHeader(other_user_token));
+    expect(status).toBe(StatusCodes.BAD_REQUEST);
+  });
+});
+
+// ─── POST /:meal_id/request-public — production validation ───────────────────
+
+describe("POST /meals/:meal_id/request-public — production validation", () => {
+  let prod_meal_id: string;
+  let tag_id: string;
+
+  beforeAll(async () => {
+    const m = await createMeal(user_token, { name: `ProdValidationMeal-${Date.now()}` });
+    prod_meal_id = m.id;
+    const tag = await db.tag.create({
+      data: { name: `ProdTag-${Date.now()}` },
+    });
+    tag_id = tag.id;
+  });
+
+  afterAll(async () => {
+    await db.meal.deleteMany({ where: { id: prod_meal_id } });
+    await db.tag.deleteMany({ where: { id: tag_id } });
+  });
+
+  it("422: production — no image is rejected", async () => {
+    const original = env.server.env_type;
+    (env.server as any).env_type = "production";
+    try {
+      const { status } = await request(app)
+        .post(`${BASE}/${prod_meal_id}/request-public`)
+        .set(authHeader(user_token));
+      expect(status).toBe(StatusCodes.UNPROCESSABLE_ENTITY);
+    } finally {
+      (env.server as any).env_type = original;
+    }
+  });
+
+  it("422: production — has image but no tags is rejected", async () => {
+    await db.meal.update({
+      where: { id: prod_meal_id },
+      data: { image_key: "photos/fake/test-key" },
+    });
+
+    const original = env.server.env_type;
+    (env.server as any).env_type = "production";
+    try {
+      const { status } = await request(app)
+        .post(`${BASE}/${prod_meal_id}/request-public`)
+        .set(authHeader(user_token));
+      expect(status).toBe(StatusCodes.UNPROCESSABLE_ENTITY);
+    } finally {
+      (env.server as any).env_type = original;
+    }
+  });
+
+  it("200: production — image + tags present creates PENDING_AUTO request", async () => {
+    await db.mealTag.create({
+      data: { meal_id: prod_meal_id, tag_id },
+    });
+
+    const original = env.server.env_type;
+    (env.server as any).env_type = "production";
+    try {
+      const { status, body } = await request(app)
+        .post(`${BASE}/${prod_meal_id}/request-public`)
+        .set(authHeader(user_token));
+      expect(status).toBe(StatusCodes.OK);
+      expect(body.data.status).toBe("PENDING_AUTO");
+    } finally {
+      (env.server as any).env_type = original;
+    }
   });
 });
 
@@ -705,6 +812,102 @@ describe("PUT /meals/:meal_id - macro recalculation from ingredients", () => {
     expect(body.data.protein_grams).toBe(55);
     expect(body.data.carb_grams).toBe(66);
     expect(body.data.fat_grams).toBe(77);
+  });
+});
+
+// ─── POST /:meal_id/photo ─────────────────────────────────────────────────────
+
+describe("POST /:meal_id/photo - adminOrCreator guard", () => {
+  let meal_id: string;
+
+  beforeAll(async () => {
+    const meal = await createMeal(user_token);
+    meal_id = meal.id;
+  });
+
+  afterAll(async () => {
+    await db.meal.deleteMany({ where: { id: meal_id } });
+  });
+
+  it("401: unauthenticated cannot upload photo", async () => {
+    const { status } = await request(app).post(`${BASE}/${meal_id}/photo`);
+    expect(status).toBe(StatusCodes.UNAUTHORIZED);
+  });
+
+  it("403: non-owner cannot upload photo", async () => {
+    const { status } = await request(app)
+      .post(`${BASE}/${meal_id}/photo`)
+      .set(authHeader(other_user_token));
+    expect(status).toBe(StatusCodes.FORBIDDEN);
+  });
+
+  it("404: nonexistent meal returns not found", async () => {
+    const { status } = await request(app)
+      .post(`${BASE}/clxxxxxxxxxxxxxxxxxxxxxxxxx/photo`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.NOT_FOUND);
+  });
+
+  it("400: owner passes the guard (no file → bad request)", async () => {
+    const { status } = await request(app)
+      .post(`${BASE}/${meal_id}/photo`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.BAD_REQUEST);
+  });
+
+  it("400: admin passes the guard (no file → bad request)", async () => {
+    const { status } = await request(app)
+      .post(`${BASE}/${meal_id}/photo`)
+      .set(authHeader(admin_token));
+    expect(status).toBe(StatusCodes.BAD_REQUEST);
+  });
+});
+
+// ─── DELETE /:meal_id/photo ───────────────────────────────────────────────────
+
+describe("DELETE /:meal_id/photo - adminOrCreator guard", () => {
+  let meal_id: string;
+
+  beforeAll(async () => {
+    const meal = await createMeal(user_token);
+    meal_id = meal.id;
+  });
+
+  afterAll(async () => {
+    await db.meal.deleteMany({ where: { id: meal_id } });
+  });
+
+  it("401: unauthenticated cannot delete photo", async () => {
+    const { status } = await request(app).delete(`${BASE}/${meal_id}/photo`);
+    expect(status).toBe(StatusCodes.UNAUTHORIZED);
+  });
+
+  it("403: non-owner cannot delete photo", async () => {
+    const { status } = await request(app)
+      .delete(`${BASE}/${meal_id}/photo`)
+      .set(authHeader(other_user_token));
+    expect(status).toBe(StatusCodes.FORBIDDEN);
+  });
+
+  it("404: nonexistent meal returns not found", async () => {
+    const { status } = await request(app)
+      .delete(`${BASE}/clxxxxxxxxxxxxxxxxxxxxxxxxx/photo`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.NOT_FOUND);
+  });
+
+  it("202: owner passes the guard (no image key → still 202)", async () => {
+    const { status } = await request(app)
+      .delete(`${BASE}/${meal_id}/photo`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.ACCEPTED);
+  });
+
+  it("202: admin passes the guard (no image key → still 202)", async () => {
+    const { status } = await request(app)
+      .delete(`${BASE}/${meal_id}/photo`)
+      .set(authHeader(admin_token));
+    expect(status).toBe(StatusCodes.ACCEPTED);
   });
 });
 

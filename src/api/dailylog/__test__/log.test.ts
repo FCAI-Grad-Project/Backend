@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "bun:test";
 import request from "supertest";
 import { StatusCodes } from "http-status-codes";
-import { AccountStatus } from "@prisma/client";
+import { AccountStatus } from "../../../models/enums";
 import { app } from "../../../app";
 import { db } from "../../../lib/db";
 
@@ -75,8 +75,8 @@ beforeAll(async () => {
         serving_size: 300,
         serving_unit: "g",
         estimated_time_to_prepare_min: 15,
-        is_approved: true,
         created_by: user_id,
+        visibility: { create: { is_public: true, is_approved: true } },
       },
     }),
     db.ingredientType.findFirst(),

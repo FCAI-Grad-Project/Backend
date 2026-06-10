@@ -12,6 +12,16 @@ interface Config {
     port: number;
     cors_origin: string;
   };
+  llm: {
+    base_url: string;
+    api_key: string;
+    model: string;
+    rate_limit_window_secs: number;
+    rate_limit_max_messages: number;
+  };
+  ws: {
+    max_payload: number;
+  };
   google?: {
     client_id: string;
     client_secret: string;
@@ -34,6 +44,9 @@ interface Config {
   redis: {
     host: string;
     port: number;
+  };
+  rabbitmq: {
+    url: string;
   };
   object_storage: {
     endpoint: string;
@@ -70,8 +83,8 @@ const envSchema = z.object({
   GOOGLE_REDIRECT_URI: z.string().optional(),
 
   // auth
-  JWT_SECRET: z.string(),
-  REFRESH_SECRET: z.string(),
+  JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters"),
+  REFRESH_SECRET: z.string().min(32, "REFRESH_SECRET must be at least 32 characters"),
   JWT_EXPIRES_IN: z.string().default("1d"),
   REFRESH_EXPIRES_IN: z.string().transform(Number).default(604800000), // 7 days
   EMAIL_VERIFY_TOKEN_EXPIRES_IN: z.string().transform(Number).default(86400000), // 24 hours
@@ -109,6 +122,19 @@ const envSchema = z.object({
   // Redis
   REDIS_HOST: z.string().default("localhost"),
   REDIS_PORT: z.string().transform(Number).default(6379),
+
+  // RabbitMQ
+  RABBITMQ_URL: z.string().default("amqp://guest:guest@localhost:5672"),
+
+  // LLM (OpenAI-compatible — works with Ollama, OpenAI, etc.)
+  LLM_BASE_URL: z.string().default("http://localhost:11434/v1"),
+  LLM_API_KEY: z.string().default("ollama"),
+  LLM_MODEL: z.string().default("llama3.2"),
+  LLM_RATE_LIMIT_WINDOW_SECS: z.string().transform(Number).default(60),
+  LLM_RATE_LIMIT_MAX_MESSAGES: z.string().transform(Number).default(5),
+
+  // WebSocket
+  WS_MAX_PAYLOAD_BYTES: z.string().transform(Number).default(65536), // 64 KB
 });
 
 const parsed = envSchema
@@ -175,7 +201,8 @@ export const env: Config = {
   },
   object_storage: {
     endpoint: parsed.OBJECT_STORAGE_URL,
-    public_endpoint: parsed.OBJECT_STORAGE_PUBLIC_URL ?? parsed.OBJECT_STORAGE_URL,
+    public_endpoint:
+      parsed.OBJECT_STORAGE_PUBLIC_URL ?? parsed.OBJECT_STORAGE_URL,
     access_key: parsed.OBJECT_STORAGE_ACCESS_KEY,
     secret_key: parsed.OBJECT_STORAGE_SECRET_KEY,
     user_bucket: parsed.OBJECT_STORAGE_USER_BUCKET,
@@ -185,6 +212,19 @@ export const env: Config = {
   redis: {
     host: parsed.REDIS_HOST,
     port: parsed.REDIS_PORT,
+  },
+  rabbitmq: {
+    url: parsed.RABBITMQ_URL,
+  },
+  llm: {
+    base_url: parsed.LLM_BASE_URL,
+    api_key: parsed.LLM_API_KEY,
+    model: parsed.LLM_MODEL,
+    rate_limit_window_secs: parsed.LLM_RATE_LIMIT_WINDOW_SECS,
+    rate_limit_max_messages: parsed.LLM_RATE_LIMIT_MAX_MESSAGES,
+  },
+  ws: {
+    max_payload: parsed.WS_MAX_PAYLOAD_BYTES,
   },
   auth: {
     jwt_secret: parsed.JWT_SECRET,

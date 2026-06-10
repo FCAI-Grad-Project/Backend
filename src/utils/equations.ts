@@ -4,7 +4,7 @@ import {
   GoalType,
   DietaryType,
   ProgressPace,
-} from "@prisma/client";
+} from "../models/enums";
 
 // Mirrors the BodyType enum in schema.prisma — replace with Prisma import after migration
 export enum BodyType {

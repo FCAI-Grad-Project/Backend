@@ -1,5 +1,4 @@
 import type { Request, Response } from "express";
-import { db } from "../../lib/db";
 import { sendError, sendSuccess } from "../../utils/send_response";
 import { StatusCodes } from "http-status-codes";
 import logger from "../../utils/logger";
@@ -8,166 +7,157 @@ import * as profileDto from "../../models/DTOs/profile.types";
 import * as settingsDto from "../../models/DTOs/settings.types";
 import * as allergiesDto from "../../models/DTOs/allergies.types";
 import * as preferencesDto from "../../models/DTOs/preferences.types";
+import type { IUserRepository } from "../../repositories/interfaces/IUserRepository";
+import type { IStorageService } from "../../interfaces/IStorageService";
+import type { INotificationService } from "../../interfaces/INotificationService";
+import { USER_BUCKET } from "../../lib/s3";
+import { deriveAge } from "../../utils/equations";
 
-import { formatUserProfile } from "./user.helper";
-import { Severity } from "@prisma/client";
-import { reschedule_user_reminders } from "../../queues/reminder.scheduler";
-import {
-  deleteFromStorage,
-  getPresignedUrl,
-  uploadToStorage,
-  USER_BUCKET,
-} from "../../lib/s3";
+export class UserController {
+  constructor(
+    private userRepo: IUserRepository,
+    private storage: IStorageService,
+    private notifications: INotificationService,
+  ) {}
 
-export const getUser = async (req: Request, res: Response) => {
-  const userId = req.user!.id;
-  // console.log(userId);
-
-  try {
-    const user = await db.user.findUnique({
-      where: { id: userId },
-      include: { profile: true },
-    });
-
-    if (!user) {
-      return sendError({
-        res,
-        statusCode: StatusCodes.NOT_FOUND,
-        message: `user with id ${userId} not found.`,
-      });
-    }
-    const fullUser = await formatUserProfile(user);
-
-    return sendSuccess<userDto.UserProfileResponse>({
-      res,
-      data: fullUser,
-      message: "User fetched successfully.",
-      statusCode: StatusCodes.OK,
-    });
-  } catch (err) {
-    return sendError({
-      res,
-      statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-      errors: [err as Error],
-    });
+  private async formatUserProfile(
+    user: any,
+  ): Promise<userDto.UserProfileResponse> {
+    if (!user.profile) throw new Error("User profile not found");
+    return {
+      id: user.id,
+      email: user.email,
+      profile: {
+        name: user.profile.name,
+        image_url: user.profile.image_key
+          ? await this.storage.getPresignedUrl(
+              user.profile.image_key,
+              USER_BUCKET,
+            )
+          : null,
+        gender: user.profile.gender,
+        date_of_birth:
+          user.profile.date_of_birth.toISOString().split("T")[0] ?? "",
+        age: deriveAge(user.profile.date_of_birth),
+        height: user.profile.height,
+        weight: user.profile.weight,
+        waist_cm: user.profile.waist_cm,
+        activity_level: user.profile.activity_level,
+        progress_pace: user.profile.progress_pace,
+        cooking_skill: user.profile.cooking_skill,
+        body_type: user.profile.body_type,
+        time_zone: user.profile.time_zone,
+      },
+    };
   }
-};
 
-export const updateProfile = async (req: Request, res: Response) => {
-  const userId = req.user!.id;
-  const payload: profileDto.UpdateProfileRequest = req.body;
-
-  try {
-    const existing = await db.user.findUnique({
-      where: { id: userId },
-    });
-
-    if (!existing) {
-      return sendError({
+  getUser = async (req: Request, res: Response) => {
+      const user = await this.userRepo.findById(req.user!.id);
+      if (!user) {
+        return sendError({
+          res,
+          statusCode: StatusCodes.NOT_FOUND,
+          message: `user with id ${req.user!.id} not found.`,
+        });
+      }
+      const fullUser = await this.formatUserProfile(user);
+      return sendSuccess<userDto.UserProfileResponse>({
         res,
-        statusCode: StatusCodes.NOT_FOUND,
-        message: `user with id ${userId} not found.`,
+        data: fullUser,
+        message: "User fetched successfully.",
+        statusCode: StatusCodes.OK,
       });
-    }
+  };
 
-    const updatedData: any = {};
+  updateProfile = async (req: Request, res: Response) => {
+    const userId = req.user!.id;
+    const payload: profileDto.UpdateProfileRequest = req.body;
+      const existing = await this.userRepo.findById(userId);
+      if (!existing) {
+        return sendError({
+          res,
+          statusCode: StatusCodes.NOT_FOUND,
+          message: `user with id ${userId} not found.`,
+        });
+      }
 
-    if (payload.activity_level !== undefined)
-      updatedData.activity_level = payload.activity_level;
-    if (payload.cooking_skill !== undefined)
-      updatedData.cooking_skill = payload.cooking_skill;
-    if (payload.date_of_birth !== undefined)
-      updatedData.date_of_birth = new Date(payload.date_of_birth);
-    if (payload.gender !== undefined) updatedData.gender = payload.gender;
-    if (payload.height !== undefined) updatedData.height = payload.height;
-    if (payload.name !== undefined) updatedData.name = payload.name;
-    if (payload.progress_pace !== undefined)
-      updatedData.progress_pace = payload.progress_pace;
-    if (payload.time_zone !== undefined)
-      updatedData.time_zone = payload.time_zone;
-    if (payload.weight !== undefined) updatedData.weight = payload.weight;
+      const updatedData: any = {};
+      if (payload.activity_level !== undefined)
+        updatedData.activity_level = payload.activity_level;
+      if (payload.cooking_skill !== undefined)
+        updatedData.cooking_skill = payload.cooking_skill;
+      if (payload.date_of_birth !== undefined)
+        updatedData.date_of_birth = new Date(payload.date_of_birth);
+      if (payload.gender !== undefined) updatedData.gender = payload.gender;
+      if (payload.height !== undefined) updatedData.height = payload.height;
+      if (payload.name !== undefined) updatedData.name = payload.name;
+      if (payload.progress_pace !== undefined)
+        updatedData.progress_pace = payload.progress_pace;
+      if (payload.time_zone !== undefined)
+        updatedData.time_zone = payload.time_zone;
+      if (payload.weight !== undefined) updatedData.weight = payload.weight;
 
-    const updatedProfile = await db.userProfile.update({
-      where: { user_id: userId },
-      data: updatedData,
-    });
-
-    if (payload.time_zone !== undefined) {
-      reschedule_user_reminders(userId).catch((err) =>
-        logger.error(`Failed to reschedule reminders for ${userId}: ${err}`),
+      const updatedProfile = await this.userRepo.updateProfile(
+        userId,
+        updatedData,
       );
-    }
 
-    return sendSuccess<profileDto.UpdateProfileResponse>({
-      res,
-      data: { profile: updatedProfile },
-      statusCode: StatusCodes.OK,
-      message: "Profile fields updated successfully.",
-    });
-  } catch (err) {
-    //logger.error("update profile error:", err);
-    return sendError({
-      res,
-      statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-      errors: [err as Error],
-    });
-  }
-};
+      if (payload.time_zone !== undefined) {
+        this.notifications
+          .publish_reminder_preferences(userId)
+          .catch((err) =>
+            logger.error(
+              `Failed to publish reminder preferences for ${userId}: ${err}`,
+            ),
+          );
+      }
 
-export const getSettings = async (req: Request, res: Response) => {
-  const userId = req.user!.id;
-
-  try {
-    const settings = await db.userSettings.findUnique({
-      where: { user_id: userId },
-    });
-
-    if (!settings) {
-      return sendError({
+      return sendSuccess<profileDto.UpdateProfileResponse>({
         res,
-        statusCode: StatusCodes.NOT_FOUND,
-        message: "user not found",
+        data: { profile: updatedProfile as any },
+        statusCode: StatusCodes.OK,
+        message: "Profile fields updated successfully.",
       });
-    }
 
-    return sendSuccess<settingsDto.SettingsResponse>({
-      res,
-      data: settings,
-      statusCode: StatusCodes.OK,
-      message: "Settings fetched successfully.",
-    });
-  } catch (err) {
-    return sendError({
-      res,
-      statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-      errors: [err as Error],
-    });
-  }
-};
+  };
 
-export const updateSettings = async (req: Request, res: Response) => {
-  const userId = req.user!.id;
-  const payload: settingsDto.UpdateSettingsRequest = req.body;
-
-  const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
-  for (const field of [
-    "breakfast_time",
-    "lunch_time",
-    "dinner_time",
-  ] as const) {
-    const val = payload[field];
-    if (val !== undefined && !TIME_RE.test(val)) {
-      return sendError({
+  getSettings = async (req: Request, res: Response) => {
+      const settings = await this.userRepo.getSettings(req.user!.id);
+      if (!settings)
+        return sendError({
+          res,
+          statusCode: StatusCodes.NOT_FOUND,
+          message: "user not found",
+        });
+      return sendSuccess<settingsDto.SettingsResponse>({
         res,
-        statusCode: StatusCodes.BAD_REQUEST,
-        message: `${field} must be in HH:MM 24-hour format`,
+        data: settings,
+        statusCode: StatusCodes.OK,
+        message: "Settings fetched successfully.",
       });
-    }
-  }
+  };
 
-  const settings = await db.userSettings.update({
-    where: { user_id: userId },
-    data: {
+  updateSettings = async (req: Request, res: Response) => {
+    const userId = req.user!.id;
+    const payload: settingsDto.UpdateSettingsRequest = req.body;
+
+    const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+    for (const field of [
+      "breakfast_time",
+      "lunch_time",
+      "dinner_time",
+    ] as const) {
+      const val = payload[field];
+      if (val !== undefined && !TIME_RE.test(val)) {
+        return sendError({
+          res,
+          statusCode: StatusCodes.BAD_REQUEST,
+          message: `${field} must be in HH:MM 24-hour format`,
+        });
+      }
+    }
+
+    const settings = await this.userRepo.updateSettings(userId, {
       ...(payload.breakfast_reminder !== undefined && {
         breakfast_reminder: payload.breakfast_reminder,
       }),
@@ -186,348 +176,206 @@ export const updateSettings = async (req: Request, res: Response) => {
       ...(payload.dinner_time !== undefined && {
         dinner_time: payload.dinner_time,
       }),
-    },
-  });
-
-  reschedule_user_reminders(userId).catch((err) =>
-    logger.error(`Failed to reschedule reminders for ${userId}: ${err}`),
-  );
-
-  return sendSuccess<settingsDto.UpdateSettingsResponse>({
-    res,
-    data: { settings },
-    statusCode: StatusCodes.OK,
-    message: "Settings updated successfully.",
-  });
-};
-
-export const getWaterSettings = async (req: Request, res: Response) => {
-  const userId = req.user!.id;
-  const settings = await db.userSettings.findUnique({
-    where: { user_id: userId },
-    select: { water_goal_ml: true, water_cup_size_ml: true },
-  });
-  if (!settings) {
-    return sendError({
-      res,
-      statusCode: StatusCodes.NOT_FOUND,
-      message: "Settings not found",
     });
-  }
-  return sendSuccess({
-    res,
-    statusCode: StatusCodes.OK,
-    data: {
-      goal_ml: settings.water_goal_ml,
-      cup_size_ml: settings.water_cup_size_ml,
-    },
-  });
-};
 
-export const updateWaterSettings = async (req: Request, res: Response) => {
-  const userId = req.user!.id;
-  const { goal_ml, cup_size_ml } = req.body as {
-    goal_ml?: number;
-    cup_size_ml?: number;
+    this.notifications
+      .publish_reminder_preferences(userId)
+      .catch((err) =>
+        logger.error(
+          `Failed to publish reminder preferences for ${userId}: ${err}`,
+        ),
+      );
+
+    return sendSuccess<settingsDto.UpdateSettingsResponse>({
+      res,
+      data: { settings },
+      statusCode: StatusCodes.OK,
+      message: "Settings updated successfully.",
+    });
   };
 
-  if (goal_ml !== undefined && goal_ml <= 0) {
-    return sendError({
+  getWaterSettings = async (req: Request, res: Response) => {
+    const settings = await this.userRepo.getWaterSettings(req.user!.id);
+    if (!settings)
+      return sendError({
+        res,
+        statusCode: StatusCodes.NOT_FOUND,
+        message: "Settings not found",
+      });
+    return sendSuccess({
       res,
-      statusCode: StatusCodes.BAD_REQUEST,
-      message: "goal_ml must be positive",
+      statusCode: StatusCodes.OK,
+      data: {
+        goal_ml: settings.water_goal_ml,
+        cup_size_ml: settings.water_cup_size_ml,
+      },
     });
-  }
-  if (cup_size_ml !== undefined && cup_size_ml <= 0) {
-    return sendError({
-      res,
-      statusCode: StatusCodes.BAD_REQUEST,
-      message: "cup_size_ml must be positive",
-    });
-  }
+  };
 
-  const settings = await db.userSettings.update({
-    where: { user_id: userId },
-    data: {
+  updateWaterSettings = async (req: Request, res: Response) => {
+    const userId = req.user!.id;
+    const { goal_ml, cup_size_ml } = req.body as {
+      goal_ml?: number;
+      cup_size_ml?: number;
+    };
+
+    if (goal_ml !== undefined && goal_ml <= 0)
+      return sendError({
+        res,
+        statusCode: StatusCodes.BAD_REQUEST,
+        message: "goal_ml must be positive",
+      });
+    if (cup_size_ml !== undefined && cup_size_ml <= 0)
+      return sendError({
+        res,
+        statusCode: StatusCodes.BAD_REQUEST,
+        message: "cup_size_ml must be positive",
+      });
+
+    const settings = await this.userRepo.updateSettings(userId, {
       ...(goal_ml !== undefined && { water_goal_ml: goal_ml }),
       ...(cup_size_ml !== undefined && { water_cup_size_ml: cup_size_ml }),
-    },
-    select: { water_goal_ml: true, water_cup_size_ml: true },
-  });
-  return sendSuccess({
-    res,
-    statusCode: StatusCodes.OK,
-    data: {
-      goal_ml: settings.water_goal_ml,
-      cup_size_ml: settings.water_cup_size_ml,
-    },
-  });
-};
-
-export const getAllergies = async (req: Request, res: Response) => {
-  const userId = req.user!.id;
-
-  try {
-    const allergies = await db.userAllergy.findMany({
-      where: { user_id: userId },
-      select: { allergy: true, severity: true },
     });
-
-    if (!allergies) {
-      return sendError({
-        res,
-        statusCode: StatusCodes.NOT_FOUND,
-        message: "no allergies were found",
-      });
-    }
-
-    return sendSuccess<allergiesDto.ListAllergiesResponse>({
-      res,
-      data: { allergies: allergies },
-      statusCode: StatusCodes.OK,
-      message: "Allergies fetched successfully.",
-    });
-  } catch (err) {
-    return sendError({
-      res,
-      statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-      errors: [err as Error],
-    });
-  }
-};
-
-export const addAllergies = async (req: Request, res: Response) => {
-  const userId = req.user!.id;
-  const payload: allergiesDto.AddAllergyRequest = req.body;
-
-  try {
-    const allergy = await db.userAllergy.create({
-      data: {
-        user_id: userId,
-        allergy_id: payload.allergy_id,
-        severity: payload.severity as Severity,
-      },
-      select: { allergy: true, severity: true },
-    });
-
     return sendSuccess({
       res,
       statusCode: StatusCodes.OK,
-      message: "Allergy added successfully.",
-      data: allergy,
+      data: {
+        goal_ml: settings.water_goal_ml,
+        cup_size_ml: settings.water_cup_size_ml,
+      },
     });
-  } catch (err) {
-    return sendError({
-      res,
-      statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-      errors: [err as Error],
-    });
-  }
-};
+  };
 
-export const deleteAllergies = async (req: Request, res: Response) => {
-  const allergyId = req.params.allergy_id;
-  const userId = req.user!.id;
+  getAllergies = async (req: Request, res: Response) => {
 
-  try {
-    if (!allergyId || Array.isArray(allergyId)) {
+      const allergies = await this.userRepo.getAllergies(req.user!.id);
+      return sendSuccess<allergiesDto.ListAllergiesResponse>({
+        res,
+        data: { allergies },
+        statusCode: StatusCodes.OK,
+        message: "Allergies fetched successfully.",
+      });
+
+  };
+
+  addAllergies = async (req: Request, res: Response) => {
+      const payload: allergiesDto.AddAllergyRequest = req.body;
+      const allergy = await this.userRepo.addAllergy(
+        req.user!.id,
+        payload.allergy_id,
+        payload.severity,
+      );
+      return sendSuccess({
+        res,
+        statusCode: StatusCodes.OK,
+        message: "Allergy added successfully.",
+        data: allergy,
+      });
+  };
+
+  deleteAllergies = async (req: Request, res: Response) => {
+    const allergyId = req.params.allergy_id;
+    const userId = req.user!.id;
+
+      if (!allergyId || Array.isArray(allergyId))
+        return sendError({
+          res,
+          statusCode: StatusCodes.BAD_REQUEST,
+          message: "Invalid allergy ID",
+        });
+
+      const allergy = await this.userRepo.findAllergy(userId, allergyId);
+      if (!allergy)
+        return sendError({
+          res,
+          statusCode: StatusCodes.NOT_FOUND,
+          message: "No allergies were found to be deleted.",
+        });
+
+      await this.userRepo.removeAllergy(userId, allergyId);
+      return sendSuccess<allergiesDto.RemoveAllergyResponse>({
+        res,
+        message: `${allergyId} was removed succesfully`,
+        statusCode: StatusCodes.OK,
+      });
+  };
+
+  getPreferences = async (req: Request, res: Response) => {
+      const preferences = await this.userRepo.getPreferences(req.user!.id);
+      return sendSuccess({
+        res,
+        data: preferences,
+        statusCode: StatusCodes.OK,
+      });
+
+  };
+
+  addPreferences = async (req: Request, res: Response) => {
+      const payload: preferencesDto.UpdatePreferenceRequest = req.body;
+      const preference = await this.userRepo.addPreference(
+        req.user!.id,
+        payload.ingredient_id,
+        payload.is_disliked,
+      );
+      return sendSuccess({
+        res,
+        data: preference,
+        statusCode: StatusCodes.OK,
+        message: "Prefrence added successfully.",
+      });
+
+  };
+
+  uploadAvatar = async (req: Request, res: Response) => {
+    const userId = req.user!.id;
+    if (!req.file)
       return sendError({
         res,
         statusCode: StatusCodes.BAD_REQUEST,
-        message: "Invalid allergy ID",
+        message: "No image file provided.",
       });
-    }
+      const profile = await this.userRepo.getAvatarKey(userId);
+      if (!profile)
+        return sendError({
+          res,
+          statusCode: StatusCodes.NOT_FOUND,
+          message: "User profile not found.",
+        });
 
-    const allergy = await db.userAllergy.findUnique({
-      where: { user_id_allergy_id: { user_id: userId, allergy_id: allergyId } },
-    });
+      if (profile.image_key)
+        await this.storage.delete(profile.image_key, USER_BUCKET);
 
-    if (!allergy) {
-      return sendError({
+      const newKey = await this.storage.upload(
+        userId,
+        req.file.buffer,
+        req.file.mimetype,
+        USER_BUCKET,
+      );
+      await this.userRepo.updateAvatarKey(userId, newKey);
+      const image_url = await this.storage.getPresignedUrl(newKey, USER_BUCKET);
+
+      return sendSuccess({
         res,
-        statusCode: StatusCodes.NOT_FOUND,
-        message: "No allergies were found to be deleted.",
+        statusCode: StatusCodes.OK,
+        message: "Avatar uploaded successfully.",
+        data: { image_url },
       });
-    }
+  };
 
-    await db.userAllergy.deleteMany({
-      where: {
-        user_id: userId,
-        allergy_id: allergyId,
-      },
-    });
-
-    return sendSuccess<allergiesDto.RemoveAllergyResponse>({
-      res,
-      message: `${allergyId} was removed succesfully`,
-      statusCode: StatusCodes.OK,
-    });
-  } catch (err) {
-    return sendError({
-      res,
-      statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-      errors: [err as Error],
-    });
-  }
-};
-
-export const getPreferences = async (req: Request, res: Response) => {
-  const userId = req.user!.id;
-
-  try {
-    const preferences = await db.userIngredientPreference.findMany({
-      where: { user_id: userId },
-      select: {
-        ingredient: { select: { id: true, name: true } },
-        is_disliked: true,
-      },
-    });
-
-    if (!preferences) {
-      return sendError({
+  deletePreferences = async (req: Request, res: Response) => {
+    const userId = req.user!.id;
+    const ingredientId = req.params.ingredient_id;
+      if (!ingredientId || Array.isArray(ingredientId))
+        return sendError({
+          res,
+          statusCode: StatusCodes.BAD_REQUEST,
+          message: "Invalid ingredient ID",
+        });
+      await this.userRepo.removePreference(userId, ingredientId);
+      return sendSuccess<preferencesDto.RemovePreferenceResponse>({
         res,
-        statusCode: StatusCodes.NOT_FOUND,
-        message: "no preferences were found",
+        statusCode: StatusCodes.OK,
+        message: "Ingredient was successfully removed.",
       });
-    }
-
-    return sendSuccess({
-      res,
-      data: preferences,
-      statusCode: StatusCodes.OK,
-    });
-  } catch (err) {
-    return sendError({
-      res,
-      statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-      errors: [err as Error],
-    });
-  }
-};
-
-export const addPreferences = async (req: Request, res: Response) => {
-  const userId = req.user!.id;
-  const payload: preferencesDto.UpdatePreferenceRequest = req.body;
-
-  try {
-    const preference = await db.userIngredientPreference.create({
-      data: {
-        user_id: userId,
-        ingredient_id: payload.ingredient_id,
-        is_disliked: payload.is_disliked,
-      },
-      select: { ingredient_id: true, is_disliked: true },
-    });
-
-    // console.log(payload.ingredient_id);
-    // console.log(payload.is_disliked);
-
-    return sendSuccess({
-      res,
-      data: preference,
-      statusCode: StatusCodes.OK,
-      message: "Prefrence added successfully.",
-    });
-  } catch (err) {
-    return sendError({
-      res,
-      statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-      errors: [err as Error],
-    });
-  }
-};
-
-export const uploadAvatar = async (req: Request, res: Response) => {
-  const userId = req.user!.id;
-
-  if (!req.file) {
-    return sendError({
-      res,
-      statusCode: StatusCodes.BAD_REQUEST,
-      message: "No image file provided.",
-    });
-  }
-
-  try {
-    const profile = await db.userProfile.findUnique({
-      where: { user_id: userId },
-      select: { image_key: true },
-    });
-
-    if (!profile) {
-      return sendError({
-        res,
-        statusCode: StatusCodes.NOT_FOUND,
-        message: "User profile not found.",
-      });
-    }
-
-    if (profile.image_key) {
-      await deleteFromStorage(profile.image_key, USER_BUCKET);
-    }
-
-    const newKey = await uploadToStorage(
-      userId,
-      req.file.buffer,
-      req.file.mimetype,
-      USER_BUCKET,
-    );
-
-    await db.userProfile.update({
-      where: { user_id: userId },
-      data: { image_key: newKey },
-    });
-
-    const image_url = await getPresignedUrl(newKey, USER_BUCKET);
-
-    return sendSuccess({
-      res,
-      statusCode: StatusCodes.OK,
-      message: "Avatar uploaded successfully.",
-      data: { image_url },
-    });
-  } catch (err) {
-    return sendError({
-      res,
-      statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-      errors: [err as Error],
-    });
-  }
-};
-
-export const deletePreferences = async (req: Request, res: Response) => {
-  const userId = req.user!.id;
-  const ingredientId = req.params.ingredient_id;
-
-  try {
-    if (!ingredientId || Array.isArray(ingredientId)) {
-      return sendError({
-        res,
-        statusCode: StatusCodes.BAD_REQUEST,
-        message: "Invalid ingredient ID",
-      });
-    }
-
-    const preferences = await db.userIngredientPreference.findUnique({
-      where: {
-        user_id_ingredient_id: { user_id: userId, ingredient_id: ingredientId },
-      },
-    });
-
-    await db.userIngredientPreference.deleteMany({
-      where: { ingredient_id: ingredientId, user_id: userId },
-    });
-
-    return sendSuccess<preferencesDto.RemovePreferenceResponse>({
-      res,
-      statusCode: StatusCodes.OK,
-      message: "Ingredient was successfully removed.",
-    });
-  } catch (err) {
-    return sendError({
-      res,
-      statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-      errors: [err as Error],
-    });
-  }
-};
+  };
+}

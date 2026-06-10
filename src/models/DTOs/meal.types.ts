@@ -1,4 +1,4 @@
-import { MealType } from "@prisma/client";
+import { MealPublicRequestStatus, MealType } from "../enums";
 import z from "zod";
 
 const MealTypeEnum = z.enum(["BREAKFAST", "LUNCH", "DINNER", "SNACK"]);
@@ -41,10 +41,19 @@ export interface MealResp {
   estimated_time_to_prepare_min: number;
   recipe_instructions: string | null;
 
-  is_public: boolean;
-  is_approved: boolean;
-  is_public_requested: boolean;
-  is_public_rejected: boolean;
+  visibility: {
+    is_public: boolean;
+    is_approved: boolean;
+  } | null;
+
+  latest_public_request: {
+    id: string;
+    status: MealPublicRequestStatus;
+    requested_at: Date;
+    rejection_reason: string | null;
+    rejected_at: Date | null;
+    rejector: { id: string; email: string } | null;
+  } | null;
 
   created_by: string | null;
   created_at: string; // ISO-8601
@@ -98,3 +107,26 @@ export type CreateTagInput = z.infer<typeof CreateTagSchema>;
 
 export const UpdateTagSchema = TagBaseSchema.partial();
 export type UpdateTagInput = z.infer<typeof UpdateTagSchema>;
+
+export const MealSearchQuerySchema = z.object({
+  page: z.string().optional().transform((v) => (v ? Number(v) : 1)).pipe(z.number().int().min(1)),
+  limit: z.string().optional().transform((v) => (v ? Number(v) : 10)).pipe(z.number().int().min(1).max(100)),
+  search: z.string().optional(),
+  type: z.string().optional(),
+  tag: z.string().optional(),
+  ingredients: z
+    .string()
+    .optional()
+    .transform((v) =>
+      v ? v.split(",").map((s) => s.trim()).filter(Boolean) : undefined,
+    ),
+  min_coverage: z
+    .string()
+    .optional()
+    .transform((v) => (v !== undefined ? parseFloat(v) : 0))
+    .pipe(z.number().min(0).max(1)),
+});
+export type MealSearchQueryType = z.infer<typeof MealSearchQuerySchema>;
+
+export const MealNoteSchema = z.object({ note: z.string().min(1) });
+export type MealNoteInput = z.infer<typeof MealNoteSchema>;

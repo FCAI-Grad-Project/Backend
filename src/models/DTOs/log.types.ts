@@ -9,7 +9,7 @@ const DateParam = z
 const MealType = z.enum(["BREAKFAST", "LUNCH", "DINNER", "SNACK"]);
 
 const PortionMultiplier = z
-  .number({ invalid_type_error: "Portion multiplier must be a number" })
+  .number({ error: "Portion multiplier must be a number" })
   .positive("Portion multiplier must be greater than 0")
   .max(10, "Portion multiplier cannot exceed 10")
   .default(1.0);
@@ -135,7 +135,7 @@ export const AddIngredientEntryBody = z.object({
   ingredient_id: Cuid,
   type: MealType,
   quantity: z
-    .number({ invalid_type_error: "Quantity must be a number" })
+    .number({ error: "Quantity must be a number" })
     .positive("Quantity must be greater than 0")
     .max(10_000, "Quantity seems too large"),
   unit: IngredientUnit,

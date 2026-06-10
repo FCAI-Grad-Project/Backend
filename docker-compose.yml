@@ -5,20 +5,20 @@ services:
       dockerfile: Dockerfile.dev
 
     container_name: bun-app
-
     restart: unless-stopped
-
     ports:
       - "${PORT}:3000"
-
     env_file:
       - .env
-
     environment:
-      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase-service-account.json
-
+      POSTGRES_URL: "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:${POSTGRES_PORT}/${POSTGRES_DB}"
+      TEST_POSTGRES_URL: "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:${POSTGRES_PORT}/fitebite_test_db"
+      POSTGRES_HOST: "postgres"
+      OBJECT_STORAGE_URL: "http://minio:${MINIO_CONSOLE_PORT}"
+      RABBITMQ_URL: "amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:${RABBITMQ_PORT}"
+      REDIS_HOST: "redis"
+      REDIS_PORT: "${REDIS_PORT}"
     volumes:
-      - ./secrets/firebase-service-account.json:/run/secrets/firebase-service-account.json:ro
       - .:/app
       - /app/node_modules
 
@@ -30,33 +30,11 @@ services:
       postgres:
         condition: service_healthy
       redis:
-        condition: service_started
+        condition: service_healthy
       minio:
         condition: service_started
-
-  # worker:
-  #   build:
-  #     context: .
-  #     dockerfile: Dockerfile
-  #
-  #   container_name: bun-worker
-  #
-  #   command: bun src/workers/reminder.worker.ts
-  #
-  #   restart: unless-stopped
-  #
-  #   env_file:
-  #     - .env
-  #     GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase-service-account.json
-  #
-  #   environment:
-  #
-  #   volumes:
-  #     - ./secrets/firebase-service-account.json:/run/secrets/firebase-service-account.json:ro
-  #
-  #   depends_on:
-  #     postgres:
-  #       condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
 
   postgres:
     image: postgres:16-alpine
@@ -80,6 +58,7 @@ services:
       - postgres_data:/var/lib/postgresql/data
 
     networks:
+      - project
       - internal
 
     healthcheck:
@@ -99,10 +78,38 @@ services:
       - "${REDIS_PORT}:6379"
 
     networks:
+      - project
       - internal
 
     volumes:
       - redis_data:/data
+
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+
+  rabbitmq:
+    image: rabbitmq:management-alpine
+    container_name: rabbitmq
+    ports:
+      - "${RABBITMQ_PORT}:5672"
+      - "${RABBITMQ_INTERFACE_PORT}:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER} 
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS} 
+    networks:
+      - project
+    healthcheck:
+      test: rabbitmq-diagnostics check_port_connectivity
+      interval: 10s
+      retries: 5
+
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - rabbitmq_log:/var/log/rabbitmq
 
   minio:
     image: minio/minio:latest
@@ -112,14 +119,14 @@ services:
     restart: unless-stopped
 
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "${MINIO_CONSOLE_PORT}:9000"
+      - "${MINIO_WEB_INTERFACE_PORT}:9001"
 
     environment:
       MINIO_ROOT_USER: ${OBJECT_STORAGE_ACCESS_KEY}
       MINIO_ROOT_PASSWORD: ${OBJECT_STORAGE_SECRET_KEY}
 
-    command: server /data --console-address ":9001"
+    command: server /data --console-address ":${MINIO_WEB_INTERFACE_PORT}"
     
     networks:
       - internal
@@ -146,3 +153,6 @@ volumes:
   postgres_data:
   redis_data:
   minio_data:
+  rabbitmq_data:
+  rabbitmq_log:
+

@@ -11,9 +11,7 @@ declare global {
         role: string;
       };
       parsed: {
-        body?: unknown;
-        query?: unknown;
-        params?: unknown;
+        [key: string]: any;
       };
     }
   }

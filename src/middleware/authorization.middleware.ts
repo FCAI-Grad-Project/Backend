@@ -1,20 +1,7 @@
 import type { Request, Response, NextFunction } from "express";
-import { Role } from "@prisma/client";
+import { Role } from "../models/enums";
 import { sendError } from "../utils/send_response";
 import { StatusCodes } from "http-status-codes";
-
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-/**
- * Any Prisma delegate that has a findUnique method.
- * This covers every model in your schema.
- */
-type PrismaDelegate = {
-  findUnique: (args: {
-    where: { id: string };
-    select: Record<string, boolean>;
-  }) => Promise<Record<string, unknown> | null>;
-};
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -55,23 +42,14 @@ export function onlyAdmin(req: Request, res: Response, next: NextFunction) {
 /**
  * Passes if the user is an ADMIN, or owns the resource.
  *
- * @param delegate     - Prisma model delegate  (e.g. prisma.meal)
- * @param ownerField   - The field on that model that holds the owner's user ID
+ * @param getOwnerId   - Returns the owner's user ID for a given record ID, or null if not found
  * @param idParam      - Route param for the record PK (default: "id")
  *
  * @example
- * // Meal uses `created_by`
- * router.patch("/meals/:id", adminOrCreator(prisma.meal, "created_by"), updateMeal);
- *
- * // MealPlan uses `user_id`
- * router.delete("/meal-plans/:id", adminOrCreator(prisma.mealPlan, "user_id"), deletePlan);
- *
- * // DailyLog with a non-default PK param
- * router.delete("/logs/:logId", adminOrCreator(prisma.dailyLog, "user_id", "logId"), deleteLog);
+ * router.patch("/meals/:meal_id", adminOrCreator((id) => meal_repo.getOwnerId(id), "meal_id"), updateMeal);
  */
 export function adminOrCreator(
-  delegate: PrismaDelegate,
-  ownerField: string,
+  getOwnerId: (id: string) => Promise<string | null | undefined>,
   idParam = "id",
 ) {
   return async (req: Request, res: Response, next: NextFunction) => {
@@ -84,7 +62,7 @@ export function adminOrCreator(
     }
 
     const recordId = req.params[idParam];
-    if (!recordId) {
+    if (!recordId || Array.isArray(recordId)) {
       return sendError({
         res,
         statusCode: StatusCodes.BAD_REQUEST,
@@ -93,12 +71,9 @@ export function adminOrCreator(
     }
 
     try {
-      const record = await delegate.findUnique({
-        where: { id: recordId },
-        select: { [ownerField]: true },
-      });
+      const ownerId = await getOwnerId(recordId);
 
-      if (!record) {
+      if (ownerId === undefined) {
         return sendError({
           res,
           statusCode: StatusCodes.NOT_FOUND,
@@ -106,7 +81,7 @@ export function adminOrCreator(
         });
       }
 
-      if (record[ownerField] !== req.user!.id) {
+      if (ownerId !== req.user!.id) {
         return sendError({
           res,
           statusCode: StatusCodes.FORBIDDEN,

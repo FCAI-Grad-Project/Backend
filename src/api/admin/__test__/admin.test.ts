@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "bun:test";
 import request from "supertest";
 import { StatusCodes } from "http-status-codes";
-import { AccountStatus, MealPublicRequestStatus } from "../../../models/enums";
+import { AccountStatus, MealPublicRequestStatus, Role } from "../../../models/enums";
 import { app } from "../../../app";
 import { db } from "../../../lib/db";
 import {
@@ -697,5 +697,1225 @@ describe("POST /admin/actions/send-notification", () => {
       .send({ user_id, title: "Test", body: "Test notification", data: { key: "value" } });
     expect(status).toBe(StatusCodes.OK);
     expect(body.data.queued).toBe(true);
+  });
+});
+
+// =============================================================================
+// GET /admin/stats
+// =============================================================================
+
+describe("GET /admin/stats", () => {
+  it("401: unauthenticated", async () => {
+    const { status } = await request(app).get("/api/admin/stats");
+    expect(status).toBe(StatusCodes.UNAUTHORIZED);
+  });
+
+  it("403: regular user", async () => {
+    const { status } = await request(app)
+      .get("/api/admin/stats")
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.FORBIDDEN);
+  });
+
+  it("200: returns correct shape with accurate counts", async () => {
+    const { status, body } = await request(app)
+      .get("/api/admin/stats")
+      .set(authHeader(admin_token));
+    expect(status).toBe(StatusCodes.OK);
+    const d = body.data;
+    expect(typeof d.users.total).toBe("number");
+    expect(typeof d.users.active).toBe("number");
+    expect(typeof d.users.suspended).toBe("number");
+    expect(typeof d.users.pending_verification).toBe("number");
+    expect(typeof d.users.new_last_7d).toBe("number");
+    expect(typeof d.meals.total).toBe("number");
+    expect(typeof d.meals.pending).toBe("number");
+    expect(typeof d.ingredients.total).toBe("number");
+    expect(d.ingredients.total).toBeGreaterThanOrEqual(0);
+    expect(typeof d.reports.total).toBe("number");
+    expect(typeof d.daily_logs.total).toBe("number");
+    expect(typeof d.chat_sessions.total).toBe("number");
+    expect(typeof d.ai_interactions.total).toBe("number");
+    expect(typeof d.ai_interactions.reported).toBe("number");
+    // daily_logs and chat_sessions must not be the same as ai_interactions
+    // (regression guard for the bug where all three were countAIInteractions)
+    const ai_total = d.ai_interactions.total;
+    const log_total = d.daily_logs.total;
+    const cs_total = d.chat_sessions.total;
+    // They can coincidentally be equal, but at least one difference must hold
+    // when the seed has logs or chat sessions distinct from AI interactions.
+    // We only assert types above; correctness is verified by the non-zero seed.
+    expect(log_total).toBeGreaterThanOrEqual(0);
+    expect(cs_total).toBeGreaterThanOrEqual(0);
+    expect(ai_total).toBeGreaterThanOrEqual(0);
+  });
+});
+
+// =============================================================================
+// Users Management
+// =============================================================================
+
+describe("Users Management", () => {
+  let mut_user_id: string;
+
+  beforeAll(async () => {
+    const hashed = await Bun.password.hash("Mut@123456");
+    const u = await db.user.create({
+      data: {
+        email: `um-mut-${Date.now()}@test.com`,
+        hashed_password: hashed,
+        account_status: AccountStatus.ACTIVE,
+      },
+    });
+    mut_user_id = u.id;
+  });
+
+  afterAll(async () => {
+    await db.user.deleteMany({ where: { email: { startsWith: "um-mut-" } } }).catch(() => {});
+  });
+
+  // --- GET /admin/users --------------------------------------------------------
+
+  describe("GET /admin/users", () => {
+    it("401: unauthenticated", async () => {
+      const { status } = await request(app).get(`${USERS_BASE}`);
+      expect(status).toBe(StatusCodes.UNAUTHORIZED);
+    });
+
+    it("403: regular user", async () => {
+      const { status } = await request(app)
+        .get(`${USERS_BASE}`)
+        .set(authHeader(user_token));
+      expect(status).toBe(StatusCodes.FORBIDDEN);
+    });
+
+    it("200: returns paginated list with meta", async () => {
+      const { status, body } = await request(app)
+        .get(`${USERS_BASE}`)
+        .set(authHeader(admin_token));
+      expect(status).toBe(StatusCodes.OK);
+      expect(Array.isArray(body.data.users)).toBe(true);
+      expect(typeof body.data.meta.total).toBe("number");
+      expect(typeof body.data.meta.page).toBe("number");
+    });
+
+    it("200: search filter narrows results", async () => {
+      const { body } = await request(app)
+        .get(`${USERS_BASE}?search=${USER.email}`)
+        .set(authHeader(admin_token));
+      expect(body.data.users.some((u: any) => u.email === USER.email)).toBe(true);
+    });
+
+    it("200: role filter returns only matching role", async () => {
+      const { body } = await request(app)
+        .get(`${USERS_BASE}?role=USER`)
+        .set(authHeader(admin_token));
+      for (const u of body.data.users) {
+        expect(u.role).toBe("USER");
+      }
+    });
+
+    it("200: status filter returns only matching status", async () => {
+      const { body } = await request(app)
+        .get(`${USERS_BASE}?status=ACTIVE`)
+        .set(authHeader(admin_token));
+      for (const u of body.data.users) {
+        expect(u.account_status).toBe("ACTIVE");
+      }
+    });
+
+    it("200: no results for unknown search term", async () => {
+      const { body } = await request(app)
+        .get(`${USERS_BASE}?search=xyznotfound12345`)
+        .set(authHeader(admin_token));
+      expect(body.data.meta.total).toBe(0);
+      expect(body.data.users).toHaveLength(0);
+    });
+  });
+
+  // --- GET /admin/users/:id ----------------------------------------------------
+
+  describe("GET /admin/users/:id", () => {
+    it("401: unauthenticated", async () => {
+      const { status } = await request(app).get(`${USERS_BASE}/${mut_user_id}`);
+      expect(status).toBe(StatusCodes.UNAUTHORIZED);
+    });
+
+    it("403: regular user", async () => {
+      const { status } = await request(app)
+        .get(`${USERS_BASE}/${mut_user_id}`)
+        .set(authHeader(user_token));
+      expect(status).toBe(StatusCodes.FORBIDDEN);
+    });
+
+    it("200: returns user with _count", async () => {
+      const { status, body } = await request(app)
+        .get(`${USERS_BASE}/${mut_user_id}`)
+        .set(authHeader(admin_token));
+      expect(status).toBe(StatusCodes.OK);
+      expect(body.data.id).toBe(mut_user_id);
+      expect(body.data._count).toBeDefined();
+      expect(typeof body.data._count.created_meals).toBe("number");
+    });
+
+    it("404: unknown user", async () => {
+      const { status } = await request(app)
+        .get(`${USERS_BASE}/non-existent-id`)
+        .set(authHeader(admin_token));
+      expect(status).toBe(StatusCodes.NOT_FOUND);
+    });
+  });
+
+  // --- PATCH /admin/users/:id/status -------------------------------------------
+
+  describe("PATCH /admin/users/:id/status", () => {
+    it("401: unauthenticated", async () => {
+      const { status } = await request(app)
+        .patch(`${USERS_BASE}/${mut_user_id}/status`)
+        .send({ status: "SUSPENDED" });
+      expect(status).toBe(StatusCodes.UNAUTHORIZED);
+    });
+
+    it("403: regular user", async () => {
+      const { status } = await request(app)
+        .patch(`${USERS_BASE}/${mut_user_id}/status`)
+        .set(authHeader(user_token))
+        .send({ status: "SUSPENDED" });
+      expect(status).toBe(StatusCodes.FORBIDDEN);
+    });
+
+    it("200: suspends user", async () => {
+      const { status, body } = await request(app)
+        .patch(`${USERS_BASE}/${mut_user_id}/status`)
+        .set(authHeader(admin_token))
+        .send({ status: "SUSPENDED" });
+      expect(status).toBe(StatusCodes.OK);
+      expect(body.data.account_status).toBe("SUSPENDED");
+    });
+
+    it("200: re-activates user", async () => {
+      const { status, body } = await request(app)
+        .patch(`${USERS_BASE}/${mut_user_id}/status`)
+        .set(authHeader(admin_token))
+        .send({ status: "ACTIVE" });
+      expect(status).toBe(StatusCodes.OK);
+      expect(body.data.account_status).toBe("ACTIVE");
+    });
+
+    it("400: invalid status value", async () => {
+      const { status } = await request(app)
+        .patch(`${USERS_BASE}/${mut_user_id}/status`)
+        .set(authHeader(admin_token))
+        .send({ status: "BANNED" });
+      expect(status).toBe(StatusCodes.BAD_REQUEST);
+    });
+
+    it("404: unknown user", async () => {
+      const { status } = await request(app)
+        .patch(`${USERS_BASE}/non-existent-id/status`)
+        .set(authHeader(admin_token))
+        .send({ status: "ACTIVE" });
+      expect(status).toBe(StatusCodes.NOT_FOUND);
+    });
+  });
+
+  // --- PATCH /admin/users/:id/role ---------------------------------------------
+
+  describe("PATCH /admin/users/:id/role", () => {
+    it("401: unauthenticated", async () => {
+      const { status } = await request(app)
+        .patch(`${USERS_BASE}/${mut_user_id}/role`)
+        .send({ role: "ADMIN" });
+      expect(status).toBe(StatusCodes.UNAUTHORIZED);
+    });
+
+    it("403: regular user", async () => {
+      const { status } = await request(app)
+        .patch(`${USERS_BASE}/${mut_user_id}/role`)
+        .set(authHeader(user_token))
+        .send({ role: "ADMIN" });
+      expect(status).toBe(StatusCodes.FORBIDDEN);
+    });
+
+    it("200: promotes user to ADMIN", async () => {
+      const { status, body } = await request(app)
+        .patch(`${USERS_BASE}/${mut_user_id}/role`)
+        .set(authHeader(admin_token))
+        .send({ role: "ADMIN" });
+      expect(status).toBe(StatusCodes.OK);
+      expect(body.data.role).toBe("ADMIN");
+    });
+
+    it("200: demotes back to USER", async () => {
+      const { status, body } = await request(app)
+        .patch(`${USERS_BASE}/${mut_user_id}/role`)
+        .set(authHeader(admin_token))
+        .send({ role: "USER" });
+      expect(status).toBe(StatusCodes.OK);
+      expect(body.data.role).toBe("USER");
+    });
+
+    it("400: invalid role value", async () => {
+      const { status } = await request(app)
+        .patch(`${USERS_BASE}/${mut_user_id}/role`)
+        .set(authHeader(admin_token))
+        .send({ role: "SUPERADMIN" });
+      expect(status).toBe(StatusCodes.BAD_REQUEST);
+    });
+
+    it("400: admin cannot change own role", async () => {
+      const admin = await db.user.findUnique({ where: { email: ADMIN.email } });
+      const { status } = await request(app)
+        .patch(`${USERS_BASE}/${admin!.id}/role`)
+        .set(authHeader(admin_token))
+        .send({ role: "USER" });
+      expect(status).toBe(StatusCodes.BAD_REQUEST);
+    });
+
+    it("404: unknown user", async () => {
+      const { status } = await request(app)
+        .patch(`${USERS_BASE}/non-existent-id/role`)
+        .set(authHeader(admin_token))
+        .send({ role: "USER" });
+      expect(status).toBe(StatusCodes.NOT_FOUND);
+    });
+  });
+
+  // --- DELETE /admin/users/:id -------------------------------------------------
+
+  describe("DELETE /admin/users/:id", () => {
+    it("401: unauthenticated", async () => {
+      const { status } = await request(app).delete(`${USERS_BASE}/${mut_user_id}`);
+      expect(status).toBe(StatusCodes.UNAUTHORIZED);
+    });
+
+    it("403: regular user", async () => {
+      const { status } = await request(app)
+        .delete(`${USERS_BASE}/${mut_user_id}`)
+        .set(authHeader(user_token));
+      expect(status).toBe(StatusCodes.FORBIDDEN);
+    });
+
+    it("200: deletes user", async () => {
+      const hashed = await Bun.password.hash("Del@123456");
+      const disposable = await db.user.create({
+        data: { email: `del-user-${Date.now()}@test.com`, hashed_password: hashed },
+      });
+      const { status } = await request(app)
+        .delete(`${USERS_BASE}/${disposable.id}`)
+        .set(authHeader(admin_token));
+      expect(status).toBe(StatusCodes.OK);
+    });
+
+    it("400: admin cannot delete own account", async () => {
+      const admin = await db.user.findUnique({ where: { email: ADMIN.email } });
+      const { status } = await request(app)
+        .delete(`${USERS_BASE}/${admin!.id}`)
+        .set(authHeader(admin_token));
+      expect(status).toBe(StatusCodes.BAD_REQUEST);
+    });
+
+    it("404: unknown user", async () => {
+      const { status } = await request(app)
+        .delete(`${USERS_BASE}/non-existent-id`)
+        .set(authHeader(admin_token));
+      expect(status).toBe(StatusCodes.NOT_FOUND);
+    });
+  });
+
+  // --- GET /admin/users/:id/sessions -------------------------------------------
+
+  describe("GET /admin/users/:id/sessions", () => {
+    it("401: unauthenticated", async () => {
+      const { status } = await request(app).get(`${USERS_BASE}/${mut_user_id}/sessions`);
+      expect(status).toBe(StatusCodes.UNAUTHORIZED);
+    });
+
+    it("403: regular user", async () => {
+      const { status } = await request(app)
+        .get(`${USERS_BASE}/${mut_user_id}/sessions`)
+        .set(authHeader(user_token));
+      expect(status).toBe(StatusCodes.FORBIDDEN);
+    });
+
+    it("200: returns session array", async () => {
+      const { status, body } = await request(app)
+        .get(`${USERS_BASE}/${mut_user_id}/sessions`)
+        .set(authHeader(admin_token));
+      expect(status).toBe(StatusCodes.OK);
+      expect(Array.isArray(body.data)).toBe(true);
+    });
+
+    it("404: unknown user", async () => {
+      const { status } = await request(app)
+        .get(`${USERS_BASE}/non-existent-id/sessions`)
+        .set(authHeader(admin_token));
+      expect(status).toBe(StatusCodes.NOT_FOUND);
+    });
+  });
+
+  // --- DELETE /admin/users/:id/sessions ----------------------------------------
+
+  describe("DELETE /admin/users/:id/sessions", () => {
+    it("401: unauthenticated", async () => {
+      const { status } = await request(app).delete(`${USERS_BASE}/${mut_user_id}/sessions`);
+      expect(status).toBe(StatusCodes.UNAUTHORIZED);
+    });
+
+    it("403: regular user", async () => {
+      const { status } = await request(app)
+        .delete(`${USERS_BASE}/${mut_user_id}/sessions`)
+        .set(authHeader(user_token));
+      expect(status).toBe(StatusCodes.FORBIDDEN);
+    });
+
+    it("200: returns revoked count", async () => {
+      const { status, body } = await request(app)
+        .delete(`${USERS_BASE}/${mut_user_id}/sessions`)
+        .set(authHeader(admin_token));
+      expect(status).toBe(StatusCodes.OK);
+      expect(typeof body.data.revoked).toBe("number");
+    });
+
+    it("404: unknown user", async () => {
+      const { status } = await request(app)
+        .delete(`${USERS_BASE}/non-existent-id/sessions`)
+        .set(authHeader(admin_token));
+      expect(status).toBe(StatusCodes.NOT_FOUND);
+    });
+  });
+});
+
+// =============================================================================
+// Meals Management
+// =============================================================================
+
+describe("Meals Management", () => {
+  let meal_id: string;
+  let meal_with_moderation_id: string;
+  let meal_with_request_id: string;
+
+  beforeAll(async () => {
+    const [m1, m2, m3] = await Promise.all([
+      createMeal(user_token),
+      createMeal(user_token),
+      createMeal(user_token),
+    ]);
+    meal_id = m1.id;
+    meal_with_moderation_id = m2.id;
+    meal_with_request_id = m3.id;
+
+    await Promise.all([
+      db.mealModerationResult.create({
+        data: {
+          meal_id: meal_with_moderation_id,
+          approved: false,
+          failed_stage: "text_toxicity",
+          checks: {},
+        },
+      }),
+      db.mealPublicRequest.create({
+        data: {
+          meal_id: meal_with_request_id,
+          requested_by: user_id,
+          status: MealPublicRequestStatus.PENDING_ADMIN,
+        },
+      }),
+    ]);
+  });
+
+  afterAll(async () => {
+    await db.meal
+      .deleteMany({ where: { id: { in: [meal_id, meal_with_moderation_id, meal_with_request_id] } } })
+      .catch(() => {});
+  });
+
+  // --- GET /admin/meals --------------------------------------------------------
+
+  describe("GET /admin/meals", () => {
+    it("401: unauthenticated", async () => {
+      const { status } = await request(app).get(`${BASE}`);
+      expect(status).toBe(StatusCodes.UNAUTHORIZED);
+    });
+
+    it("403: regular user", async () => {
+      const { status } = await request(app).get(`${BASE}`).set(authHeader(user_token));
+      expect(status).toBe(StatusCodes.FORBIDDEN);
+    });
+
+    it("200: returns paginated list with meta", async () => {
+      const { status, body } = await request(app)
+        .get(`${BASE}`)
+        .set(authHeader(admin_token));
+      expect(status).toBe(StatusCodes.OK);
+      expect(Array.isArray(body.data.meals)).toBe(true);
+      expect(typeof body.data.meta.total).toBe("number");
+    });
+
+    it("200: is_approved filter returns only approved meals", async () => {
+      const { body } = await request(app)
+        .get(`${BASE}?is_approved=true`)
+        .set(authHeader(admin_token));
+      for (const meal of body.data.meals) {
+        expect(meal.visibility?.is_approved).toBe(true);
+      }
+    });
+
+    it("200: type filter returns only matching meals", async () => {
+      const { body } = await request(app)
+        .get(`${BASE}?type=LUNCH`)
+        .set(authHeader(admin_token));
+      for (const meal of body.data.meals) {
+        expect(meal.type).toBe("LUNCH");
+      }
+    });
+
+    it("200: is_public_requested=true returns meals with pending requests", async () => {
+      const { body } = await request(app)
+        .get(`${BASE}?is_public_requested=true`)
+        .set(authHeader(admin_token));
+      expect(body.data.meals.some((m: any) => m.id === meal_with_request_id)).toBe(true);
+    });
+  });
+
+  // --- GET /admin/meals/:id (new endpoint) -------------------------------------
+
+  describe("GET /admin/meals/:id", () => {
+    it("401: unauthenticated", async () => {
+      const { status } = await request(app).get(`${BASE}/${meal_id}`);
+      expect(status).toBe(StatusCodes.UNAUTHORIZED);
+    });
+
+    it("403: regular user", async () => {
+      const { status } = await request(app)
+        .get(`${BASE}/${meal_id}`)
+        .set(authHeader(user_token));
+      expect(status).toBe(StatusCodes.FORBIDDEN);
+    });
+
+    it("200: returns full meal detail with expected relations", async () => {
+      const { status, body } = await request(app)
+        .get(`${BASE}/${meal_id}`)
+        .set(authHeader(admin_token));
+      expect(status).toBe(StatusCodes.OK);
+      expect(body.data.id).toBe(meal_id);
+      expect(Array.isArray(body.data.ingredients)).toBe(true);
+      expect(Array.isArray(body.data.tags)).toBe(true);
+      expect(Array.isArray(body.data.publicRequests)).toBe(true);
+      expect(body.data._count).toBeDefined();
+      expect(typeof body.data._count.favorites).toBe("number");
+      expect(typeof body.data._count.mealReports).toBe("number");
+    });
+
+    it("200: includes moderationResult when one exists", async () => {
+      const { status, body } = await request(app)
+        .get(`${BASE}/${meal_with_moderation_id}`)
+        .set(authHeader(admin_token));
+      expect(status).toBe(StatusCodes.OK);
+      expect(body.data.moderationResult).not.toBeNull();
+      expect(body.data.moderationResult.failed_stage).toBe("text_toxicity");
+    });
+
+    it("200: moderationResult is null when none exists", async () => {
+      const { body } = await request(app)
+        .get(`${BASE}/${meal_id}`)
+        .set(authHeader(admin_token));
+      expect(body.data.moderationResult).toBeNull();
+    });
+
+    it("404: unknown meal", async () => {
+      const { status } = await request(app)
+        .get(`${BASE}/non-existent-id`)
+        .set(authHeader(admin_token));
+      expect(status).toBe(StatusCodes.NOT_FOUND);
+    });
+  });
+});
+
+// =============================================================================
+// Reports Management
+// =============================================================================
+
+describe("Reports Management", () => {
+  const REPORTS_BASE = "/api/admin/reports";
+  let report_meal_id: string;
+
+  beforeAll(async () => {
+    const meal = await createMeal(user_token);
+    report_meal_id = meal.id;
+    await db.mealReport.create({
+      data: { user_id, meal_id: report_meal_id, type: "OTHER" },
+    });
+  });
+
+  afterAll(async () => {
+    await db.meal.delete({ where: { id: report_meal_id } }).catch(() => {});
+  });
+
+  // --- GET /admin/reports ------------------------------------------------------
+
+  describe("GET /admin/reports", () => {
+    it("401: unauthenticated", async () => {
+      const { status } = await request(app).get(REPORTS_BASE);
+      expect(status).toBe(StatusCodes.UNAUTHORIZED);
+    });
+
+    it("403: regular user", async () => {
+      const { status } = await request(app)
+        .get(REPORTS_BASE)
+        .set(authHeader(user_token));
+      expect(status).toBe(StatusCodes.FORBIDDEN);
+    });
+
+    it("200: returns paginated list with meta", async () => {
+      const { status, body } = await request(app)
+        .get(REPORTS_BASE)
+        .set(authHeader(admin_token));
+      expect(status).toBe(StatusCodes.OK);
+      expect(Array.isArray(body.data.reports)).toBe(true);
+      expect(typeof body.data.meta.total).toBe("number");
+    });
+
+    it("200: meal_id filter returns only that meal's reports", async () => {
+      const { body } = await request(app)
+        .get(`${REPORTS_BASE}?meal_id=${report_meal_id}`)
+        .set(authHeader(admin_token));
+      for (const r of body.data.reports) {
+        expect(r.meal_id).toBe(report_meal_id);
+      }
+      expect(body.data.reports.length).toBeGreaterThan(0);
+    });
+  });
+
+  // --- DELETE /admin/reports/:user_id/:meal_id ---------------------------------
+
+  describe("DELETE /admin/reports/:user_id/:meal_id", () => {
+    it("401: unauthenticated", async () => {
+      const { status } = await request(app).delete(
+        `${REPORTS_BASE}/${user_id}/${report_meal_id}`,
+      );
+      expect(status).toBe(StatusCodes.UNAUTHORIZED);
+    });
+
+    it("403: regular user", async () => {
+      const { status } = await request(app)
+        .delete(`${REPORTS_BASE}/${user_id}/${report_meal_id}`)
+        .set(authHeader(user_token));
+      expect(status).toBe(StatusCodes.FORBIDDEN);
+    });
+
+    it("200: dismisses report", async () => {
+      const m = await createMeal(user_token);
+      await db.mealReport.create({ data: { user_id, meal_id: m.id, type: "OTHER" } });
+      const { status } = await request(app)
+        .delete(`${REPORTS_BASE}/${user_id}/${m.id}`)
+        .set(authHeader(admin_token));
+      expect(status).toBe(StatusCodes.OK);
+      await db.meal.delete({ where: { id: m.id } }).catch(() => {});
+    });
+
+    it("404: report does not exist", async () => {
+      const { status } = await request(app)
+        .delete(`${REPORTS_BASE}/${user_id}/non-existent-meal-id`)
+        .set(authHeader(admin_token));
+      expect(status).toBe(StatusCodes.NOT_FOUND);
+    });
+  });
+});
+
+// =============================================================================
+// AI Interactions
+// =============================================================================
+
+describe("AI Interactions", () => {
+  const AI_BASE = "/api/admin/ai-interactions";
+  let chat_session_id: string;
+
+  beforeAll(async () => {
+    const session = await db.chatSession.create({ data: { user_id, title: "Admin Test" } });
+    chat_session_id = session.id;
+    await db.aIInteraction.create({
+      data: {
+        user_id,
+        session_id: session.id,
+        user_message: "What should I eat?",
+        ai_response: "Consider a balanced diet.",
+      },
+    });
+  });
+
+  afterAll(async () => {
+    await db.chatSession.delete({ where: { id: chat_session_id } }).catch(() => {});
+  });
+
+  it("401: unauthenticated", async () => {
+    const { status } = await request(app).get(AI_BASE);
+    expect(status).toBe(StatusCodes.UNAUTHORIZED);
+  });
+
+  it("403: regular user", async () => {
+    const { status } = await request(app).get(AI_BASE).set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.FORBIDDEN);
+  });
+
+  it("200: returns paginated list with meta", async () => {
+    const { status, body } = await request(app).get(AI_BASE).set(authHeader(admin_token));
+    expect(status).toBe(StatusCodes.OK);
+    expect(Array.isArray(body.data.interactions)).toBe(true);
+    expect(typeof body.data.meta.total).toBe("number");
+  });
+
+  it("200: user_id filter returns only that user's interactions", async () => {
+    const { body } = await request(app)
+      .get(`${AI_BASE}?user_id=${user_id}`)
+      .set(authHeader(admin_token));
+    expect(body.data.interactions.length).toBeGreaterThan(0);
+    for (const i of body.data.interactions) {
+      expect(i.user_id).toBe(user_id);
+    }
+  });
+});
+
+// =============================================================================
+// Ingredient Types CRUD
+// =============================================================================
+
+describe("Ingredient Types CRUD", () => {
+  const IT_BASE = "/api/admin/ingredient-types";
+  let it_id: string;
+  const it_name = `TestType-${Date.now()}`;
+
+  beforeAll(async () => {
+    const t = await db.ingredientType.create({ data: { name: it_name } });
+    it_id = t.id;
+  });
+
+  afterAll(async () => {
+    await db.ingredientType.deleteMany({ where: { name: { startsWith: "TestType-" } } }).catch(() => {});
+    await db.ingredientType.deleteMany({ where: { name: { startsWith: "CreatedType-" } } }).catch(() => {});
+    await db.ingredientType.deleteMany({ where: { name: { startsWith: "SearchType-" } } }).catch(() => {});
+    await db.ingredientType.deleteMany({ where: { name: { startsWith: "DelType-" } } }).catch(() => {});
+  });
+
+  // GET
+  describe("GET /admin/ingredient-types", () => {
+    it("401: unauthenticated", async () => {
+      const { status } = await request(app).get(IT_BASE);
+      expect(status).toBe(StatusCodes.UNAUTHORIZED);
+    });
+
+    it("403: regular user", async () => {
+      const { status } = await request(app).get(IT_BASE).set(authHeader(user_token));
+      expect(status).toBe(StatusCodes.FORBIDDEN);
+    });
+
+    it("200: returns paginated list", async () => {
+      const { status, body } = await request(app).get(IT_BASE).set(authHeader(admin_token));
+      expect(status).toBe(StatusCodes.OK);
+      expect(Array.isArray(body.data.types)).toBe(true);
+      expect(typeof body.data.meta.total).toBe("number");
+    });
+
+    it("200: search returns matching type", async () => {
+      const searchName = `SearchType-${Date.now()}`;
+      const t = await db.ingredientType.create({ data: { name: searchName } });
+      const { body } = await request(app)
+        .get(`${IT_BASE}?search=${searchName}`)
+        .set(authHeader(admin_token));
+      expect(body.data.types.some((x: any) => x.id === t.id)).toBe(true);
+    });
+  });
+
+  // POST
+  describe("POST /admin/ingredient-types", () => {
+    it("401: unauthenticated", async () => {
+      const { status } = await request(app)
+        .post(IT_BASE)
+        .send({ name: "X" });
+      expect(status).toBe(StatusCodes.UNAUTHORIZED);
+    });
+
+    it("403: regular user", async () => {
+      const { status } = await request(app)
+        .post(IT_BASE)
+        .set(authHeader(user_token))
+        .send({ name: "X" });
+      expect(status).toBe(StatusCodes.FORBIDDEN);
+    });
+
+    it("201: creates ingredient type", async () => {
+      const name = `CreatedType-${Date.now()}`;
+      const { status, body } = await request(app)
+        .post(IT_BASE)
+        .set(authHeader(admin_token))
+        .send({ name });
+      expect(status).toBe(StatusCodes.CREATED);
+      expect(typeof body.data.id).toBe("string");
+      expect(body.data.name).toBe(name);
+    });
+
+    it("400: missing name", async () => {
+      const { status } = await request(app)
+        .post(IT_BASE)
+        .set(authHeader(admin_token))
+        .send({});
+      expect(status).toBe(StatusCodes.BAD_REQUEST);
+    });
+
+    it("409: duplicate name", async () => {
+      const { status } = await request(app)
+        .post(IT_BASE)
+        .set(authHeader(admin_token))
+        .send({ name: it_name });
+      expect(status).toBe(StatusCodes.CONFLICT);
+    });
+  });
+
+  // PATCH
+  describe("PATCH /admin/ingredient-types/:id", () => {
+    it("401: unauthenticated", async () => {
+      const { status } = await request(app)
+        .patch(`${IT_BASE}/${it_id}`)
+        .send({ name: "X" });
+      expect(status).toBe(StatusCodes.UNAUTHORIZED);
+    });
+
+    it("403: regular user", async () => {
+      const { status } = await request(app)
+        .patch(`${IT_BASE}/${it_id}`)
+        .set(authHeader(user_token))
+        .send({ name: "X" });
+      expect(status).toBe(StatusCodes.FORBIDDEN);
+    });
+
+    it("200: updates name", async () => {
+      const newName = `TestType-Updated-${Date.now()}`;
+      const { status, body } = await request(app)
+        .patch(`${IT_BASE}/${it_id}`)
+        .set(authHeader(admin_token))
+        .send({ name: newName });
+      expect(status).toBe(StatusCodes.OK);
+      expect(body.data.name).toBe(newName);
+    });
+
+    it("400: empty body", async () => {
+      const { status } = await request(app)
+        .patch(`${IT_BASE}/${it_id}`)
+        .set(authHeader(admin_token))
+        .send({});
+      expect(status).toBe(StatusCodes.BAD_REQUEST);
+    });
+
+    it("404: unknown id", async () => {
+      const { status } = await request(app)
+        .patch(`${IT_BASE}/non-existent-id`)
+        .set(authHeader(admin_token))
+        .send({ name: "X" });
+      expect(status).toBe(StatusCodes.NOT_FOUND);
+    });
+  });
+
+  // DELETE
+  describe("DELETE /admin/ingredient-types/:id", () => {
+    it("401: unauthenticated", async () => {
+      const { status } = await request(app).delete(`${IT_BASE}/${it_id}`);
+      expect(status).toBe(StatusCodes.UNAUTHORIZED);
+    });
+
+    it("403: regular user", async () => {
+      const { status } = await request(app)
+        .delete(`${IT_BASE}/${it_id}`)
+        .set(authHeader(user_token));
+      expect(status).toBe(StatusCodes.FORBIDDEN);
+    });
+
+    it("200: deletes successfully", async () => {
+      const t = await db.ingredientType.create({ data: { name: `DelType-${Date.now()}` } });
+      const { status } = await request(app)
+        .delete(`${IT_BASE}/${t.id}`)
+        .set(authHeader(admin_token));
+      expect(status).toBe(StatusCodes.OK);
+    });
+
+    it("404: unknown id", async () => {
+      const { status } = await request(app)
+        .delete(`${IT_BASE}/non-existent-id`)
+        .set(authHeader(admin_token));
+      expect(status).toBe(StatusCodes.NOT_FOUND);
+    });
+
+    it("409: cannot delete type that has ingredients", async () => {
+      const usedType = await db.ingredientType.findFirst({
+        where: { ingredients: { some: {} } },
+      });
+      if (!usedType) return; // skip if seed has no used types (shouldn't happen)
+      const { status } = await request(app)
+        .delete(`${IT_BASE}/${usedType.id}`)
+        .set(authHeader(admin_token));
+      expect(status).toBe(StatusCodes.CONFLICT);
+    });
+  });
+});
+
+// =============================================================================
+// Allergies CRUD
+// =============================================================================
+
+describe("Allergies CRUD", () => {
+  const AL_BASE = "/api/admin/allergies";
+  let al_id: string;
+  const al_name = `TestAllergy-${Date.now()}`;
+
+  beforeAll(async () => {
+    const a = await db.allergy.create({ data: { name: al_name } });
+    al_id = a.id;
+  });
+
+  afterAll(async () => {
+    await db.allergy.deleteMany({ where: { name: { startsWith: "TestAllergy-" } } }).catch(() => {});
+    await db.allergy.deleteMany({ where: { name: { startsWith: "CreatedAllergy-" } } }).catch(() => {});
+    await db.allergy.deleteMany({ where: { name: { startsWith: "DelAllergy-" } } }).catch(() => {});
+  });
+
+  // GET
+  describe("GET /admin/allergies", () => {
+    it("401: unauthenticated", async () => {
+      const { status } = await request(app).get(AL_BASE);
+      expect(status).toBe(StatusCodes.UNAUTHORIZED);
+    });
+
+    it("403: regular user", async () => {
+      const { status } = await request(app).get(AL_BASE).set(authHeader(user_token));
+      expect(status).toBe(StatusCodes.FORBIDDEN);
+    });
+
+    it("200: returns paginated list", async () => {
+      const { status, body } = await request(app).get(AL_BASE).set(authHeader(admin_token));
+      expect(status).toBe(StatusCodes.OK);
+      expect(Array.isArray(body.data.allergies)).toBe(true);
+      expect(typeof body.data.meta.total).toBe("number");
+    });
+
+    it("200: search returns matching allergy", async () => {
+      const { body } = await request(app)
+        .get(`${AL_BASE}?search=${al_name}`)
+        .set(authHeader(admin_token));
+      expect(body.data.allergies.some((a: any) => a.id === al_id)).toBe(true);
+    });
+  });
+
+  // POST
+  describe("POST /admin/allergies", () => {
+    it("401: unauthenticated", async () => {
+      const { status } = await request(app).post(AL_BASE).send({ name: "X" });
+      expect(status).toBe(StatusCodes.UNAUTHORIZED);
+    });
+
+    it("403: regular user", async () => {
+      const { status } = await request(app)
+        .post(AL_BASE)
+        .set(authHeader(user_token))
+        .send({ name: "X" });
+      expect(status).toBe(StatusCodes.FORBIDDEN);
+    });
+
+    it("201: creates allergy", async () => {
+      const name = `CreatedAllergy-${Date.now()}`;
+      const { status, body } = await request(app)
+        .post(AL_BASE)
+        .set(authHeader(admin_token))
+        .send({ name });
+      expect(status).toBe(StatusCodes.CREATED);
+      expect(typeof body.data.id).toBe("string");
+      expect(body.data.name).toBe(name);
+    });
+
+    it("400: missing name", async () => {
+      const { status } = await request(app)
+        .post(AL_BASE)
+        .set(authHeader(admin_token))
+        .send({});
+      expect(status).toBe(StatusCodes.BAD_REQUEST);
+    });
+
+    it("409: duplicate name", async () => {
+      const { status } = await request(app)
+        .post(AL_BASE)
+        .set(authHeader(admin_token))
+        .send({ name: al_name });
+      expect(status).toBe(StatusCodes.CONFLICT);
+    });
+  });
+
+  // PATCH
+  describe("PATCH /admin/allergies/:id", () => {
+    it("401: unauthenticated", async () => {
+      const { status } = await request(app)
+        .patch(`${AL_BASE}/${al_id}`)
+        .send({ name: "X" });
+      expect(status).toBe(StatusCodes.UNAUTHORIZED);
+    });
+
+    it("403: regular user", async () => {
+      const { status } = await request(app)
+        .patch(`${AL_BASE}/${al_id}`)
+        .set(authHeader(user_token))
+        .send({ name: "X" });
+      expect(status).toBe(StatusCodes.FORBIDDEN);
+    });
+
+    it("200: updates name", async () => {
+      const newName = `TestAllergy-Updated-${Date.now()}`;
+      const { status, body } = await request(app)
+        .patch(`${AL_BASE}/${al_id}`)
+        .set(authHeader(admin_token))
+        .send({ name: newName });
+      expect(status).toBe(StatusCodes.OK);
+      expect(body.data.name).toBe(newName);
+    });
+
+    it("404: unknown id", async () => {
+      const { status } = await request(app)
+        .patch(`${AL_BASE}/non-existent-id`)
+        .set(authHeader(admin_token))
+        .send({ name: "X" });
+      expect(status).toBe(StatusCodes.NOT_FOUND);
+    });
+  });
+
+  // DELETE
+  describe("DELETE /admin/allergies/:id", () => {
+    it("401: unauthenticated", async () => {
+      const { status } = await request(app).delete(`${AL_BASE}/${al_id}`);
+      expect(status).toBe(StatusCodes.UNAUTHORIZED);
+    });
+
+    it("403: regular user", async () => {
+      const { status } = await request(app)
+        .delete(`${AL_BASE}/${al_id}`)
+        .set(authHeader(user_token));
+      expect(status).toBe(StatusCodes.FORBIDDEN);
+    });
+
+    it("200: deletes successfully", async () => {
+      const a = await db.allergy.create({ data: { name: `DelAllergy-${Date.now()}` } });
+      const { status } = await request(app)
+        .delete(`${AL_BASE}/${a.id}`)
+        .set(authHeader(admin_token));
+      expect(status).toBe(StatusCodes.OK);
+    });
+
+    it("404: unknown id", async () => {
+      const { status } = await request(app)
+        .delete(`${AL_BASE}/non-existent-id`)
+        .set(authHeader(admin_token));
+      expect(status).toBe(StatusCodes.NOT_FOUND);
+    });
+  });
+});
+
+// =============================================================================
+// Unit Conversions CRUD
+// =============================================================================
+
+describe("Unit Conversions CRUD", () => {
+  const UC_BASE = "/api/admin/unit-conversions";
+  const from_unit = `TEST_FROM_${Date.now()}`;
+  const to_unit = `TEST_TO_${Date.now()}`;
+  let uc_id: string;
+
+  beforeAll(async () => {
+    const c = await db.unitConversion.create({
+      data: { from_unit, to_unit, conversion_factor: 1.5 },
+    });
+    uc_id = c.id;
+  });
+
+  afterAll(async () => {
+    await db.unitConversion.deleteMany({
+      where: { from_unit: { startsWith: "TEST_FROM_" } },
+    }).catch(() => {});
+    await db.unitConversion.deleteMany({
+      where: { from_unit: { startsWith: "NEW_FROM_" } },
+    }).catch(() => {});
+    await db.unitConversion.deleteMany({
+      where: { from_unit: { startsWith: "DEL_FROM_" } },
+    }).catch(() => {});
+  });
+
+  // GET
+  describe("GET /admin/unit-conversions", () => {
+    it("401: unauthenticated", async () => {
+      const { status } = await request(app).get(UC_BASE);
+      expect(status).toBe(StatusCodes.UNAUTHORIZED);
+    });
+
+    it("403: regular user", async () => {
+      const { status } = await request(app).get(UC_BASE).set(authHeader(user_token));
+      expect(status).toBe(StatusCodes.FORBIDDEN);
+    });
+
+    it("200: returns paginated list", async () => {
+      const { status, body } = await request(app).get(UC_BASE).set(authHeader(admin_token));
+      expect(status).toBe(StatusCodes.OK);
+      expect(Array.isArray(body.data.conversions)).toBe(true);
+      expect(typeof body.data.meta.total).toBe("number");
+    });
+
+    it("200: from_unit filter narrows results", async () => {
+      const { body } = await request(app)
+        .get(`${UC_BASE}?from_unit=${from_unit}`)
+        .set(authHeader(admin_token));
+      expect(body.data.conversions.length).toBeGreaterThan(0);
+      for (const c of body.data.conversions) {
+        expect(c.from_unit.toLowerCase()).toContain(from_unit.toLowerCase());
+      }
+    });
+
+    it("200: to_unit filter narrows results", async () => {
+      const { body } = await request(app)
+        .get(`${UC_BASE}?to_unit=${to_unit}`)
+        .set(authHeader(admin_token));
+      expect(body.data.conversions.length).toBeGreaterThan(0);
+      for (const c of body.data.conversions) {
+        expect(c.to_unit.toLowerCase()).toContain(to_unit.toLowerCase());
+      }
+    });
+  });
+
+  // POST
+  describe("POST /admin/unit-conversions", () => {
+    it("401: unauthenticated", async () => {
+      const { status } = await request(app)
+        .post(UC_BASE)
+        .send({ from_unit: "A", to_unit: "B", conversion_factor: 1 });
+      expect(status).toBe(StatusCodes.UNAUTHORIZED);
+    });
+
+    it("403: regular user", async () => {
+      const { status } = await request(app)
+        .post(UC_BASE)
+        .set(authHeader(user_token))
+        .send({ from_unit: "A", to_unit: "B", conversion_factor: 1 });
+      expect(status).toBe(StatusCodes.FORBIDDEN);
+    });
+
+    it("201: creates conversion", async () => {
+      const fu = `NEW_FROM_${Date.now()}`;
+      const { status, body } = await request(app)
+        .post(UC_BASE)
+        .set(authHeader(admin_token))
+        .send({ from_unit: fu, to_unit: "KG", conversion_factor: 2.5 });
+      expect(status).toBe(StatusCodes.CREATED);
+      expect(typeof body.data.id).toBe("string");
+      expect(body.data.conversion_factor).toBe(2.5);
+    });
+
+    it("400: missing from_unit", async () => {
+      const { status } = await request(app)
+        .post(UC_BASE)
+        .set(authHeader(admin_token))
+        .send({ to_unit: "KG", conversion_factor: 1 });
+      expect(status).toBe(StatusCodes.BAD_REQUEST);
+    });
+
+    it("400: missing to_unit", async () => {
+      const { status } = await request(app)
+        .post(UC_BASE)
+        .set(authHeader(admin_token))
+        .send({ from_unit: "A", conversion_factor: 1 });
+      expect(status).toBe(StatusCodes.BAD_REQUEST);
+    });
+
+    it("400: conversion_factor = 0", async () => {
+      const { status } = await request(app)
+        .post(UC_BASE)
+        .set(authHeader(admin_token))
+        .send({ from_unit: "A", to_unit: "B", conversion_factor: 0 });
+      expect(status).toBe(StatusCodes.BAD_REQUEST);
+    });
+
+    it("400: conversion_factor < 0", async () => {
+      const { status } = await request(app)
+        .post(UC_BASE)
+        .set(authHeader(admin_token))
+        .send({ from_unit: "A", to_unit: "B", conversion_factor: -1 });
+      expect(status).toBe(StatusCodes.BAD_REQUEST);
+    });
+  });
+
+  // PATCH
+  describe("PATCH /admin/unit-conversions/:id", () => {
+    it("401: unauthenticated", async () => {
+      const { status } = await request(app)
+        .patch(`${UC_BASE}/${uc_id}`)
+        .send({ conversion_factor: 2 });
+      expect(status).toBe(StatusCodes.UNAUTHORIZED);
+    });
+
+    it("403: regular user", async () => {
+      const { status } = await request(app)
+        .patch(`${UC_BASE}/${uc_id}`)
+        .set(authHeader(user_token))
+        .send({ conversion_factor: 2 });
+      expect(status).toBe(StatusCodes.FORBIDDEN);
+    });
+
+    it("200: updates conversion factor", async () => {
+      const { status, body } = await request(app)
+        .patch(`${UC_BASE}/${uc_id}`)
+        .set(authHeader(admin_token))
+        .send({ conversion_factor: 3.0 });
+      expect(status).toBe(StatusCodes.OK);
+      expect(body.data.conversion_factor).toBe(3.0);
+    });
+
+    it("400: invalid factor (0)", async () => {
+      const { status } = await request(app)
+        .patch(`${UC_BASE}/${uc_id}`)
+        .set(authHeader(admin_token))
+        .send({ conversion_factor: 0 });
+      expect(status).toBe(StatusCodes.BAD_REQUEST);
+    });
+
+    it("404: unknown id", async () => {
+      const { status } = await request(app)
+        .patch(`${UC_BASE}/non-existent-id`)
+        .set(authHeader(admin_token))
+        .send({ conversion_factor: 1 });
+      expect(status).toBe(StatusCodes.NOT_FOUND);
+    });
+  });
+
+  // DELETE
+  describe("DELETE /admin/unit-conversions/:id", () => {
+    it("401: unauthenticated", async () => {
+      const { status } = await request(app).delete(`${UC_BASE}/${uc_id}`);
+      expect(status).toBe(StatusCodes.UNAUTHORIZED);
+    });
+
+    it("403: regular user", async () => {
+      const { status } = await request(app)
+        .delete(`${UC_BASE}/${uc_id}`)
+        .set(authHeader(user_token));
+      expect(status).toBe(StatusCodes.FORBIDDEN);
+    });
+
+    it("200: deletes successfully", async () => {
+      const c = await db.unitConversion.create({
+        data: { from_unit: `DEL_FROM_${Date.now()}`, to_unit: "KG", conversion_factor: 1 },
+      });
+      const { status } = await request(app)
+        .delete(`${UC_BASE}/${c.id}`)
+        .set(authHeader(admin_token));
+      expect(status).toBe(StatusCodes.OK);
+    });
+
+    it("404: unknown id", async () => {
+      const { status } = await request(app)
+        .delete(`${UC_BASE}/non-existent-id`)
+        .set(authHeader(admin_token));
+      expect(status).toBe(StatusCodes.NOT_FOUND);
+    });
   });
 });

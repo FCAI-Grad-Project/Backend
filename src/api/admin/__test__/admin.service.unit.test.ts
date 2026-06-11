@@ -55,6 +55,10 @@ function makeRepo(): IAdminRepository {
     countUserMealReports:    mock(async () => 0),
     findUserAIReports:       mock(async () => []),
     countUserAIReports:      mock(async () => 0),
+    countIngredients:        mock(async () => 0),
+    countDailyLogs:          mock(async () => 0),
+    countChatSessions:       mock(async () => 0),
+    findMealDetail:          mock(async () => null),
   } as unknown as IAdminRepository;
 }
 

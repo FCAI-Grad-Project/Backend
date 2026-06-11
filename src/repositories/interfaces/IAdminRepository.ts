@@ -51,7 +51,11 @@ export type UnitConversionFilter = {
 
 export interface IAdminRepository {
   // Users
-  findUsers(filter: UserFilter, skip: number, take: number): Promise<AdminUserListItem[]>;
+  findUsers(
+    filter: UserFilter,
+    skip: number,
+    take: number,
+  ): Promise<AdminUserListItem[]>;
   countUsers(filter: UserFilter): Promise<number>;
   findUserById(user_id: string): Promise<any | null>;
   updateUserStatus(user_id: string, status: AccountStatus): Promise<any>;
@@ -74,7 +78,11 @@ export interface IAdminRepository {
   }): Promise<{ is_public: boolean; is_approved: boolean; updated_at: Date }>;
 
   // Reports
-  findMealReports(filter: MealReportFilter, skip: number, take: number): Promise<any[]>;
+  findMealReports(
+    filter: MealReportFilter,
+    skip: number,
+    take: number,
+  ): Promise<any[]>;
   countMealReports(filter: MealReportFilter): Promise<number>;
   deleteReport(user_id: string, meal_id: string): Promise<void>;
   findReport(user_id: string, meal_id: string): Promise<any | null>;
@@ -84,15 +92,27 @@ export interface IAdminRepository {
   deleteUserSessions(user_id: string): Promise<{ count: number }>;
 
   // Ingredient types
-  findIngredientTypes(filter: NameSearchFilter, skip: number, take: number): Promise<any[]>;
+  findIngredientTypes(
+    filter: NameSearchFilter,
+    skip: number,
+    take: number,
+  ): Promise<any[]>;
   countIngredientTypes(filter: NameSearchFilter): Promise<number>;
   findIngredientTypeById(id: string): Promise<any | null>;
   createIngredientType(name: string, description?: string): Promise<any>;
-  updateIngredientType(id: string, name?: string, description?: string): Promise<any>;
+  updateIngredientType(
+    id: string,
+    name?: string,
+    description?: string,
+  ): Promise<any>;
   deleteIngredientType(id: string): Promise<void>;
 
   // Allergies
-  findAllergies(filter: NameSearchFilter, skip: number, take: number): Promise<any[]>;
+  findAllergies(
+    filter: NameSearchFilter,
+    skip: number,
+    take: number,
+  ): Promise<any[]>;
   countAllergies(filter: NameSearchFilter): Promise<number>;
   findAllergyById(id: string): Promise<any | null>;
   createAllergy(name: string, description?: string): Promise<any>;
@@ -100,7 +120,11 @@ export interface IAdminRepository {
   deleteAllergy(id: string): Promise<void>;
 
   // Unit conversions
-  findUnitConversions(filter: UnitConversionFilter, skip: number, take: number): Promise<any[]>;
+  findUnitConversions(
+    filter: UnitConversionFilter,
+    skip: number,
+    take: number,
+  ): Promise<any[]>;
   countUnitConversions(filter: UnitConversionFilter): Promise<number>;
   findUnitConversionById(id: string): Promise<any | null>;
   createUnitConversion(from: string, to: string, factor: number): Promise<any>;
@@ -108,7 +132,11 @@ export interface IAdminRepository {
   deleteUnitConversion(id: string): Promise<void>;
 
   // AI interactions
-  findAIInteractions(filter: AIInteractionFilter, skip: number, take: number): Promise<any[]>;
+  findAIInteractions(
+    filter: AIInteractionFilter,
+    skip: number,
+    take: number,
+  ): Promise<any[]>;
   countAIInteractions(filter: AIInteractionFilter): Promise<number>;
 
   // Analytics
@@ -127,8 +155,24 @@ export interface IAdminRepository {
     favorites: number;
   }>;
   findUserCreatedAt(user_id: string): Promise<{ created_at: Date } | null>;
-  findUserMealReports(user_id: string, skip: number, take: number): Promise<any[]>;
+  findUserMealReports(
+    user_id: string,
+    skip: number,
+    take: number,
+  ): Promise<any[]>;
   countUserMealReports(user_id: string): Promise<number>;
-  findUserAIReports(user_id: string, skip: number, take: number): Promise<any[]>;
+  findUserAIReports(
+    user_id: string,
+    skip: number,
+    take: number,
+  ): Promise<any[]>;
   countUserAIReports(user_id: string): Promise<number>;
+
+  // Global counts for stats
+  countIngredients(): Promise<number>;
+  countDailyLogs(): Promise<number>;
+  countChatSessions(): Promise<number>;
+
+  // Full meal detail for admin review
+  findMealDetail(meal_id: string): Promise<any | null>;
 }

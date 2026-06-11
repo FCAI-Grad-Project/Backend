@@ -187,6 +187,11 @@ admin_router.get("/meals/pending", validateRequest(PaginationSchema, "query"), a
   return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
 });
 
+admin_router.get("/meals/:meal_id", async (req, res) => {
+  const meal = await admin_service.get_meal_by_id(req.params.meal_id);
+  return sendSuccess({ res, statusCode: StatusCodes.OK, data: meal });
+});
+
 admin_router.patch("/meals/:meal_id/approve", async (req: Request, res) => {
   const meal_id = req.params.meal_id as string;
   const admin_id = req.user!.id;
@@ -267,6 +272,14 @@ admin_router.post("/ingredient-types", async (req, res) => {
 admin_router.patch("/ingredient-types/:id", async (req, res) => {
   const { id } = req.params;
   const { name, description } = req.body;
+
+  if (name === undefined && description === undefined) {
+    return sendError({
+      res,
+      statusCode: StatusCodes.BAD_REQUEST,
+      message: "At least one of name or description is required",
+    });
+  }
 
   const type = await admin_service.update_ingredient_type(
     id,

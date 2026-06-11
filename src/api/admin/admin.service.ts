@@ -129,6 +129,12 @@ export class AdminService {
     };
   }
 
+  async get_meal_by_id(meal_id: string) {
+    const meal = await this.repo.findMealDetail(meal_id);
+    if (!meal) throw new NotFoundError(`Meal ${meal_id} not found`);
+    return meal;
+  }
+
   async approve_meal(
     meal_id: string,
     is_public: boolean,
@@ -461,12 +467,12 @@ export class AdminService {
         this.repo.countMeals({}),
         this.repo.countMeals({ is_approved: true }),
         this.repo.countMeals({ public_request: "pending_admin" }),
-        Promise.resolve(0), // total ingredients: placeholder until ingredient repo exposes a count
+        this.repo.countIngredients(),
         this.repo.countMealReports({}),
         this.repo.countUsers({ created_after: last7d }),
         this.repo.countMeals({ created_after: last7d }),
-        this.repo.countAIInteractions({}),
-        this.repo.countAIInteractions({}),
+        this.repo.countDailyLogs(),
+        this.repo.countChatSessions(),
         this.repo.countAIInteractions({}),
         this.repo.countAIInteractions({ is_reported: true }),
       ]);

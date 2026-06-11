@@ -506,4 +506,47 @@ export class PrismaAdminRepository implements IAdminRepository {
       where: { user_id, is_reported: true },
     });
   }
+
+  countIngredients(): Promise<number> {
+    return this.db.ingredient.count();
+  }
+
+  countDailyLogs(): Promise<number> {
+    return this.db.dailyLog.count();
+  }
+
+  countChatSessions(): Promise<number> {
+    return this.db.chatSession.count();
+  }
+
+  findMealDetail(meal_id: string) {
+    return this.db.meal.findUnique({
+      where: { id: meal_id },
+      include: {
+        ingredients: {
+          include: {
+            ingredient: {
+              select: {
+                id: true,
+                name: true,
+                image_key: true,
+                protein_per_100g: true,
+                fat_per_100g: true,
+                carbs_per_100g: true,
+                calories_per_100g: true,
+                fiber_per_100g: true,
+                base_unit_weight: true,
+              },
+            },
+          },
+        },
+        tags: { include: { tag: true } },
+        creator: { select: { id: true, email: true, role: true } },
+        visibility: true,
+        moderationResult: true,
+        publicRequests: { orderBy: { requested_at: "desc" } },
+        _count: { select: { favorites: true, mealReports: true } },
+      },
+    });
+  }
 }

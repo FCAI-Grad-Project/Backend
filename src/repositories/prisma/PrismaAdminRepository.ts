@@ -30,6 +30,7 @@ export class PrismaAdminRepository implements IAdminRepository {
     if (f.role !== undefined) w.role = f.role;
     if (f.status !== undefined) w.account_status = f.status;
     if (f.created_after !== undefined) w.created_at = { gte: f.created_after };
+    if (f.ids !== undefined) w.id = { in: f.ids };
     return w;
   }
 
@@ -504,6 +505,13 @@ export class PrismaAdminRepository implements IAdminRepository {
   countUserAIReports(user_id: string): Promise<number> {
     return this.db.aIInteraction.count({
       where: { user_id, is_reported: true },
+    });
+  }
+
+  findUserIdsByFilter(filter: UserFilter) {
+    return this.db.user.findMany({
+      where: this.buildUserWhere(filter),
+      select: { id: true, email: true },
     });
   }
 

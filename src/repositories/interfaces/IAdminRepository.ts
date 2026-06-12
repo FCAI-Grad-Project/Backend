@@ -19,6 +19,7 @@ export type UserFilter = {
   role?: Role;
   status?: AccountStatus;
   created_after?: Date;
+  ids?: string[];
 };
 
 export type MealFilter = {
@@ -167,6 +168,11 @@ export interface IAdminRepository {
     take: number,
   ): Promise<any[]>;
   countUserAIReports(user_id: string): Promise<number>;
+
+  // Broadcast helpers
+  findUserIdsByFilter(
+    filter: UserFilter,
+  ): Promise<{ id: string; email: string }[]>;
 
   // Global counts for stats
   countIngredients(): Promise<number>;

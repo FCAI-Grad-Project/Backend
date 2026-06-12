@@ -1,5 +1,9 @@
 import { AccountStatus, Role } from "../../models/enums";
-import { BadRequestError, ConflictError, NotFoundError } from "../../errors/app.error";
+import {
+  BadRequestError,
+  ConflictError,
+  NotFoundError,
+} from "../../errors/app.error";
 import type {
   IAdminRepository,
   UserFilter,
@@ -48,15 +52,13 @@ export class AdminService {
 
   async get_user_by_id(user_id: string) {
     const user = await this.repo.findUserById(user_id);
-    if (!user)
-      throw new NotFoundError(`User ${user_id} not found`);
+    if (!user) throw new NotFoundError(`User ${user_id} not found`);
     return user;
   }
 
   async update_user_status(user_id: string, status: AccountStatus) {
     const exists = await this.repo.findUserEmail(user_id);
-    if (!exists)
-      throw new NotFoundError(`User ${user_id} not found`);
+    if (!exists) throw new NotFoundError(`User ${user_id} not found`);
     const result = await this.repo.updateUserStatus(user_id, status);
     if (status === AccountStatus.SUSPENDED)
       await this.incrementTokenVersion(user_id);
@@ -67,8 +69,7 @@ export class AdminService {
     if (admin_id === user_id)
       throw new BadRequestError("Cannot change your own role");
     const exists = await this.repo.findUserEmail(user_id);
-    if (!exists)
-      throw new NotFoundError(`User ${user_id} not found`);
+    if (!exists) throw new NotFoundError(`User ${user_id} not found`);
     const result = await this.repo.updateUserRole(user_id, role);
     await this.incrementTokenVersion(user_id);
     return result;
@@ -80,8 +81,7 @@ export class AdminService {
         "Cannot delete your own account via admin endpoint",
       );
     const exists = await this.repo.findUserEmail(user_id);
-    if (!exists)
-      throw new NotFoundError(`User ${user_id} not found`);
+    if (!exists) throw new NotFoundError(`User ${user_id} not found`);
     await this.repo.deleteUser(user_id);
   }
 
@@ -143,8 +143,7 @@ export class AdminService {
     rejection_reason?: string,
   ) {
     const meal = await this.repo.findMealById(meal_id);
-    if (!meal)
-      throw new NotFoundError(`Meal ${meal_id} not found`);
+    if (!meal) throw new NotFoundError(`Meal ${meal_id} not found`);
 
     const pendingRequest = await this.repo.findPendingPublicRequest(meal_id);
     const visibility = await this.repo.approveMeal({
@@ -189,15 +188,13 @@ export class AdminService {
 
   async get_user_sessions(user_id: string) {
     const exists = await this.repo.findUserEmail(user_id);
-    if (!exists)
-      throw new NotFoundError(`User ${user_id} not found`);
+    if (!exists) throw new NotFoundError(`User ${user_id} not found`);
     return this.repo.findUserSessions(user_id);
   }
 
   async revoke_user_sessions(user_id: string) {
     const exists = await this.repo.findUserEmail(user_id);
-    if (!exists)
-      throw new NotFoundError(`User ${user_id} not found`);
+    if (!exists) throw new NotFoundError(`User ${user_id} not found`);
     const { count } = await this.repo.deleteUserSessions(user_id);
     await this.incrementTokenVersion(user_id);
     return { revoked: count };
@@ -228,15 +225,13 @@ export class AdminService {
     description?: string,
   ) {
     const type = await this.repo.findIngredientTypeById(id);
-    if (!type)
-      throw new NotFoundError(`Ingredient type ${id} not found`);
+    if (!type) throw new NotFoundError(`Ingredient type ${id} not found`);
     return this.repo.updateIngredientType(id, name, description);
   }
 
   async delete_ingredient_type(id: string) {
     const type = await this.repo.findIngredientTypeById(id);
-    if (!type)
-      throw new NotFoundError(`Ingredient type ${id} not found`);
+    if (!type) throw new NotFoundError(`Ingredient type ${id} not found`);
     if (type._count.ingredients > 0)
       throw new ConflictError(
         `Cannot delete: ${type._count.ingredients} ingredient(s) still use this type`,
@@ -265,15 +260,13 @@ export class AdminService {
 
   async update_allergy(id: string, name?: string, description?: string) {
     const allergy = await this.repo.findAllergyById(id);
-    if (!allergy)
-      throw new NotFoundError(`Allergy ${id} not found`);
+    if (!allergy) throw new NotFoundError(`Allergy ${id} not found`);
     return this.repo.updateAllergy(id, name, description);
   }
 
   async delete_allergy(id: string) {
     const allergy = await this.repo.findAllergyById(id);
-    if (!allergy)
-      throw new NotFoundError(`Allergy ${id} not found`);
+    if (!allergy) throw new NotFoundError(`Allergy ${id} not found`);
     await this.repo.deleteAllergy(id);
   }
 
@@ -303,15 +296,13 @@ export class AdminService {
 
   async update_unit_conversion(id: string, factor: number) {
     const conv = await this.repo.findUnitConversionById(id);
-    if (!conv)
-      throw new NotFoundError(`Unit conversion ${id} not found`);
+    if (!conv) throw new NotFoundError(`Unit conversion ${id} not found`);
     return this.repo.updateUnitConversion(id, factor);
   }
 
   async delete_unit_conversion(id: string) {
     const conv = await this.repo.findUnitConversionById(id);
-    if (!conv)
-      throw new NotFoundError(`Unit conversion ${id} not found`);
+    if (!conv) throw new NotFoundError(`Unit conversion ${id} not found`);
     await this.repo.deleteUnitConversion(id);
   }
 
@@ -371,8 +362,7 @@ export class AdminService {
 
   async get_user_stats(user_id: string) {
     const user = await this.repo.findUserCreatedAt(user_id);
-    if (!user)
-      throw new NotFoundError(`User ${user_id} not found`);
+    if (!user) throw new NotFoundError(`User ${user_id} not found`);
     const counts = await this.repo.getUserStatCounts(user_id);
     const account_age_days = Math.floor(
       (Date.now() - user.created_at.getTime()) / 86400_000,
@@ -397,8 +387,7 @@ export class AdminService {
 
   async get_user_meal_reports(user_id: string, page = 1, limit = 10) {
     const exists = await this.repo.findUserEmail(user_id);
-    if (!exists)
-      throw new NotFoundError(`User ${user_id} not found`);
+    if (!exists) throw new NotFoundError(`User ${user_id} not found`);
     const skip = (page - 1) * limit;
     const [reports, total] = await Promise.all([
       this.repo.findUserMealReports(user_id, skip, limit),
@@ -412,8 +401,7 @@ export class AdminService {
 
   async get_user_ai_reports(user_id: string, page = 1, limit = 10) {
     const exists = await this.repo.findUserEmail(user_id);
-    if (!exists)
-      throw new NotFoundError(`User ${user_id} not found`);
+    if (!exists) throw new NotFoundError(`User ${user_id} not found`);
     const skip = (page - 1) * limit;
     const filter: AIInteractionFilter = { user_id, is_reported: true };
     const [interactions, total] = await Promise.all([
@@ -430,8 +418,7 @@ export class AdminService {
 
   async send_admin_email(user_id: string, subject: string, body: string) {
     const user = await this.repo.findUserEmail(user_id);
-    if (!user)
-      throw new NotFoundError(`User ${user_id} not found`);
+    if (!user) throw new NotFoundError(`User ${user_id} not found`);
     await this.sendEmail({ to: user.email, subject, html: body });
     return { queued: true, to: user.email };
   }
@@ -443,8 +430,7 @@ export class AdminService {
     data?: Record<string, string>,
   ) {
     const exists = await this.repo.findUserEmail(user_id);
-    if (!exists)
-      throw new NotFoundError(`User ${user_id} not found`);
+    if (!exists) throw new NotFoundError(`User ${user_id} not found`);
     await this.notifications.send_notification(
       user_id,
       title,
@@ -452,6 +438,50 @@ export class AdminService {
       data ?? {},
     );
     return { queued: true };
+  }
+
+  async broadcast_notification(
+    title: string,
+    body: string,
+    target: "ALL" | "ACTIVE" | "SUSPENDED" | "SPECIFIC",
+    user_ids?: string[],
+  ) {
+    const filter =
+      target === "SPECIFIC"
+        ? { ids: user_ids ?? [] }
+        : target === "ACTIVE"
+          ? { status: AccountStatus.ACTIVE }
+          : target === "SUSPENDED"
+            ? { status: AccountStatus.SUSPENDED }
+            : {};
+    const users = await this.repo.findUserIdsByFilter(filter);
+    await Promise.all(
+      users.map((u) =>
+        this.notifications.send_notification(u.id, title, body, {}),
+      ),
+    );
+    return { sent: users.length };
+  }
+
+  async broadcast_email(
+    subject: string,
+    body: string,
+    target: "ALL" | "ACTIVE" | "SUSPENDED" | "SPECIFIC",
+    user_ids?: string[],
+  ) {
+    const filter =
+      target === "SPECIFIC"
+        ? { ids: user_ids ?? [] }
+        : target === "ACTIVE"
+          ? { status: AccountStatus.ACTIVE }
+          : target === "SUSPENDED"
+            ? { status: AccountStatus.SUSPENDED }
+            : {};
+    const users = await this.repo.findUserIdsByFilter(filter);
+    await Promise.all(
+      users.map((u) => this.sendEmail({ to: u.email, subject, html: body })),
+    );
+    return { sent: users.length };
   }
 
   // --- Stats ----------------------------------------------------------------

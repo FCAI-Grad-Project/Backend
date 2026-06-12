@@ -241,6 +241,21 @@ registry.registerPath({
 });
 
 registry.registerPath({
+  method: "get",
+  path: "/api/admin/meals/{meal_id}",
+  tags: adminTag,
+  summary: "Get full meal detail (admin view)",
+  security: adminSecurity,
+  request: { params: mealIdParam },
+  responses: {
+    200: successResponse("Meal detail with ingredients, tags, visibility, and public requests"),
+    401: errorResponse("Not authenticated"),
+    403: errorResponse("Admin only"),
+    404: errorResponse("Meal not found"),
+  },
+});
+
+registry.registerPath({
   method: "patch",
   path: "/api/admin/meals/{meal_id}/approve",
   tags: adminTag,
@@ -598,6 +613,50 @@ registry.registerPath({
   })),
   responses: {
     200: successResponse("Notification queued"),
+    400: errorResponse("Validation error"),
+    401: errorResponse("Not authenticated"),
+    403: errorResponse("Admin only"),
+  },
+});
+
+const broadcastTarget = z.enum(["ALL", "ACTIVE", "SUSPENDED", "SPECIFIC"]);
+
+registry.registerPath({
+  method: "post",
+  path: "/api/admin/actions/broadcast-notification",
+  tags: adminTag,
+  summary: "Broadcast push notification to a group of users",
+  description: "Sends to ALL users, ACTIVE users, SUSPENDED users, or a SPECIFIC list of user IDs.",
+  security: adminSecurity,
+  request: body(z.object({
+    title: z.string().min(1),
+    body: z.string().min(1),
+    target: broadcastTarget,
+    user_ids: z.array(z.string()).optional().openapi({ description: "Required when target is SPECIFIC" }),
+  })),
+  responses: {
+    200: successResponse("Broadcast sent — includes { sent: number }"),
+    400: errorResponse("Validation error"),
+    401: errorResponse("Not authenticated"),
+    403: errorResponse("Admin only"),
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/api/admin/actions/broadcast-email",
+  tags: adminTag,
+  summary: "Broadcast email to a group of users",
+  description: "Sends to ALL users, ACTIVE users, SUSPENDED users, or a SPECIFIC list of user IDs.",
+  security: adminSecurity,
+  request: body(z.object({
+    subject: z.string().min(1),
+    body: z.string().min(1),
+    target: broadcastTarget,
+    user_ids: z.array(z.string()).optional().openapi({ description: "Required when target is SPECIFIC" }),
+  })),
+  responses: {
+    200: successResponse("Broadcast sent — includes { sent: number }"),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),

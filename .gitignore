@@ -45,7 +45,7 @@ data/fetchEgyptianProducts.ts
 prisma/convertToJson.ts
 .claude/settings.local.json
 secrets/
-*.json
+
 firebase-admin.json
 test-notifications
 /test-oauth

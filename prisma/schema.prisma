@@ -110,7 +110,11 @@ enum BodyType {
   AVERAGE
   OVERWEIGHT
 }
-
+enum FoodDetectionStatus {
+  pending
+  completed
+  failed
+}
 // --- USER MANAGEMENT ---
 
 model User {
@@ -151,6 +155,8 @@ model User {
   meal_rejections MealPublicRequest[] @relation("MealRejector")
 
   @@index([email])
+  
+  foodDetections FoodDetection[]
 }
 
 model UserProfile {
@@ -663,4 +669,24 @@ model UserIngredientPreference {
   ingredient Ingredient @relation(fields: [ingredient_id], references: [id], onDelete: Cascade)
 
   @@id([user_id, ingredient_id])
+}
+
+
+// ML food detection
+
+model FoodDetection {
+  id  String @id @default(cuid())
+  user_id String
+  user  User  @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+
+  image_key String // MINIO key
+  status FoodDetectionStatus @default(pending) 
+  error_msg String?
+
+
+  ml_response  Json?
+
+  created_at DateTime @default(now())
+  completed_at DateTime?
 }

@@ -225,6 +225,7 @@ model UserGoals {
   daily_calorie_target Float?
   goal_type            GoalType?
   target_weight        Float?
+  start_weight         Float?
   dietary_type         DietaryType?
 
   // Adaptive TDEE — learned maintenance calories, separate from goal-adjusted target

@@ -21,6 +21,7 @@ export interface UserGoalsResponse {
   daily_calorie_target: number | null;
   goal_type: GoalType | null;
   target_weight: number | null;
+  start_weight: number | null;
   dietary_type: DietaryType | null;
   updated_at: Date;
 }
@@ -61,6 +62,7 @@ export const userGoalsResponseSchema = z.object({
   daily_calorie_target: z.number().positive().nullable(),
   goal_type: goalTypeSchema.nullable(),
   target_weight: z.number().positive().nullable(),
+  start_weight: z.number().positive().nullable(),
   dietary_type: dietaryTypeSchema.nullable(),
   updated_at: z.date(),
 });

@@ -289,6 +289,104 @@ describe("Ingredient alternatives - admin only", () => {
   });
 });
 
+// --- Portions -----------------------------------------------------------------
+
+describe("Ingredient portions - admin only", () => {
+  let ingredient_id: string;
+  let portion_id: string;
+
+  beforeAll(async () => {
+    const ing = await createIngredient(admin_token, {
+      name: `Portioned-${Date.now()}`,
+    });
+    ingredient_id = ing.id;
+  });
+
+  afterAll(async () => {
+    await db.ingredient.deleteMany({ where: { id: ingredient_id } });
+  });
+
+  it("403: regular user cannot add a portion", async () => {
+    const { status } = await request(app)
+      .post(`${BASE}/${ingredient_id}/portions`)
+      .set(authHeader(user_token))
+      .send({ unit: "pcs", gram_weight: 50 });
+    expect(status).toBe(StatusCodes.FORBIDDEN);
+  });
+
+  it("400: rejects 'g' as a portion unit", async () => {
+    const { status } = await request(app)
+      .post(`${BASE}/${ingredient_id}/portions`)
+      .set(authHeader(admin_token))
+      .send({ unit: "g", gram_weight: 1 });
+    expect(status).toBe(StatusCodes.BAD_REQUEST);
+  });
+
+  it("201: admin can add a portion", async () => {
+    const { status, body } = await request(app)
+      .post(`${BASE}/${ingredient_id}/portions`)
+      .set(authHeader(admin_token))
+      .send({ unit: "pcs", gram_weight: 50 });
+    expect(status).toBe(StatusCodes.CREATED);
+    expect(body.data.unit).toBe("pcs");
+    expect(body.data.gram_weight).toBe(50);
+    portion_id = body.data.id;
+  });
+
+  it("409: duplicate unit for the same ingredient is rejected", async () => {
+    const { status } = await request(app)
+      .post(`${BASE}/${ingredient_id}/portions`)
+      .set(authHeader(admin_token))
+      .send({ unit: "pcs", gram_weight: 60 });
+    expect(status).toBe(StatusCodes.CONFLICT);
+  });
+
+  it("200: anyone can list portions", async () => {
+    const { status, body } = await request(app).get(
+      `${BASE}/${ingredient_id}/portions`,
+    );
+    expect(status).toBe(StatusCodes.OK);
+    expect(body.data.map((p: any) => p.unit)).toContain("pcs");
+  });
+
+  it("202: admin can update a portion", async () => {
+    const { status, body } = await request(app)
+      .put(`${BASE}/${ingredient_id}/portions/${portion_id}`)
+      .set(authHeader(admin_token))
+      .send({ gram_weight: 75 });
+    expect(status).toBe(StatusCodes.ACCEPTED);
+    expect(body.data.gram_weight).toBe(75);
+  });
+
+  it("404: updating a portion of the wrong ingredient", async () => {
+    const { status } = await request(app)
+      .put(`${BASE}/clxxxxxxxxxxxxxxxxxxxxxxxxx/portions/${portion_id}`)
+      .set(authHeader(admin_token))
+      .send({ gram_weight: 80 });
+    expect(status).toBe(StatusCodes.NOT_FOUND);
+  });
+
+  it("200: portion appears on the ingredient detail response", async () => {
+    const { status, body } = await request(app).get(`${BASE}/${ingredient_id}`);
+    expect(status).toBe(StatusCodes.OK);
+    expect(body.data.portions.map((p: any) => p.unit)).toContain("pcs");
+  });
+
+  it("403: regular user cannot delete a portion", async () => {
+    const { status } = await request(app)
+      .delete(`${BASE}/${ingredient_id}/portions/${portion_id}`)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.FORBIDDEN);
+  });
+
+  it("202: admin can delete a portion", async () => {
+    const { status } = await request(app)
+      .delete(`${BASE}/${ingredient_id}/portions/${portion_id}`)
+      .set(authHeader(admin_token));
+    expect(status).toBe(StatusCodes.ACCEPTED);
+  });
+});
+
 // --- Favorites ----------------------------------------------------------------
 
 describe("GET /ingredients/favorites", () => {

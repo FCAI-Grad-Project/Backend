@@ -14,12 +14,10 @@ import {
   BroadcastNotificationSchema,
   CreateAllergySchema,
   CreateIngredientTypeSchema,
-  CreateUnitConversionSchema,
   SendEmailSchema,
   SendNotificationSchema,
   UpdateAllergySchema,
   UpdateIngredientTypeSchema,
-  UpdateUnitConversionSchema,
   UpdateUserRoleSchema,
   UpdateUserStatusSchema,
   UserGrowthQuerySchema,
@@ -29,12 +27,10 @@ import {
   type BroadcastNotificationType,
   type CreateAllergyType,
   type CreateIngredientTypeType,
-  type CreateUnitConversionType,
   type SendEmailType,
   type SendNotificationType,
   type UpdateAllergyType,
   type UpdateIngredientTypeType,
-  type UpdateUnitConversionType,
   type UpdateUserRoleType,
   type UpdateUserStatusType,
   type UserGrowthQueryType,
@@ -329,70 +325,6 @@ admin_router.delete("/allergies/:id", async (req, res) => {
     res,
     statusCode: StatusCodes.OK,
     message: "Allergy deleted",
-  });
-});
-
-// --- Unit Conversions ------------------------------------------------------
-
-admin_router.get(
-  "/unit-conversions",
-  validateRequest(PaginationSchema, "query"),
-  async (req, res) => {
-    const { page, limit } = req.parsed.query as PaginationType;
-    const { from_unit, to_unit } = req.query as Record<string, string>;
-
-    const result = await admin_service.get_unit_conversions(
-      page,
-      limit,
-      from_unit,
-      to_unit,
-    );
-    return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
-  },
-);
-
-admin_router.post(
-  "/unit-conversions",
-  validateRequest(CreateUnitConversionSchema),
-  async (req, res) => {
-    const { from_unit, to_unit, conversion_factor } =
-      req.body as CreateUnitConversionType;
-
-    const conversion = await admin_service.create_unit_conversion(
-      from_unit,
-      to_unit,
-      conversion_factor,
-    );
-    return sendSuccess({
-      res,
-      statusCode: StatusCodes.CREATED,
-      data: conversion,
-    });
-  },
-);
-
-admin_router.patch(
-  "/unit-conversions/:id",
-  validateRequest(UpdateUnitConversionSchema),
-  async (req, res) => {
-    const id = req.params.id as string;
-    const { conversion_factor } = req.body as UpdateUnitConversionType;
-
-    const conversion = await admin_service.update_unit_conversion(
-      id,
-      conversion_factor,
-    );
-    return sendSuccess({ res, statusCode: StatusCodes.OK, data: conversion });
-  },
-);
-
-admin_router.delete("/unit-conversions/:id", async (req, res) => {
-  const { id } = req.params;
-  await admin_service.delete_unit_conversion(id);
-  return sendSuccess({
-    res,
-    statusCode: StatusCodes.OK,
-    message: "Unit conversion deleted",
   });
 });
 

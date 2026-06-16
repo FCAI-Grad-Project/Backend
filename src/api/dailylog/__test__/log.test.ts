@@ -91,7 +91,8 @@ beforeAll(async () => {
       carbs_per_100g: 10,
       calories_per_100g: 165,
       ingredient_type_id: typeResult!.id,
-      base_unit_weight: 100,
+      // 1 pcs = 100g, so "1 pcs" yields the same macros as "100 g"
+      portions: { create: { unit: "pcs", gram_weight: 100 } },
     },
   });
   ingredient_id = ing.id;
@@ -657,8 +658,8 @@ describe("POST /logs/:date/ingredients", () => {
     expect(log!.total_fat).toBeCloseTo(5);
   });
 
-  it("202: pcs unit converts via base_unit_weight before calculating macros", async () => {
-    // base_unit_weight=100 → 1 pcs = 100g → macros same as 100g
+  it("202: pcs unit converts via its portion before calculating macros", async () => {
+    // pcs portion = 100g → 1 pcs = 100g → macros same as 100g
     await request(app)
       .post(`${BASE}/${TEST_DATE_3}/ingredients`)
       .set(authHeader(user_token))

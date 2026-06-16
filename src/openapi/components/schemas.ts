@@ -160,7 +160,6 @@ export const CreateIngredientRequest = registry.register(
     fat_per_100g: z.number().nonnegative().openapi({ example: 3.6 }),
     carbs_per_100g: z.number().nonnegative().openapi({ example: 0 }),
     calories_per_100g: z.number().nonnegative().openapi({ example: 165 }),
-    base_unit_weight: z.number().positive().optional().default(1.0),
     ingredient_type_id: z.string().cuid(),
     alternative_ids: z.array(z.string().cuid()).optional(),
   }).openapi("CreateIngredientRequest"),
@@ -176,7 +175,6 @@ export const UpdateIngredientRequest = registry.register(
     fat_per_100g: z.number().nonnegative().optional(),
     carbs_per_100g: z.number().nonnegative().optional(),
     calories_per_100g: z.number().nonnegative().optional(),
-    base_unit_weight: z.number().positive().optional(),
     ingredient_type_id: z.string().cuid().optional(),
     alternative_ids: z.array(z.string().cuid()).optional(),
   }).openapi("UpdateIngredientRequest"),
@@ -187,6 +185,22 @@ export const AddAlternativesRequest = registry.register(
   z.object({
     alternative_ids: z.array(z.string().cuid()).min(1).max(20),
   }).openapi("AddAlternativesRequest"),
+);
+
+export const CreatePortionRequest = registry.register(
+  "CreatePortionRequest",
+  z.object({
+    unit: z.string().min(1).max(30).openapi({ example: "pcs" }),
+    gram_weight: z.number().positive().openapi({ example: 50 }),
+  }).openapi("CreatePortionRequest"),
+);
+
+export const UpdatePortionRequest = registry.register(
+  "UpdatePortionRequest",
+  z.object({
+    unit: z.string().min(1).max(30).optional(),
+    gram_weight: z.number().positive().optional(),
+  }).openapi("UpdatePortionRequest"),
 );
 
 // --- Daily Logs ------------------------------------------------------------

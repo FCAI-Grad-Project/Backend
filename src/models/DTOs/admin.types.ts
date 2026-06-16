@@ -56,18 +56,6 @@ export const UpdateAllergySchema = z.object({
 });
 export type UpdateAllergyType = z.infer<typeof UpdateAllergySchema>;
 
-export const CreateUnitConversionSchema = z.object({
-  from_unit: z.string().min(1),
-  to_unit: z.string().min(1),
-  conversion_factor: z.number().positive(),
-});
-export type CreateUnitConversionType = z.infer<typeof CreateUnitConversionSchema>;
-
-export const UpdateUnitConversionSchema = z.object({
-  conversion_factor: z.number().positive(),
-});
-export type UpdateUnitConversionType = z.infer<typeof UpdateUnitConversionSchema>;
-
 export const UserGrowthQuerySchema = z.object({
   granularity: z.enum(["daily", "weekly", "monthly"]).default("daily"),
   days: z.coerce.number().int().min(1).max(365).default(30),

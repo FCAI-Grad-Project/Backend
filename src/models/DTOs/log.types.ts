@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MASS_UNIT_TO_GRAMS, PORTION_UNITS } from "../../utils/nutrition";
 
 /** YYYY-MM-DD date string, validated and coerced */
 const DateParam = z
@@ -110,21 +111,12 @@ export const UpdateMealEntryBody = z
 // ---------------------------------------------
 
 /**
- * Supported units for ingredient logging.
- * Mirrors UnitConversion table + common countable units.
+ * Supported units for ingredient logging: universal mass units (converted by a
+ * fixed factor) plus ingredient-dependent portion units (require a portion).
  */
 const IngredientUnit = z.enum([
-  "g",
-  "kg",
-  "oz",
-  "lb",
-  "ml",
-  "l",
-  "cup",
-  "tbsp",
-  "tsp",
-  "pcs",
-  "fl_oz",
+  ...(Object.keys(MASS_UNIT_TO_GRAMS) as [string, ...string[]]),
+  ...PORTION_UNITS,
 ]);
 
 /**

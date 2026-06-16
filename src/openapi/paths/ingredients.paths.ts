@@ -5,6 +5,8 @@ import {
   CreateIngredientRequest,
   UpdateIngredientRequest,
   AddAlternativesRequest,
+  CreatePortionRequest,
+  UpdatePortionRequest,
 } from "../components/schemas";
 
 const ingredientsTag = ["Ingredients"];
@@ -210,6 +212,72 @@ registry.registerPath({
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
     404: errorResponse("Not found"),
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/api/ingredients/{ingredient_id}/portions",
+  tags: ingredientsTag,
+  summary: "List an ingredient's measurable portions (unit -> grams)",
+  request: { params: ingredientIdParam },
+  responses: {
+    200: successResponse("Portions list"),
+    404: errorResponse("Ingredient not found"),
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/api/ingredients/{ingredient_id}/portions",
+  tags: ingredientsTag,
+  summary: "Add a portion to an ingredient (admin only)",
+  security: bearer,
+  request: { params: ingredientIdParam, ...body(CreatePortionRequest) },
+  responses: {
+    201: successResponse("Portion created"),
+    400: errorResponse("Validation error"),
+    401: errorResponse("Not authenticated"),
+    403: errorResponse("Admin only"),
+    404: errorResponse("Ingredient not found"),
+    409: errorResponse("Unit already exists for this ingredient"),
+  },
+});
+
+registry.registerPath({
+  method: "put",
+  path: "/api/ingredients/{ingredient_id}/portions/{portion_id}",
+  tags: ingredientsTag,
+  summary: "Update an ingredient portion (admin only)",
+  security: bearer,
+  request: {
+    params: z.object({ ingredient_id: z.string(), portion_id: z.string() }),
+    ...body(UpdatePortionRequest),
+  },
+  responses: {
+    202: successResponse("Portion updated"),
+    400: errorResponse("Validation error"),
+    401: errorResponse("Not authenticated"),
+    403: errorResponse("Admin only"),
+    404: errorResponse("Portion not found"),
+    409: errorResponse("Unit already exists for this ingredient"),
+  },
+});
+
+registry.registerPath({
+  method: "delete",
+  path: "/api/ingredients/{ingredient_id}/portions/{portion_id}",
+  tags: ingredientsTag,
+  summary: "Delete an ingredient portion (admin only)",
+  security: bearer,
+  request: {
+    params: z.object({ ingredient_id: z.string(), portion_id: z.string() }),
+  },
+  responses: {
+    202: successResponse("Portion deleted"),
+    401: errorResponse("Not authenticated"),
+    403: errorResponse("Admin only"),
+    404: errorResponse("Portion not found"),
   },
 });
 

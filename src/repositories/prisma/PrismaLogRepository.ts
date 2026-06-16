@@ -214,7 +214,7 @@ export class PrismaLogRepository implements ILogRepository {
         protein_per_100g: true,
         carbs_per_100g: true,
         fat_per_100g: true,
-        base_unit_weight: true,
+        portions: { select: { unit: true, gram_weight: true } },
       },
     });
   }
@@ -266,7 +266,7 @@ export class PrismaLogRepository implements ILogRepository {
             protein_per_100g: true,
             carbs_per_100g: true,
             fat_per_100g: true,
-            base_unit_weight: true,
+            portions: { select: { unit: true, gram_weight: true } },
           },
         },
       },

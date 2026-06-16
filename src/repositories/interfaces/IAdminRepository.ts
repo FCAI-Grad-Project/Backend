@@ -45,11 +45,6 @@ export type NameSearchFilter = {
   search?: string;
 };
 
-export type UnitConversionFilter = {
-  from_unit?: string;
-  to_unit?: string;
-};
-
 export interface IAdminRepository {
   // Users
   findUsers(
@@ -119,18 +114,6 @@ export interface IAdminRepository {
   createAllergy(name: string, description?: string): Promise<any>;
   updateAllergy(id: string, name?: string, description?: string): Promise<any>;
   deleteAllergy(id: string): Promise<void>;
-
-  // Unit conversions
-  findUnitConversions(
-    filter: UnitConversionFilter,
-    skip: number,
-    take: number,
-  ): Promise<any[]>;
-  countUnitConversions(filter: UnitConversionFilter): Promise<number>;
-  findUnitConversionById(id: string): Promise<any | null>;
-  createUnitConversion(from: string, to: string, factor: number): Promise<any>;
-  updateUnitConversion(id: string, factor: number): Promise<any>;
-  deleteUnitConversion(id: string): Promise<void>;
 
   // AI interactions
   findAIInteractions(

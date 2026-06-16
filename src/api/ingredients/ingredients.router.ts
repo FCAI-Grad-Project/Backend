@@ -11,7 +11,9 @@ import { validateRequest } from "../../middleware/validateRequest";
 import {
   AddAlternativesSchema,
   CreateIngredientSchema,
+  CreatePortionSchema,
   UpdateIngredientSchema,
+  UpdatePortionSchema,
   type CreateIngredientInput,
   type UpdateIngredientInput,
 } from "../../models/DTOs/ingredient.types";
@@ -259,6 +261,74 @@ ingredients_router.delete(
       res,
       statusCode: StatusCodes.ACCEPTED,
       message: `deleted successfully`,
+    });
+  },
+);
+
+// --- Portions (measurable units) ---
+
+ingredients_router.get(
+  "/:ingredient_id/portions",
+  async (req: Request, res) => {
+    const ingredient_id = req.params.ingredient_id as string;
+    const portions = await ing_service.get_portions(ingredient_id);
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.OK,
+      data: portions,
+    });
+  },
+);
+
+ingredients_router.post(
+  "/:ingredient_id/portions",
+  auth_middleware,
+  onlyAdmin,
+  validateRequest(CreatePortionSchema),
+  async (req: Request, res) => {
+    const ingredient_id = req.params.ingredient_id as string;
+    const portion = await ing_service.create_portion(ingredient_id, req.body);
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.CREATED,
+      data: portion,
+    });
+  },
+);
+
+ingredients_router.put(
+  "/:ingredient_id/portions/:portion_id",
+  auth_middleware,
+  onlyAdmin,
+  validateRequest(UpdatePortionSchema),
+  async (req: Request, res) => {
+    const ingredient_id = req.params.ingredient_id as string;
+    const portion_id = req.params.portion_id as string;
+    const portion = await ing_service.update_portion(
+      ingredient_id,
+      portion_id,
+      req.body,
+    );
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.ACCEPTED,
+      data: portion,
+    });
+  },
+);
+
+ingredients_router.delete(
+  "/:ingredient_id/portions/:portion_id",
+  auth_middleware,
+  onlyAdmin,
+  async (req: Request, res) => {
+    const ingredient_id = req.params.ingredient_id as string;
+    const portion_id = req.params.portion_id as string;
+    await ing_service.delete_portion(ingredient_id, portion_id);
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.ACCEPTED,
+      message: "portion deleted successfully",
     });
   },
 );

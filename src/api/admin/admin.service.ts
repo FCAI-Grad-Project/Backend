@@ -11,7 +11,6 @@ import type {
   MealReportFilter,
   AIInteractionFilter,
   NameSearchFilter,
-  UnitConversionFilter,
 } from "../../repositories/interfaces/IAdminRepository";
 import type { IEmailSender } from "../../interfaces/IEmailSender";
 import type { INotificationService } from "../../interfaces/INotificationService";
@@ -268,42 +267,6 @@ export class AdminService {
     const allergy = await this.repo.findAllergyById(id);
     if (!allergy) throw new NotFoundError(`Allergy ${id} not found`);
     await this.repo.deleteAllergy(id);
-  }
-
-  // --- Unit conversions ----------------------------------------------------
-
-  async get_unit_conversions(
-    page = 1,
-    limit = 10,
-    from_unit?: string,
-    to_unit?: string,
-  ) {
-    const skip = (page - 1) * limit;
-    const filter: UnitConversionFilter = { from_unit, to_unit };
-    const [conversions, total] = await Promise.all([
-      this.repo.findUnitConversions(filter, skip, limit),
-      this.repo.countUnitConversions(filter),
-    ]);
-    return {
-      conversions,
-      meta: buildMeta(page, limit, total),
-    };
-  }
-
-  async create_unit_conversion(from: string, to: string, factor: number) {
-    return this.repo.createUnitConversion(from, to, factor);
-  }
-
-  async update_unit_conversion(id: string, factor: number) {
-    const conv = await this.repo.findUnitConversionById(id);
-    if (!conv) throw new NotFoundError(`Unit conversion ${id} not found`);
-    return this.repo.updateUnitConversion(id, factor);
-  }
-
-  async delete_unit_conversion(id: string) {
-    const conv = await this.repo.findUnitConversionById(id);
-    if (!conv) throw new NotFoundError(`Unit conversion ${id} not found`);
-    await this.repo.deleteUnitConversion(id);
   }
 
   // --- AI Interactions -----------------------------------------------------

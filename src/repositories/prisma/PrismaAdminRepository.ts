@@ -12,7 +12,6 @@ import type {
   MealReportFilter,
   AIInteractionFilter,
   NameSearchFilter,
-  UnitConversionFilter,
 } from "../interfaces/IAdminRepository";
 
 export class PrismaAdminRepository implements IAdminRepository {
@@ -77,13 +76,6 @@ export class PrismaAdminRepository implements IAdminRepository {
   private buildNameSearchWhere(f: NameSearchFilter): { name?: Prisma.StringFilter } {
     if (f.search) return { name: { contains: f.search, mode: "insensitive" } };
     return {};
-  }
-
-  private buildUnitConversionWhere(f: UnitConversionFilter): Prisma.UnitConversionWhereInput {
-    const w: Prisma.UnitConversionWhereInput = {};
-    if (f.from_unit) w.from_unit = { contains: f.from_unit, mode: "insensitive" };
-    if (f.to_unit) w.to_unit = { contains: f.to_unit, mode: "insensitive" };
-    return w;
   }
 
   // --- Users ----------------------------------------------------------------
@@ -389,42 +381,6 @@ export class PrismaAdminRepository implements IAdminRepository {
     await this.db.allergy.delete({ where: { id } });
   }
 
-  // --- Unit conversions ----------------------------------------------------
-
-  findUnitConversions(filter: UnitConversionFilter, skip: number, take: number) {
-    return this.db.unitConversion.findMany({
-      where: this.buildUnitConversionWhere(filter),
-      skip,
-      take,
-      orderBy: [{ from_unit: "asc" }, { to_unit: "asc" }],
-    });
-  }
-
-  countUnitConversions(filter: UnitConversionFilter): Promise<number> {
-    return this.db.unitConversion.count({ where: this.buildUnitConversionWhere(filter) });
-  }
-
-  findUnitConversionById(id: string) {
-    return this.db.unitConversion.findUnique({ where: { id } });
-  }
-
-  createUnitConversion(from: string, to: string, factor: number) {
-    return this.db.unitConversion.create({
-      data: { from_unit: from, to_unit: to, conversion_factor: factor },
-    });
-  }
-
-  updateUnitConversion(id: string, factor: number) {
-    return this.db.unitConversion.update({
-      where: { id },
-      data: { conversion_factor: factor },
-    });
-  }
-
-  async deleteUnitConversion(id: string): Promise<void> {
-    await this.db.unitConversion.delete({ where: { id } });
-  }
-
   // --- AI interactions -----------------------------------------------------
 
   findAIInteractions(filter: AIInteractionFilter, skip: number, take: number) {
@@ -543,7 +499,6 @@ export class PrismaAdminRepository implements IAdminRepository {
                 carbs_per_100g: true,
                 calories_per_100g: true,
                 fiber_per_100g: true,
-                base_unit_weight: true,
               },
             },
           },

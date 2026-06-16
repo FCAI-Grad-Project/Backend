@@ -394,8 +394,6 @@ model Ingredient {
   carbs_per_100g    Float
   calories_per_100g Float
   fiber_per_100g    Float? @default(0)
-  // Weight of 1 standard unit (e.g., 1 medium apple ≈ 182 g)
-  base_unit_weight  Float  @default(1.0)
 
   ingredient_type_id String
   // Restrict: don't allow deleting a type that still has ingredients
@@ -410,6 +408,23 @@ model Ingredient {
   alternatives        IngredientAlternative[]    @relation("MainIngredient")
   alternative_for     IngredientAlternative[]    @relation("AltIngredient")
   favoriteIngredients FavoriteIngredient[]
+  portions            IngredientPortion[]
+}
+
+// A measurable portion for an ingredient: maps a unit label to its weight in
+// grams. Nutrition is always stored per 100g; portions let users log/cook by
+// "piece", "cup", "slice", "ml" (gram_weight = density), etc.
+model IngredientPortion {
+  id            String @id @default(cuid())
+  ingredient_id String
+  // Unit label, e.g. "piece", "medium", "cup", "tbsp", "slice", "ml"
+  unit          String
+  // Weight in grams of exactly 1 of this unit
+  gram_weight   Float
+
+  ingredient Ingredient @relation(fields: [ingredient_id], references: [id], onDelete: Cascade)
+
+  @@unique([ingredient_id, unit])
 }
 
 model MealIngredient {
@@ -507,15 +522,6 @@ model UserAllergy {
   allergy Allergy @relation(fields: [allergy_id], references: [id], onDelete: Cascade)
 
   @@id([user_id, allergy_id])
-}
-
-model UnitConversion {
-  id                String @id @default(cuid())
-  from_unit         String
-  to_unit           String
-  conversion_factor Float
-
-  @@unique([from_unit, to_unit])
 }
 
 // --- SYSTEM & INTERACTION ---

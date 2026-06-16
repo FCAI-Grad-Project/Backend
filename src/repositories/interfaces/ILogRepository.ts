@@ -133,7 +133,7 @@ export interface ILogRepository {
     protein_per_100g: number;
     carbs_per_100g: number;
     fat_per_100g: number;
-    base_unit_weight: number;
+    portions: { unit: string; gram_weight: number }[];
   } | null>;
   addIngredientToLog(user_id: string, date: Date, entry: {
     ingredient_id: string;
@@ -157,7 +157,7 @@ export interface ILogRepository {
       protein_per_100g: number;
       carbs_per_100g: number;
       fat_per_100g: number;
-      base_unit_weight: number;
+      portions: { unit: string; gram_weight: number }[];
     } | null;
   } | null>;
   updateIngredientLogEntry(user_id: string, date: Date, id: string, updates: {

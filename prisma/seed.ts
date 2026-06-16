@@ -58,7 +58,6 @@ interface IngredientEntry {
   fat_per_100g: number;
   carbs_per_100g: number;
   fiber_per_100g: number;
-  base_unit_weight: number;
 }
 
 interface ProductEntry extends IngredientEntry {
@@ -383,38 +382,7 @@ async function main() {
   console.log(`✅ ${tags.length} tags`);
 
   // ----------------------------------------------------------------
-  // 6. UNIT CONVERSIONS
-  // ----------------------------------------------------------------
-  const conversions = [
-    { from_unit: "kg", to_unit: "g", conversion_factor: 1000 },
-    { from_unit: "g", to_unit: "kg", conversion_factor: 0.001 },
-    { from_unit: "lb", to_unit: "g", conversion_factor: 453.592 },
-    { from_unit: "g", to_unit: "lb", conversion_factor: 0.00220462 },
-    { from_unit: "oz", to_unit: "g", conversion_factor: 28.3495 },
-    { from_unit: "g", to_unit: "oz", conversion_factor: 0.035274 },
-    { from_unit: "cup", to_unit: "ml", conversion_factor: 240 },
-    { from_unit: "ml", to_unit: "cup", conversion_factor: 0.00416667 },
-    { from_unit: "tbsp", to_unit: "ml", conversion_factor: 15 },
-    { from_unit: "tsp", to_unit: "ml", conversion_factor: 5 },
-    { from_unit: "l", to_unit: "ml", conversion_factor: 1000 },
-    { from_unit: "ml", to_unit: "l", conversion_factor: 0.001 },
-  ];
-
-  await Promise.all(
-    conversions.map((c) =>
-      prisma.unitConversion.upsert({
-        where: {
-          from_unit_to_unit: { from_unit: c.from_unit, to_unit: c.to_unit },
-        },
-        update: {},
-        create: c,
-      }),
-    ),
-  );
-  console.log(`✅ ${conversions.length} unit conversions`);
-
-  // ----------------------------------------------------------------
-  // 7. INGREDIENTS (from JSON files)
+  // 6. INGREDIENTS (from JSON files)
   // ----------------------------------------------------------------
   const ingredientsRaw: IngredientEntry[] = JSON.parse(
     fs.readFileSync(path.resolve("data", "ingredients.json"), "utf-8"),
@@ -431,7 +399,6 @@ async function main() {
     fat_per_100g: item.fat_per_100g,
     carbs_per_100g: item.carbs_per_100g,
     fiber_per_100g: item.fiber_per_100g,
-    base_unit_weight: item.base_unit_weight,
     created_by: admin.id,
   }));
 
@@ -445,7 +412,6 @@ async function main() {
     fat_per_100g: item.fat_per_100g,
     carbs_per_100g: item.carbs_per_100g,
     fiber_per_100g: item.fiber_per_100g,
-    base_unit_weight: item.base_unit_weight,
     created_by: admin.id,
   }));
 

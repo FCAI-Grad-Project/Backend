@@ -3,8 +3,15 @@ import type { IStorageService } from "../../interfaces/IStorageService";
 import type {
   CreateIngredientInput,
   UpdateIngredientInput,
+  CreatePortionInput,
+  UpdatePortionInput,
 } from "../../models/DTOs/ingredient.types";
-import { AppError, BadRequestError, NotFoundError } from "../../errors/app.error";
+import {
+  AppError,
+  BadRequestError,
+  ConflictError,
+  NotFoundError,
+} from "../../errors/app.error";
 import { StatusCodes } from "http-status-codes";
 import { MEAL_BUCKET } from "../../lib/s3";
 import { buildMeta } from "../../utils/paginate";
@@ -140,6 +147,58 @@ export class IngredientService {
       throw new NotFoundError(`ingredient id: ${ingredient_id} not found`);
     }
     await this.repo.deleteFavorite(user_id, ingredient_id);
+  }
+
+  // --- Portions (measurable units) ---
+
+  async get_portions(ingredient_id: string) {
+    const ingredient = await this.repo.findById(ingredient_id);
+    if (!ingredient) {
+      throw new NotFoundError(`ingredient id: ${ingredient_id} not found`);
+    }
+    return this.repo.findPortions(ingredient_id);
+  }
+
+  async create_portion(ingredient_id: string, data: CreatePortionInput) {
+    const ingredient = await this.repo.findById(ingredient_id);
+    if (!ingredient) {
+      throw new NotFoundError(`ingredient id: ${ingredient_id} not found`);
+    }
+    const existing = await this.repo.findPortions(ingredient_id);
+    if (existing.some((p) => p.unit === data.unit)) {
+      throw new ConflictError(
+        `a portion with unit "${data.unit}" already exists for this ingredient`,
+      );
+    }
+    return this.repo.createPortion(ingredient_id, data);
+  }
+
+  async update_portion(
+    ingredient_id: string,
+    portion_id: string,
+    data: UpdatePortionInput,
+  ) {
+    const portion = await this.repo.findPortionById(portion_id);
+    if (!portion || portion.ingredient_id !== ingredient_id) {
+      throw new NotFoundError(`portion id: ${portion_id} not found`);
+    }
+    if (data.unit && data.unit !== portion.unit) {
+      const existing = await this.repo.findPortions(ingredient_id);
+      if (existing.some((p) => p.unit === data.unit)) {
+        throw new ConflictError(
+          `a portion with unit "${data.unit}" already exists for this ingredient`,
+        );
+      }
+    }
+    return this.repo.updatePortion(portion_id, data);
+  }
+
+  async delete_portion(ingredient_id: string, portion_id: string) {
+    const portion = await this.repo.findPortionById(portion_id);
+    if (!portion || portion.ingredient_id !== ingredient_id) {
+      throw new NotFoundError(`portion id: ${portion_id} not found`);
+    }
+    await this.repo.deletePortion(portion_id);
   }
 
   async get_users_history(

@@ -1,4 +1,5 @@
 import z from "zod";
+import { PORTION_UNITS } from "../../utils/nutrition";
 
 export interface IngredientTypeResp {
   id: string;
@@ -11,6 +12,12 @@ export interface IngredientAlternativeResp {
   calories_per_100g: number;
 }
 
+export interface IngredientPortionResp {
+  id: string;
+  unit: string;
+  gram_weight: number;
+}
+
 export interface IngredientResp {
   id: string;
   name: string;
@@ -21,10 +28,9 @@ export interface IngredientResp {
   carbs_per_100g: number;
   calories_per_100g: number;
 
-  base_unit_weight: number;
-
   type: IngredientTypeResp;
   alternatives: IngredientAlternativeResp[];
+  portions: IngredientPortionResp[];
 }
 
 // schema
@@ -39,8 +45,6 @@ const IngredientBaseSchema = z.object({
   fat_per_100g: z.number().nonnegative(),
   carbs_per_100g: z.number().nonnegative(),
   calories_per_100g: z.number().nonnegative(),
-
-  base_unit_weight: z.number().positive().optional().default(1.0),
 
   ingredient_type_id: z.string().cuid("Invalid ingredient type ID"),
 
@@ -66,3 +70,27 @@ export const AddAlternativesSchema = z.object({
 });
 
 export type CreateAltIngredientInput = z.infer<typeof AddAlternativesSchema>;
+
+// --- Portions (measurable units) ---
+
+// Portions only cover ingredient-dependent units. Mass units (g/kg/oz/lb)
+// convert by a fixed factor in code and must never be stored as a portion.
+const PortionUnitSchema = z.enum(PORTION_UNITS, {
+  message: `Unit must be one of: ${PORTION_UNITS.join(", ")}`,
+});
+
+export const CreatePortionSchema = z.object({
+  unit: PortionUnitSchema,
+  gram_weight: z.number().positive("gram_weight must be greater than 0"),
+});
+export type CreatePortionInput = z.infer<typeof CreatePortionSchema>;
+
+export const UpdatePortionSchema = z
+  .object({
+    unit: PortionUnitSchema.optional(),
+    gram_weight: z.number().positive("gram_weight must be greater than 0").optional(),
+  })
+  .refine((d) => d.unit !== undefined || d.gram_weight !== undefined, {
+    message: "At least one of unit or gram_weight is required",
+  });
+export type UpdatePortionInput = z.infer<typeof UpdatePortionSchema>;

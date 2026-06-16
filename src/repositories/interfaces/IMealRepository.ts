@@ -209,6 +209,7 @@ export interface IMealRepository {
       protein_per_100g: number;
       carbs_per_100g: number;
       fat_per_100g: number;
+      portions: { unit: string; gram_weight: number }[];
     }>
   >;
   findUserById(user_id: string): Promise<{ id: string; role: Role } | null>;

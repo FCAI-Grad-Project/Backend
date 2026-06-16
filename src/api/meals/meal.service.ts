@@ -25,6 +25,7 @@ import type { IMealApprovalPublisher } from "../../interfaces/IMealApprovalPubli
 import { env } from "../../config/env";
 import logger from "../../utils/logger";
 import { buildMeta } from "../../utils/paginate";
+import { resolveGrams, macrosForGrams } from "../../utils/nutrition";
 
 export class MealService {
   constructor(
@@ -199,15 +200,16 @@ export class MealService {
       calc_fat = 0;
     const contributions = (meal.ingredients ?? []).map((ing) => {
       const record = ingredientMap.get(ing.ingredient_id)!;
-      const factor = ing.quantity / 100;
+      const grams = resolveGrams(ing.quantity, ing.unit, record);
+      const macros = macrosForGrams(record, grams);
       const c = {
         ingredient_id: ing.ingredient_id,
         quantity: ing.quantity,
         unit: ing.unit,
-        calories_contribution: record.calories_per_100g * factor,
-        protein_contribution: record.protein_per_100g * factor,
-        carb_contribution: record.carbs_per_100g * factor,
-        fat_contribution: record.fat_per_100g * factor,
+        calories_contribution: macros.calories,
+        protein_contribution: macros.protein,
+        carb_contribution: macros.carbs,
+        fat_contribution: macros.fat,
       };
       calc_protein += c.protein_contribution;
       calc_carb += c.carb_contribution;
@@ -269,15 +271,16 @@ export class MealService {
 
       contributions = meal.ingredients.map((ing) => {
         const record = ingredientMap.get(ing.ingredient_id)!;
-        const factor = ing.quantity / 100;
+        const grams = resolveGrams(ing.quantity, ing.unit, record);
+        const macros = macrosForGrams(record, grams);
         return {
           ingredient_id: ing.ingredient_id,
           quantity: ing.quantity,
           unit: ing.unit,
-          calories_contribution: record.calories_per_100g * factor,
-          protein_contribution: record.protein_per_100g * factor,
-          carb_contribution: record.carbs_per_100g * factor,
-          fat_contribution: record.fat_per_100g * factor,
+          calories_contribution: macros.calories,
+          protein_contribution: macros.protein,
+          carb_contribution: macros.carbs,
+          fat_contribution: macros.fat,
         };
       }) as any;
     }

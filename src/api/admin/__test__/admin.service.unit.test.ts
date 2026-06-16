@@ -53,6 +53,20 @@ function makeRepo(): IAdminRepository {
     countDailyLogs:          mock(async () => 0),
     countChatSessions:       mock(async () => 0),
     findMealDetail:          mock(async () => null),
+    findUserByEmail:         mock(async () => null),
+    createUser:              mock(async () => ({})),
+    findMealForDelete:       mock(async () => null),
+    deleteMeal:              mock(async () => undefined),
+    resolveReport:           mock(async () => undefined),
+    getDailyActive:          mock(async () => []),
+    getPublicMealsCreated:   mock(async () => []),
+    getTopReportedMeals:     mock(async () => []),
+    createAuditLog:          mock(async () => undefined),
+    findAuditLogs:           mock(async () => []),
+    countAuditLogs:          mock(async () => 0),
+    createEmailHistory:      mock(async () => undefined),
+    findEmailHistory:        mock(async () => []),
+    countEmailHistory:       mock(async () => 0),
   } as unknown as IAdminRepository;
 }
 
@@ -60,9 +74,11 @@ const mockEmail: IEmailSender = mock(async () => undefined);
 const mockNotifications: INotificationService = {
   send_notification: mock(async () => undefined),
 } as any;
+const mockStorage = { delete: mock(async () => undefined) } as any;
+const actor = { admin_id: "admin-1" };
 
 function makeService(repo: IAdminRepository, incrementTokenVersion = mock(async () => undefined)) {
-  return new AdminService(repo, mockEmail, mockNotifications, incrementTokenVersion);
+  return new AdminService(repo, mockEmail, mockNotifications, incrementTokenVersion, mockStorage);
 }
 
 // --- update_user_role ------------------------------------------------------
@@ -73,7 +89,7 @@ describe("AdminService.update_user_role", () => {
     const incrementTokenVersion = mock(async () => undefined);
     const svc = makeService(repo, incrementTokenVersion);
 
-    await svc.update_user_role("admin-1", "user-2", Role.USER);
+    await svc.update_user_role("user-2", Role.USER, actor);
 
     expect(repo.updateUserRole).toHaveBeenCalledWith("user-2", Role.USER);
     expect(incrementTokenVersion).toHaveBeenCalledWith("user-2");
@@ -85,15 +101,15 @@ describe("AdminService.update_user_role", () => {
     const incrementTokenVersion = mock(async () => undefined);
     const svc = makeService(repo, incrementTokenVersion);
 
-    await expect(svc.update_user_role("admin-1", "ghost", Role.USER)).rejects.toThrow();
+    await expect(svc.update_user_role("ghost", Role.USER, actor)).rejects.toThrow();
     expect(incrementTokenVersion).not.toHaveBeenCalled();
   });
 
   it("throws when admin tries to change their own role", async () => {
     const svc = makeService(makeRepo());
-    await expect(svc.update_user_role("same-id", "same-id", Role.USER)).rejects.toThrow(
-      "Cannot change your own role",
-    );
+    await expect(
+      svc.update_user_role("same-id", Role.USER, { admin_id: "same-id" }),
+    ).rejects.toThrow("Cannot change your own role");
   });
 });
 
@@ -105,7 +121,7 @@ describe("AdminService.update_user_status", () => {
     const incrementTokenVersion = mock(async () => undefined);
     const svc = makeService(repo, incrementTokenVersion);
 
-    await svc.update_user_status("user-2", AccountStatus.SUSPENDED);
+    await svc.update_user_status("user-2", AccountStatus.SUSPENDED, actor);
 
     expect(repo.updateUserStatus).toHaveBeenCalledWith("user-2", AccountStatus.SUSPENDED);
     expect(incrementTokenVersion).toHaveBeenCalledWith("user-2");
@@ -116,7 +132,7 @@ describe("AdminService.update_user_status", () => {
     const incrementTokenVersion = mock(async () => undefined);
     const svc = makeService(repo, incrementTokenVersion);
 
-    await svc.update_user_status("user-2", AccountStatus.ACTIVE);
+    await svc.update_user_status("user-2", AccountStatus.ACTIVE, actor);
 
     expect(repo.updateUserStatus).toHaveBeenCalledWith("user-2", AccountStatus.ACTIVE);
     expect(incrementTokenVersion).not.toHaveBeenCalled();
@@ -127,7 +143,7 @@ describe("AdminService.update_user_status", () => {
     const incrementTokenVersion = mock(async () => undefined);
     const svc = makeService(repo, incrementTokenVersion);
 
-    await svc.update_user_status("user-2", AccountStatus.PENDING_VERIFICATION);
+    await svc.update_user_status("user-2", AccountStatus.PENDING_VERIFICATION, actor);
 
     expect(incrementTokenVersion).not.toHaveBeenCalled();
   });

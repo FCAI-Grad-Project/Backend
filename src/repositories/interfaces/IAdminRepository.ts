@@ -1,4 +1,5 @@
 import type { AccountStatus, Role } from "../../models/enums";
+import type { AuditAction } from "@prisma/client";
 
 export type AdminUserListItem = {
   id: string;
@@ -45,6 +46,29 @@ export type NameSearchFilter = {
   search?: string;
 };
 
+export type AuditLogFilter = {
+  action?: AuditAction;
+  search?: string;
+};
+
+export type AuditLogInput = {
+  admin_id: string;
+  action: AuditAction;
+  resource_type: string;
+  resource_id?: string;
+  resource_label?: string;
+  ip?: string;
+};
+
+export type EmailHistoryInput = {
+  subject: string;
+  target: string;
+  recipient_count: number;
+  created_by?: string;
+};
+
+export type DateCountBucket = { date: Date; count: bigint };
+
 export interface IAdminRepository {
   // Users
   findUsers(
@@ -58,11 +82,28 @@ export interface IAdminRepository {
   updateUserRole(user_id: string, role: Role): Promise<any>;
   deleteUser(user_id: string): Promise<void>;
   findUserEmail(user_id: string): Promise<{ email: string } | null>;
+  findUserByEmail(email: string): Promise<{ id: string } | null>;
+  createUser(data: {
+    email: string;
+    hashed_password: string;
+    role: Role;
+    account_status: AccountStatus;
+  }): Promise<{
+    id: string;
+    email: string;
+    role: Role;
+    account_status: AccountStatus;
+    created_at: Date;
+  }>;
 
   // Meals (admin view)
   findMeals(filter: MealFilter, skip: number, take: number): Promise<any[]>;
   countMeals(filter: MealFilter): Promise<number>;
   findMealById(meal_id: string): Promise<{ id: string; name: string } | null>;
+  findMealForDelete(
+    meal_id: string,
+  ): Promise<{ id: string; name: string; image_key: string | null } | null>;
+  deleteMeal(meal_id: string): Promise<void>;
   findPendingPublicRequest(meal_id: string): Promise<{ id: string } | null>;
   approveMeal(params: {
     meal_id: string;
@@ -81,6 +122,11 @@ export interface IAdminRepository {
   ): Promise<any[]>;
   countMealReports(filter: MealReportFilter): Promise<number>;
   deleteReport(user_id: string, meal_id: string): Promise<void>;
+  resolveReport(
+    user_id: string,
+    meal_id: string,
+    admin_id: string,
+  ): Promise<void>;
   findReport(user_id: string, meal_id: string): Promise<any | null>;
 
   // Sessions
@@ -126,6 +172,25 @@ export interface IAdminRepository {
   // Analytics
   getUserGrowth(since: Date, trunc: string): Promise<UserGrowthBucket[]>;
   getMealTypeDistribution(): Promise<MealTypeGroup[]>;
+  getDailyActive(since: Date): Promise<DateCountBucket[]>;
+  getPublicMealsCreated(since: Date): Promise<DateCountBucket[]>;
+  getTopReportedMeals(
+    limit: number,
+  ): Promise<{ name: string; report_count: number }[]>;
+
+  // Audit log
+  createAuditLog(entry: AuditLogInput): Promise<void>;
+  findAuditLogs(
+    filter: AuditLogFilter,
+    skip: number,
+    take: number,
+  ): Promise<any[]>;
+  countAuditLogs(filter: AuditLogFilter): Promise<number>;
+
+  // Email history
+  createEmailHistory(entry: EmailHistoryInput): Promise<void>;
+  findEmailHistory(skip: number, take: number): Promise<any[]>;
+  countEmailHistory(): Promise<number>;
 
   // Per-user stats (parallel counts)
   getUserStatCounts(user_id: string): Promise<{

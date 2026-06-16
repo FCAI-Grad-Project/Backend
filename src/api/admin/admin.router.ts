@@ -10,10 +10,16 @@ import {
 import {
   AdminUsersQuerySchema,
   ApproveMealSchema,
+  AnalyticsDaysQuerySchema,
+  AnalyticsLimitQuerySchema,
+  AuditLogQuerySchema,
   BroadcastEmailSchema,
   BroadcastNotificationSchema,
   CreateAllergySchema,
   CreateIngredientTypeSchema,
+  CreateUserSchema,
+  RejectMealSchema,
+  ResolveReportSchema,
   SendEmailSchema,
   SendNotificationSchema,
   UpdateAllergySchema,
@@ -23,10 +29,15 @@ import {
   UserGrowthQuerySchema,
   type AdminUsersQueryType,
   type ApproveMealType,
+  type AnalyticsDaysQueryType,
+  type AnalyticsLimitQueryType,
+  type AuditLogQueryType,
   type BroadcastEmailType,
   type BroadcastNotificationType,
   type CreateAllergyType,
   type CreateIngredientTypeType,
+  type CreateUserType,
+  type RejectMealType,
   type SendEmailType,
   type SendNotificationType,
   type UpdateAllergyType,
@@ -40,6 +51,7 @@ import { AdminService } from "./admin.service";
 import { PrismaAdminRepository } from "../../repositories/prisma/PrismaAdminRepository";
 import { ReminderNotificationService } from "../../lib/notification.adapter";
 import { PrismaUserRepository } from "../../repositories/prisma/PrismaUserRepository";
+import { S3StorageService } from "../../lib/s3.adapter";
 import { sendEmail } from "../../queues/email.publisher";
 import { db } from "../../lib/db";
 import { increment_token_version } from "../../lib/redis";
@@ -51,7 +63,11 @@ const admin_service = new AdminService(
   sendEmail,
   new ReminderNotificationService(new PrismaUserRepository(db)),
   increment_token_version,
+  new S3StorageService(),
 );
+
+/** Extracts the acting admin + request IP for audit logging. */
+const actorOf = (req: Request) => ({ admin_id: req.user!.id, ip: req.ip });
 
 admin_router.use(auth_middleware);
 admin_router.use(onlyAdmin);
@@ -84,6 +100,23 @@ admin_router.get(
   },
 );
 
+admin_router.post(
+  "/users",
+  validateRequest(CreateUserSchema),
+  async (req: Request, res) => {
+    const input = req.body as CreateUserType;
+
+    const user = await admin_service.create_user(input, actorOf(req));
+
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.CREATED,
+      data: user,
+      message: "User created",
+    });
+  },
+);
+
 admin_router.get("/users/:user_id", async (req, res) => {
   const user_id = req.params.user_id;
   const user = await admin_service.get_user_by_id(user_id);
@@ -97,7 +130,11 @@ admin_router.patch(
     const user_id = req.params.user_id as string;
     const { status } = req.body as UpdateUserStatusType;
 
-    const user = await admin_service.update_user_status(user_id, status);
+    const user = await admin_service.update_user_status(
+      user_id,
+      status,
+      actorOf(req),
+    );
 
     return sendSuccess({
       res,
@@ -112,11 +149,14 @@ admin_router.patch(
   "/users/:user_id/role",
   validateRequest(UpdateUserRoleSchema),
   async (req: Request, res) => {
-    const admin_id = req.user!.id;
     const user_id = req.params.user_id as string;
     const { role } = req.body as UpdateUserRoleType;
 
-    const user = await admin_service.update_user_role(admin_id, user_id, role);
+    const user = await admin_service.update_user_role(
+      user_id,
+      role,
+      actorOf(req),
+    );
 
     return sendSuccess({
       res,
@@ -128,10 +168,9 @@ admin_router.patch(
 );
 
 admin_router.delete("/users/:user_id", async (req: Request, res) => {
-  const admin_id = req.user!.id;
   const user_id = req.params.user_id as string;
 
-  await admin_service.delete_user(admin_id, user_id);
+  await admin_service.delete_user(user_id, actorOf(req));
 
   return sendSuccess({
     res,
@@ -205,7 +244,6 @@ admin_router.patch(
   validateRequest(ApproveMealSchema),
   async (req: Request, res) => {
     const meal_id = req.params.meal_id as string;
-    const admin_id = req.user!.id;
     const { is_public, is_approved, rejection_reason } =
       req.body as ApproveMealType;
 
@@ -213,7 +251,7 @@ admin_router.patch(
       meal_id,
       is_public,
       is_approved,
-      admin_id,
+      actorOf(req),
       rejection_reason,
     );
 
@@ -225,6 +263,40 @@ admin_router.patch(
     });
   },
 );
+
+admin_router.patch(
+  "/meals/:meal_id/reject",
+  validateRequest(RejectMealSchema),
+  async (req: Request, res) => {
+    const meal_id = req.params.meal_id as string;
+    const { rejection_reason } = req.body as RejectMealType;
+
+    const meal = await admin_service.reject_meal(
+      meal_id,
+      actorOf(req),
+      rejection_reason,
+    );
+
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.OK,
+      data: meal,
+      message: "Meal rejected",
+    });
+  },
+);
+
+admin_router.delete("/meals/:meal_id", async (req: Request, res) => {
+  const meal_id = req.params.meal_id as string;
+
+  await admin_service.delete_meal(meal_id, actorOf(req));
+
+  return sendSuccess({
+    res,
+    statusCode: StatusCodes.OK,
+    message: "Meal deleted",
+  });
+});
 
 // --- Ingredient Types ------------------------------------------------------
 
@@ -343,15 +415,31 @@ admin_router.get(
   },
 );
 
-admin_router.delete("/reports/:user_id/:meal_id", async (req, res) => {
-  const { user_id, meal_id } = req.params;
-  await admin_service.dismiss_report(user_id, meal_id);
+admin_router.delete("/reports/:user_id/:meal_id", async (req: Request, res) => {
+  const user_id = req.params.user_id as string;
+  const meal_id = req.params.meal_id as string;
+  await admin_service.dismiss_report(user_id, meal_id, actorOf(req));
   return sendSuccess({
     res,
     statusCode: StatusCodes.OK,
     message: "Report dismissed",
   });
 });
+
+admin_router.patch(
+  "/reports/:user_id/:meal_id",
+  validateRequest(ResolveReportSchema),
+  async (req: Request, res) => {
+    const user_id = req.params.user_id as string;
+    const meal_id = req.params.meal_id as string;
+    await admin_service.resolve_report(user_id, meal_id, actorOf(req));
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.OK,
+      message: "Report resolved",
+    });
+  },
+);
 
 // --- AI Interactions -------------------------------------------------------
 
@@ -388,6 +476,76 @@ admin_router.get("/analytics/meal-distribution", async (_req, res) => {
   const result = await admin_service.get_meal_distribution();
   return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
 });
+
+admin_router.get(
+  "/analytics/daily-active",
+  validateRequest(AnalyticsDaysQuerySchema, "query"),
+  async (req, res) => {
+    const { days } = req.parsed.query as AnalyticsDaysQueryType;
+    const result = await admin_service.get_daily_active(days);
+    return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+  },
+);
+
+admin_router.get(
+  "/analytics/public-meals",
+  validateRequest(AnalyticsDaysQuerySchema, "query"),
+  async (req, res) => {
+    const { days } = req.parsed.query as AnalyticsDaysQueryType;
+    const result = await admin_service.get_public_meals(days);
+    return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+  },
+);
+
+admin_router.get(
+  "/analytics/top-reported-meals",
+  validateRequest(AnalyticsLimitQuerySchema, "query"),
+  async (req, res) => {
+    const { limit } = req.parsed.query as AnalyticsLimitQueryType;
+    const result = await admin_service.get_top_reported_meals(limit);
+    return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+  },
+);
+
+admin_router.get(
+  "/analytics/recent-activity",
+  validateRequest(AnalyticsLimitQuerySchema, "query"),
+  async (req, res) => {
+    const { limit } = req.parsed.query as AnalyticsLimitQueryType;
+    const result = await admin_service.get_recent_activity(limit);
+    return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+  },
+);
+
+// --- Audit Log -------------------------------------------------------------
+
+admin_router.get(
+  "/audit-logs",
+  validateRequest(AuditLogQuerySchema, "query"),
+  async (req, res) => {
+    const { page, limit, action, search } = req.parsed
+      .query as AuditLogQueryType;
+    const result = await admin_service.get_audit_logs(
+      page,
+      limit,
+      action,
+      search,
+    );
+    return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+  },
+);
+
+// --- Email History ---------------------------------------------------------
+
+admin_router.get(
+  "/emails",
+  validateRequest(PaginationSchema, "query"),
+  async (req, res) => {
+    const { page, limit } = req.parsed.query as PaginationType;
+    const result = await admin_service.get_email_history(page, limit);
+    return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+  },
+);
 
 // --- Per-User Sub-Resources ------------------------------------------------
 
@@ -437,7 +595,12 @@ admin_router.post(
   async (req: Request, res) => {
     const { user_id, subject, body } = req.body as SendEmailType;
 
-    const result = await admin_service.send_admin_email(user_id, subject, body);
+    const result = await admin_service.send_admin_email(
+      user_id,
+      subject,
+      body,
+      actorOf(req),
+    );
     return sendSuccess({
       res,
       statusCode: StatusCodes.OK,
@@ -457,6 +620,7 @@ admin_router.post(
       user_id,
       title,
       body,
+      actorOf(req),
       data,
     );
     return sendSuccess({
@@ -479,6 +643,7 @@ admin_router.post(
       title,
       body,
       target,
+      actorOf(req),
       user_ids,
     );
     return sendSuccess({
@@ -500,6 +665,7 @@ admin_router.post(
       subject,
       body,
       target,
+      actorOf(req),
       user_ids,
     );
     return sendSuccess({

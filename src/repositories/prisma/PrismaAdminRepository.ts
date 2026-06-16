@@ -2,6 +2,7 @@ import {
   type PrismaClient,
   type AccountStatus,
   MealPublicRequestStatus,
+  MealReportStatus,
   type Prisma,
   type Role,
 } from "@prisma/client";
@@ -12,6 +13,9 @@ import type {
   MealReportFilter,
   AIInteractionFilter,
   NameSearchFilter,
+  AuditLogFilter,
+  AuditLogInput,
+  EmailHistoryInput,
 } from "../interfaces/IAdminRepository";
 
 export class PrismaAdminRepository implements IAdminRepository {
@@ -138,6 +142,31 @@ export class PrismaAdminRepository implements IAdminRepository {
     });
   }
 
+  findUserByEmail(email: string) {
+    return this.db.user.findUnique({
+      where: { email },
+      select: { id: true },
+    });
+  }
+
+  createUser(data: {
+    email: string;
+    hashed_password: string;
+    role: Role;
+    account_status: AccountStatus;
+  }) {
+    return this.db.user.create({
+      data,
+      select: {
+        id: true,
+        email: true,
+        role: true,
+        account_status: true,
+        created_at: true,
+      },
+    });
+  }
+
   findUserCreatedAt(user_id: string) {
     return this.db.user.findUnique({
       where: { id: user_id },
@@ -189,7 +218,14 @@ export class PrismaAdminRepository implements IAdminRepository {
         tags: { include: { tag: true } },
         creator: { select: { id: true, email: true, role: true } },
         visibility: true,
-        _count: { select: { favorites: true, mealReports: true } },
+        publicRequests: {
+          orderBy: { requested_at: "desc" },
+          take: 1,
+          select: { status: true },
+        },
+        _count: {
+          select: { favorites: true, mealReports: true, ingredients: true },
+        },
       },
     });
   }
@@ -203,6 +239,17 @@ export class PrismaAdminRepository implements IAdminRepository {
       where: { id: meal_id },
       select: { id: true, name: true },
     });
+  }
+
+  findMealForDelete(meal_id: string) {
+    return this.db.meal.findUnique({
+      where: { id: meal_id },
+      select: { id: true, name: true, image_key: true },
+    });
+  }
+
+  async deleteMeal(meal_id: string): Promise<void> {
+    await this.db.meal.delete({ where: { id: meal_id } });
   }
 
   findPendingPublicRequest(meal_id: string) {
@@ -285,6 +332,21 @@ export class PrismaAdminRepository implements IAdminRepository {
   async deleteReport(user_id: string, meal_id: string): Promise<void> {
     await this.db.mealReport.delete({
       where: { user_id_meal_id: { user_id, meal_id } },
+    });
+  }
+
+  async resolveReport(
+    user_id: string,
+    meal_id: string,
+    admin_id: string,
+  ): Promise<void> {
+    await this.db.mealReport.update({
+      where: { user_id_meal_id: { user_id, meal_id } },
+      data: {
+        status: MealReportStatus.RESOLVED,
+        resolved_at: new Date(),
+        resolved_by: admin_id,
+      },
     });
   }
 
@@ -408,6 +470,109 @@ export class PrismaAdminRepository implements IAdminRepository {
 
   async getMealTypeDistribution() {
     return this.db.meal.groupBy({ by: ["type"], _count: { type: true } });
+  }
+
+  getDailyActive(since: Date): Promise<{ date: Date; count: bigint }[]> {
+    return this.db.$queryRaw`
+      SELECT date_trunc('day', date) AS date, COUNT(DISTINCT user_id)::bigint AS count
+      FROM "DailyLog" WHERE date >= ${since} GROUP BY 1 ORDER BY 1 ASC
+    `;
+  }
+
+  getPublicMealsCreated(since: Date): Promise<{ date: Date; count: bigint }[]> {
+    return this.db.$queryRaw`
+      SELECT date_trunc('day', requested_at AT TIME ZONE 'UTC') AS date, COUNT(*)::bigint AS count
+      FROM "MealPublicRequest"
+      WHERE status IN ('APPROVED', 'AUTO_APPROVED') AND requested_at >= ${since}
+      GROUP BY 1 ORDER BY 1 ASC
+    `;
+  }
+
+  async getTopReportedMeals(limit: number) {
+    const groups = await this.db.mealReport.groupBy({
+      by: ["meal_id"],
+      _count: { meal_id: true },
+      orderBy: { _count: { meal_id: "desc" } },
+      take: limit,
+    });
+    const meals = await this.db.meal.findMany({
+      where: { id: { in: groups.map((g) => g.meal_id) } },
+      select: { id: true, name: true },
+    });
+    const nameById = new Map(meals.map((m) => [m.id, m.name]));
+    return groups.map((g) => ({
+      name: nameById.get(g.meal_id) ?? "(deleted meal)",
+      report_count: g._count.meal_id,
+    }));
+  }
+
+  // --- Audit log ------------------------------------------------------------
+
+  private buildAuditWhere(f: AuditLogFilter): Prisma.AuditLogWhereInput {
+    const w: Prisma.AuditLogWhereInput = {};
+    if (f.action) w.action = f.action;
+    if (f.search)
+      w.OR = [
+        { resource_label: { contains: f.search, mode: "insensitive" } },
+        { admin: { email: { contains: f.search, mode: "insensitive" } } },
+      ];
+    return w;
+  }
+
+  async createAuditLog(entry: AuditLogInput): Promise<void> {
+    await this.db.auditLog.create({
+      data: {
+        admin_id: entry.admin_id,
+        action: entry.action,
+        resource_type: entry.resource_type,
+        resource_id: entry.resource_id ?? null,
+        resource_label: entry.resource_label ?? null,
+        ip: entry.ip ?? null,
+      },
+    });
+  }
+
+  findAuditLogs(filter: AuditLogFilter, skip: number, take: number) {
+    return this.db.auditLog.findMany({
+      where: this.buildAuditWhere(filter),
+      skip,
+      take,
+      orderBy: { created_at: "desc" },
+      include: {
+        admin: {
+          select: { email: true, profile: { select: { name: true } } },
+        },
+      },
+    });
+  }
+
+  countAuditLogs(filter: AuditLogFilter): Promise<number> {
+    return this.db.auditLog.count({ where: this.buildAuditWhere(filter) });
+  }
+
+  // --- Email history --------------------------------------------------------
+
+  async createEmailHistory(entry: EmailHistoryInput): Promise<void> {
+    await this.db.emailHistory.create({
+      data: {
+        subject: entry.subject,
+        target: entry.target,
+        recipient_count: entry.recipient_count,
+        created_by: entry.created_by ?? null,
+      },
+    });
+  }
+
+  findEmailHistory(skip: number, take: number) {
+    return this.db.emailHistory.findMany({
+      skip,
+      take,
+      orderBy: { sent_at: "desc" },
+    });
+  }
+
+  countEmailHistory(): Promise<number> {
+    return this.db.emailHistory.count();
   }
 
   async getUserStatCounts(user_id: string) {

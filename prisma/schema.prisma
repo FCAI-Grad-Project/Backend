@@ -115,6 +115,36 @@ enum FoodDetectionStatus {
   completed
   failed
 }
+
+enum MealReportStatus {
+  PENDING
+  RESOLVED
+}
+
+enum AuditAction {
+  USER_CREATED
+  USER_SUSPENDED
+  USER_UNSUSPENDED
+  USER_DELETED
+  USER_ROLE_CHANGED
+  MEAL_APPROVED
+  MEAL_REJECTED
+  MEAL_DELETED
+  REPORT_RESOLVED
+  REPORT_DISMISSED
+  INGREDIENT_CREATED
+  INGREDIENT_UPDATED
+  INGREDIENT_DELETED
+  NOTIFICATION_SENT
+  EMAIL_SENT
+}
+
+enum EmailStatus {
+  SENT
+  FAILED
+  PENDING
+}
+
 // --- USER MANAGEMENT ---
 
 model User {
@@ -153,6 +183,7 @@ model User {
   device_tokens   DeviceToken[]
   meal_requests   MealPublicRequest[] @relation("MealRequester")
   meal_rejections MealPublicRequest[] @relation("MealRejector")
+  audit_logs      AuditLog[]
 
   @@index([email])
   
@@ -637,10 +668,41 @@ model MealReport {
   type   MealReportReason
   reason String?
 
+  status      MealReportStatus @default(PENDING)
+  resolved_at DateTime?
+  resolved_by String? // admin user id (no FK)
+
   user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
   meal Meal @relation(fields: [meal_id], references: [id], onDelete: Cascade)
 
   @@id([user_id, meal_id])
+}
+
+model AuditLog {
+  id             String      @id @default(cuid())
+  admin_id       String?
+  admin          User?       @relation(fields: [admin_id], references: [id], onDelete: SetNull)
+  action         AuditAction
+  resource_type  String
+  resource_id    String?
+  resource_label String?
+  ip             String?
+  created_at     DateTime    @default(now())
+
+  @@index([action])
+  @@index([created_at])
+}
+
+model EmailHistory {
+  id              String      @id @default(cuid())
+  subject         String
+  target          String
+  recipient_count Int
+  status          EmailStatus @default(SENT)
+  created_by      String?
+  sent_at         DateTime    @default(now())
+
+  @@index([sent_at])
 }
 
 model MealNote {

@@ -1713,3 +1713,244 @@ describe("Allergies CRUD", () => {
     });
   });
 });
+
+// =============================================================================
+// Admin dashboard additions (user creation, report resolve, meal reject/delete,
+// new analytics, audit log, email history)
+// =============================================================================
+
+const REPORTS_BASE = "/api/admin/reports";
+const AUDIT_BASE = "/api/admin/audit-logs";
+const EMAILS_BASE = "/api/admin/emails";
+
+/** Creates a meal owned by USER and a PENDING report on it by `reporter_id`. */
+async function createMealWithReport(reporter_id: string) {
+  const meal = await createMeal(user_token);
+  await db.mealReport.create({
+    data: { user_id: reporter_id, meal_id: meal.id, type: "OTHER" },
+  });
+  return { meal_id: meal.id, reporter_id };
+}
+
+describe("POST /admin/users", () => {
+  it("401: unauthenticated", async () => {
+    const { status } = await request(app)
+      .post(USERS_BASE)
+      .send({ email: "x@y.com", name: "X", password: "Password123" });
+    expect(status).toBe(StatusCodes.UNAUTHORIZED);
+  });
+
+  it("403: regular user", async () => {
+    const { status } = await request(app)
+      .post(USERS_BASE)
+      .set(authHeader(user_token))
+      .send({ email: "x@y.com", name: "X", password: "Password123" });
+    expect(status).toBe(StatusCodes.FORBIDDEN);
+  });
+
+  it("201: admin creates an active user", async () => {
+    const email = `created-${Date.now()}@app.com`;
+    const { status, body } = await request(app)
+      .post(USERS_BASE)
+      .set(authHeader(admin_token))
+      .send({ email, name: "Created User", role: Role.USER, password: "Password123" });
+
+    expect(status).toBe(StatusCodes.CREATED);
+    expect(body.data.email).toBe(email);
+    expect(body.data.account_status).toBe(AccountStatus.ACTIVE);
+
+    await db.user.delete({ where: { email } });
+  });
+
+  it("409: duplicate email", async () => {
+    const { status } = await request(app)
+      .post(USERS_BASE)
+      .set(authHeader(admin_token))
+      .send({ email: USER.email, name: "Dup", role: Role.USER, password: "Password123" });
+    expect(status).toBe(StatusCodes.CONFLICT);
+  });
+
+  it("400: invalid email / short password", async () => {
+    const { status } = await request(app)
+      .post(USERS_BASE)
+      .set(authHeader(admin_token))
+      .send({ email: "not-an-email", name: "X", password: "short" });
+    expect(status).toBe(StatusCodes.BAD_REQUEST);
+  });
+});
+
+describe("PATCH /admin/reports/:user_id/:meal_id (resolve)", () => {
+  it("200: marks the report RESOLVED", async () => {
+    const { meal_id, reporter_id } = await createMealWithReport(user_id);
+
+    const { status } = await request(app)
+      .patch(`${REPORTS_BASE}/${reporter_id}/${meal_id}`)
+      .set(authHeader(admin_token))
+      .send({ action: "resolve" });
+
+    expect(status).toBe(StatusCodes.OK);
+    const report = await db.mealReport.findUnique({
+      where: { user_id_meal_id: { user_id: reporter_id, meal_id } },
+    });
+    expect(report?.status).toBe("RESOLVED");
+    expect(report?.resolved_by).toBeTruthy();
+  });
+
+  it("404: unknown report", async () => {
+    const { status } = await request(app)
+      .patch(`${REPORTS_BASE}/${user_id}/non-existent-meal`)
+      .set(authHeader(admin_token))
+      .send({ action: "resolve" });
+    expect(status).toBe(StatusCodes.NOT_FOUND);
+  });
+
+  it("400: invalid action", async () => {
+    const { status } = await request(app)
+      .patch(`${REPORTS_BASE}/${user_id}/some-meal`)
+      .set(authHeader(admin_token))
+      .send({ action: "nope" });
+    expect(status).toBe(StatusCodes.BAD_REQUEST);
+  });
+});
+
+describe("PATCH /admin/meals/:meal_id/reject", () => {
+  it("200: rejects a pending meal", async () => {
+    const { meal_id, request_id } =
+      await createMealWithPendingAdminRequest(user_token);
+
+    const { status } = await request(app)
+      .patch(`${BASE}/${meal_id}/reject`)
+      .set(authHeader(admin_token))
+      .send({ rejection_reason: "Not allowed" });
+
+    expect(status).toBe(StatusCodes.OK);
+    const vis = await db.mealVisibility.findUnique({ where: { meal_id } });
+    expect(vis?.is_public).toBe(false);
+    const req = await db.mealPublicRequest.findUnique({ where: { id: request_id } });
+    expect(req?.status).toBe(MealPublicRequestStatus.REJECTED);
+  });
+
+  it("404: unknown meal", async () => {
+    const { status } = await request(app)
+      .patch(`${BASE}/non-existent/reject`)
+      .set(authHeader(admin_token))
+      .send({});
+    expect(status).toBe(StatusCodes.NOT_FOUND);
+  });
+});
+
+describe("DELETE /admin/meals/:meal_id", () => {
+  it("200: deletes the meal", async () => {
+    const meal = await createMeal(user_token);
+    const { status } = await request(app)
+      .delete(`${BASE}/${meal.id}`)
+      .set(authHeader(admin_token));
+
+    expect(status).toBe(StatusCodes.OK);
+    const found = await db.meal.findUnique({ where: { id: meal.id } });
+    expect(found).toBeNull();
+  });
+
+  it("404: unknown meal", async () => {
+    const { status } = await request(app)
+      .delete(`${BASE}/non-existent`)
+      .set(authHeader(admin_token));
+    expect(status).toBe(StatusCodes.NOT_FOUND);
+  });
+});
+
+describe("GET /admin/meals (dashboard shape)", () => {
+  it("200: each meal exposes the dashboard contract", async () => {
+    await createMeal(user_token);
+    const { status, body } = await request(app)
+      .get(BASE)
+      .set(authHeader(admin_token));
+
+    expect(status).toBe(StatusCodes.OK);
+    expect(Array.isArray(body.data.meals)).toBe(true);
+    const m = body.data.meals[0];
+    expect(m).toHaveProperty("status");
+    expect(["PENDING", "APPROVED", "REJECTED"]).toContain(m.status);
+    expect(typeof m.calories).toBe("number");
+    expect(typeof m.ingredients_count).toBe("number");
+    expect(typeof m.is_public).toBe("boolean");
+  });
+});
+
+describe("GET /admin/analytics (new series)", () => {
+  it("200: daily-active returns buckets", async () => {
+    const { status, body } = await request(app)
+      .get(`${ANALYTICS_BASE}/daily-active?days=30`)
+      .set(authHeader(admin_token));
+    expect(status).toBe(StatusCodes.OK);
+    expect(Array.isArray(body.data.buckets)).toBe(true);
+  });
+
+  it("200: public-meals returns buckets", async () => {
+    const { status, body } = await request(app)
+      .get(`${ANALYTICS_BASE}/public-meals?days=30`)
+      .set(authHeader(admin_token));
+    expect(status).toBe(StatusCodes.OK);
+    expect(Array.isArray(body.data.buckets)).toBe(true);
+  });
+
+  it("200: top-reported-meals returns a list", async () => {
+    const { status, body } = await request(app)
+      .get(`${ANALYTICS_BASE}/top-reported-meals?limit=5`)
+      .set(authHeader(admin_token));
+    expect(status).toBe(StatusCodes.OK);
+    expect(Array.isArray(body.data)).toBe(true);
+  });
+
+  it("200: recent-activity returns a list", async () => {
+    const { status, body } = await request(app)
+      .get(`${ANALYTICS_BASE}/recent-activity?limit=5`)
+      .set(authHeader(admin_token));
+    expect(status).toBe(StatusCodes.OK);
+    expect(Array.isArray(body.data)).toBe(true);
+  });
+});
+
+describe("GET /admin/audit-logs", () => {
+  it("200: returns entries + meta after an audited action", async () => {
+    // Trigger an audited action.
+    const meal = await createMeal(user_token);
+    await request(app).delete(`${BASE}/${meal.id}`).set(authHeader(admin_token));
+
+    const { status, body } = await request(app)
+      .get(`${AUDIT_BASE}?action=MEAL_DELETED`)
+      .set(authHeader(admin_token));
+
+    expect(status).toBe(StatusCodes.OK);
+    expect(Array.isArray(body.data.entries)).toBe(true);
+    expect(body.data.meta).toBeDefined();
+    const entry = body.data.entries[0];
+    expect(entry.action).toBe("MEAL_DELETED");
+    expect(entry.admin).toHaveProperty("email");
+  });
+
+  it("403: regular user", async () => {
+    const { status } = await request(app)
+      .get(AUDIT_BASE)
+      .set(authHeader(user_token));
+    expect(status).toBe(StatusCodes.FORBIDDEN);
+  });
+});
+
+describe("GET /admin/emails (history)", () => {
+  it("200: a sent email appears in history", async () => {
+    const subject = `Test Subject ${Date.now()}`;
+    await request(app)
+      .post(`${ACTIONS_BASE}/send-email`)
+      .set(authHeader(admin_token))
+      .send({ user_id, subject, body: "<p>hi</p>" });
+
+    const { status, body } = await request(app)
+      .get(EMAILS_BASE)
+      .set(authHeader(admin_token));
+
+    expect(status).toBe(StatusCodes.OK);
+    expect(Array.isArray(body.data.emails)).toBe(true);
+    expect(body.data.emails.some((e: any) => e.subject === subject)).toBe(true);
+  });
+});

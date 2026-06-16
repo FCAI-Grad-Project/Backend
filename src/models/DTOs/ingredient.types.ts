@@ -14,6 +14,7 @@ export interface IngredientAlternativeResp {
 export interface IngredientResp {
   id: string;
   name: string;
+  emoji: string | null;
 
   protein_per_100g: number;
   fat_per_100g: number;
@@ -29,6 +30,7 @@ export interface IngredientResp {
 // schema
 const IngredientBaseSchema = z.object({
   name: z.string().min(1, "Name is required").max(100),
+  emoji: z.string().emoji("Must be a valid emoji").max(8).optional().nullable(),
 
   barcode: z.string().max(50).optional().nullable(),
   brand: z.string().max(100).optional().nullable(),

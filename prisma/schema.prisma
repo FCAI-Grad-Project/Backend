@@ -383,6 +383,7 @@ model Ingredient {
   id   String @id @default(cuid())
   name String @unique
 
+  emoji     String?
   image_key String?
 
   barcode String? @unique

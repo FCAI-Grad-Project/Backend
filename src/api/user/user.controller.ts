@@ -97,6 +97,11 @@ export class UserController {
         updatedData.time_zone = payload.time_zone;
       if (payload.weight !== undefined) updatedData.weight = payload.weight;
 
+      if(payload.waist_cm !== undefined) updatedData.waist_cm = payload.waist_cm;
+      if(payload.body_type !== undefined) updatedData.body_type = payload.body_type;
+      if(payload.image_url !== undefined) updatedData.image_url = payload.image_url;
+      
+
       const updatedProfile = await this.userRepo.updateProfile(
         userId,
         updatedData,

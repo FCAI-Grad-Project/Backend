@@ -111,9 +111,9 @@ enum BodyType {
   OVERWEIGHT
 }
 enum FoodDetectionStatus {
-  pending
-  completed
-  failed
+  PENDING
+  COMPLETED
+  FAILED
 }
 // --- USER MANAGEMENT ---
 
@@ -683,7 +683,7 @@ model FoodDetection {
 
 
   image_key String // MINIO key
-  status FoodDetectionStatus @default(pending) 
+  status FoodDetectionStatus @default(PENDING) 
   error_msg String?
 
 

@@ -2,6 +2,12 @@ import { z } from "zod";
 import { registry } from "../setup";
 import { successResponse, errorResponse } from "../components/responses";
 import {
+  mealPlanExample,
+  mealPlanListExample,
+  planMealEntryExample,
+  mealSuggestionsExample,
+} from "../components/examples";
+import {
   CreateMealPlanRequest,
   UpdateMealPlanRequest,
   AddMealToPlanRequest,
@@ -31,7 +37,7 @@ registry.registerPath({
   security: bearer,
   request: body(CreateMealPlanRequest),
   responses: {
-    201: successResponse("Meal plan created"),
+    201: successResponse("Meal plan created", mealPlanExample, 201),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
   },
@@ -50,7 +56,7 @@ registry.registerPath({
     }),
   },
   responses: {
-    200: successResponse("Paginated meal plan list"),
+    200: successResponse("Paginated meal plan list", mealPlanListExample),
     401: errorResponse("Not authenticated"),
   },
 });
@@ -63,7 +69,7 @@ registry.registerPath({
   security: bearer,
   request: { params: planIdParam },
   responses: {
-    200: successResponse("Meal plan detail"),
+    200: successResponse("Meal plan detail", mealPlanExample),
     401: errorResponse("Not authenticated"),
     404: errorResponse("Plan not found"),
   },
@@ -77,7 +83,7 @@ registry.registerPath({
   security: bearer,
   request: { params: planIdParam, ...body(UpdateMealPlanRequest) },
   responses: {
-    200: successResponse("Meal plan updated"),
+    200: successResponse("Meal plan updated", mealPlanExample),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Not plan owner"),
@@ -93,7 +99,7 @@ registry.registerPath({
   security: bearer,
   request: { params: planIdParam },
   responses: {
-    200: successResponse("Meal plan deleted"),
+    200: successResponse("Meal plan deleted", null),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Not plan owner"),
     404: errorResponse("Plan not found"),
@@ -110,7 +116,7 @@ registry.registerPath({
   security: bearer,
   request: { params: planIdParam, ...body(AddMealToPlanRequest) },
   responses: {
-    201: successResponse("Meal entry added"),
+    201: successResponse("Meal entry added", planMealEntryExample, 201),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Not plan owner"),
@@ -126,7 +132,7 @@ registry.registerPath({
   security: bearer,
   request: { params: entryParam, ...body(UpdatePlanMealRequest) },
   responses: {
-    200: successResponse("Meal entry updated"),
+    200: successResponse("Meal entry updated", planMealEntryExample),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Not plan owner"),
@@ -142,7 +148,7 @@ registry.registerPath({
   security: bearer,
   request: { params: entryParam },
   responses: {
-    200: successResponse("Entry removed"),
+    200: successResponse("Entry removed", null),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Not plan owner"),
     404: errorResponse("Entry not found"),
@@ -160,7 +166,7 @@ registry.registerPath({
   security: bearer,
   request: { params: planIdParam },
   responses: {
-    200: successResponse("Meal suggestions grouped by date and meal type"),
+    200: successResponse("Meal suggestions grouped by date and meal type", mealSuggestionsExample),
     401: errorResponse("Not authenticated"),
     404: errorResponse("Plan not found"),
   },

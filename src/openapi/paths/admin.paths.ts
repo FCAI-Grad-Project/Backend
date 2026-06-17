@@ -1,6 +1,28 @@
 import { z } from "zod";
 import { registry } from "../setup";
 import { successResponse, errorResponse } from "../components/responses";
+import {
+  adminStatsExample,
+  adminUserListExample,
+  adminUserDetailExample,
+  adminUserStatsExample,
+  sessionListExample,
+  ingredientTypeExample,
+  allergyCatalogExample,
+  mealReportListExample,
+  aiReportListExample,
+  auditLogListExample,
+  emailHistoryListExample,
+  userGrowthExample,
+  mealDistributionExample,
+  dailyActiveExample,
+  publicMealsAnalyticsExample,
+  recentActivityExample,
+  topReportedMealsExample,
+  broadcastResultExample,
+  mealExample,
+  mealListExample,
+} from "../components/examples";
 
 const adminTag = ["Admin"];
 const bearer = [{ bearerAuth: [] }];
@@ -30,13 +52,38 @@ registry.registerPath({
   summary: "Platform-wide stats (admin)",
   security: adminSecurity,
   responses: {
-    200: successResponse("Platform statistics"),
+    200: successResponse("Platform statistics", adminStatsExample),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
   },
 });
 
 // --- Users ----------------------------------------------------------------
+
+registry.registerPath({
+  method: "post",
+  path: "/api/admin/users",
+  tags: adminTag,
+  summary: "Create a user account (admin)",
+  security: adminSecurity,
+  request: body(z.object({
+    email: z.string().email(),
+    name: z.string().min(1),
+    role: z.enum(["ADMIN", "USER"]).optional(),
+    password: z.string().min(8),
+  })),
+  responses: {
+    201: successResponse("User created", {
+      id: "clnewuser0001",
+      email: "newuser@example.com",
+      role: "USER",
+      account_status: "ACTIVE",
+    }, 201),
+    400: errorResponse("Validation error or email already in use"),
+    401: errorResponse("Not authenticated"),
+    403: errorResponse("Admin only"),
+  },
+});
 
 registry.registerPath({
   method: "get",
@@ -51,7 +98,7 @@ registry.registerPath({
     }),
   },
   responses: {
-    200: successResponse("Paginated user list"),
+    200: successResponse("Paginated user list", adminUserListExample),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
   },
@@ -65,7 +112,7 @@ registry.registerPath({
   security: adminSecurity,
   request: { params: userIdParam },
   responses: {
-    200: successResponse("User details"),
+    200: successResponse("User details", adminUserDetailExample),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
     404: errorResponse("User not found"),
@@ -83,7 +130,7 @@ registry.registerPath({
     ...body(z.object({ status: z.enum(["ACTIVE", "BANNED", "PENDING"]) })),
   },
   responses: {
-    200: successResponse("Status updated"),
+    200: successResponse("Status updated", { id: "clh7x9a2k0000xyz1abcd2efg", account_status: "SUSPENDED" }),
     400: errorResponse("Invalid status"),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
@@ -102,7 +149,7 @@ registry.registerPath({
     ...body(z.object({ role: z.enum(["ADMIN", "USER"]) })),
   },
   responses: {
-    200: successResponse("Role updated"),
+    200: successResponse("Role updated", { id: "clh7x9a2k0000xyz1abcd2efg", role: "ADMIN" }),
     400: errorResponse("Invalid role"),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
@@ -118,7 +165,7 @@ registry.registerPath({
   security: adminSecurity,
   request: { params: userIdParam },
   responses: {
-    200: successResponse("User deleted"),
+    200: successResponse("User deleted", null),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
     404: errorResponse("User not found"),
@@ -133,7 +180,7 @@ registry.registerPath({
   security: adminSecurity,
   request: { params: userIdParam },
   responses: {
-    200: successResponse("User sessions"),
+    200: successResponse("User sessions", sessionListExample),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
   },
@@ -147,7 +194,7 @@ registry.registerPath({
   security: adminSecurity,
   request: { params: userIdParam },
   responses: {
-    200: successResponse("Sessions revoked"),
+    200: successResponse("Sessions revoked", { revoked: 3 }),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
   },
@@ -161,7 +208,7 @@ registry.registerPath({
   security: adminSecurity,
   request: { params: userIdParam },
   responses: {
-    200: successResponse("User stats"),
+    200: successResponse("User stats", adminUserStatsExample),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
   },
@@ -178,7 +225,7 @@ registry.registerPath({
     query: z.object({ page: z.string().optional(), limit: z.string().optional() }),
   },
   responses: {
-    200: successResponse("User meal reports"),
+    200: successResponse("User meal reports", mealReportListExample),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
   },
@@ -195,7 +242,7 @@ registry.registerPath({
     query: z.object({ page: z.string().optional(), limit: z.string().optional() }),
   },
   responses: {
-    200: successResponse("User AI reports"),
+    200: successResponse("User AI reports", aiReportListExample),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
   },
@@ -218,7 +265,7 @@ registry.registerPath({
     }),
   },
   responses: {
-    200: successResponse("Paginated meals"),
+    200: successResponse("Paginated meals", mealListExample),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
   },
@@ -234,7 +281,7 @@ registry.registerPath({
     query: z.object({ page: z.string().optional(), limit: z.string().optional() }),
   },
   responses: {
-    200: successResponse("Pending meals"),
+    200: successResponse("Pending meals", mealListExample),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
   },
@@ -248,7 +295,11 @@ registry.registerPath({
   security: adminSecurity,
   request: { params: mealIdParam },
   responses: {
-    200: successResponse("Meal detail with ingredients, tags, visibility, and public requests"),
+    200: successResponse("Meal detail with ingredients, tags, visibility, and public requests", {
+      ...mealExample,
+      visibility: { is_public: false, is_approved: false },
+      publicRequests: [{ status: "PENDING_ADMIN", requested_at: "2025-06-14T10:00:00.000Z" }],
+    }),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
     404: errorResponse("Meal not found"),
@@ -270,8 +321,48 @@ registry.registerPath({
     })),
   },
   responses: {
-    200: successResponse("Meal approval status updated"),
+    200: successResponse("Meal approval status updated", {
+      ...mealExample,
+      visibility: { is_public: true, is_approved: true },
+    }),
     400: errorResponse("Validation error"),
+    401: errorResponse("Not authenticated"),
+    403: errorResponse("Admin only"),
+    404: errorResponse("Meal not found"),
+  },
+});
+
+registry.registerPath({
+  method: "patch",
+  path: "/api/admin/meals/{meal_id}/reject",
+  tags: adminTag,
+  summary: "Reject a meal's public request",
+  security: adminSecurity,
+  request: {
+    params: mealIdParam,
+    ...body(z.object({ rejection_reason: z.string().optional() })),
+  },
+  responses: {
+    200: successResponse("Meal rejected", {
+      ...mealExample,
+      visibility: { is_public: false, is_approved: false },
+    }),
+    400: errorResponse("Validation error"),
+    401: errorResponse("Not authenticated"),
+    403: errorResponse("Admin only"),
+    404: errorResponse("Meal not found"),
+  },
+});
+
+registry.registerPath({
+  method: "delete",
+  path: "/api/admin/meals/{meal_id}",
+  tags: adminTag,
+  summary: "Delete a meal (admin)",
+  security: adminSecurity,
+  request: { params: mealIdParam },
+  responses: {
+    200: successResponse("Meal deleted", null),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
     404: errorResponse("Meal not found"),
@@ -288,7 +379,7 @@ registry.registerPath({
   security: adminSecurity,
   request: { query: paginationQuery },
   responses: {
-    200: successResponse("Ingredient types"),
+    200: successResponse("Ingredient types", { types: [ingredientTypeExample], meta: { total: 12, page: 1, limit: 10, total_pages: 2, has_next: true, has_prev: false } }),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
   },
@@ -302,7 +393,7 @@ registry.registerPath({
   security: adminSecurity,
   request: body(z.object({ name: z.string().min(1), description: z.string().optional() })),
   responses: {
-    201: successResponse("Ingredient type created"),
+    201: successResponse("Ingredient type created", ingredientTypeExample, 201),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
@@ -320,7 +411,7 @@ registry.registerPath({
     ...body(z.object({ name: z.string().optional(), description: z.string().optional() })),
   },
   responses: {
-    200: successResponse("Ingredient type updated"),
+    200: successResponse("Ingredient type updated", ingredientTypeExample),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
     404: errorResponse("Not found"),
@@ -335,7 +426,7 @@ registry.registerPath({
   security: adminSecurity,
   request: { params: idParam },
   responses: {
-    200: successResponse("Ingredient type deleted"),
+    200: successResponse("Ingredient type deleted", null),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
     404: errorResponse("Not found"),
@@ -352,7 +443,7 @@ registry.registerPath({
   security: adminSecurity,
   request: { query: paginationQuery },
   responses: {
-    200: successResponse("Allergies list"),
+    200: successResponse("Allergies list", { allergies: [allergyCatalogExample], meta: { total: 20, page: 1, limit: 10, total_pages: 2, has_next: true, has_prev: false } }),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
   },
@@ -366,7 +457,7 @@ registry.registerPath({
   security: adminSecurity,
   request: body(z.object({ name: z.string().min(1), description: z.string().optional() })),
   responses: {
-    201: successResponse("Allergy created"),
+    201: successResponse("Allergy created", allergyCatalogExample, 201),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
@@ -384,7 +475,7 @@ registry.registerPath({
     ...body(z.object({ name: z.string().optional(), description: z.string().optional() })),
   },
   responses: {
-    200: successResponse("Allergy updated"),
+    200: successResponse("Allergy updated", allergyCatalogExample),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
     404: errorResponse("Not found"),
@@ -399,7 +490,7 @@ registry.registerPath({
   security: adminSecurity,
   request: { params: idParam },
   responses: {
-    200: successResponse("Allergy deleted"),
+    200: successResponse("Allergy deleted", null),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
     404: errorResponse("Not found"),
@@ -422,7 +513,7 @@ registry.registerPath({
     }),
   },
   responses: {
-    200: successResponse("Meal reports"),
+    200: successResponse("Meal reports", mealReportListExample),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
   },
@@ -438,7 +529,26 @@ registry.registerPath({
     params: z.object({ user_id: z.string(), meal_id: z.string() }),
   },
   responses: {
-    200: successResponse("Report dismissed"),
+    200: successResponse("Report dismissed", null),
+    401: errorResponse("Not authenticated"),
+    403: errorResponse("Admin only"),
+    404: errorResponse("Report not found"),
+  },
+});
+
+registry.registerPath({
+  method: "patch",
+  path: "/api/admin/reports/{user_id}/{meal_id}",
+  tags: adminTag,
+  summary: "Resolve a meal report",
+  security: adminSecurity,
+  request: {
+    params: z.object({ user_id: z.string(), meal_id: z.string() }),
+    ...body(z.object({ action: z.literal("resolve") })),
+  },
+  responses: {
+    200: successResponse("Report resolved", null),
+    400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
     404: errorResponse("Report not found"),
@@ -461,7 +571,7 @@ registry.registerPath({
     }),
   },
   responses: {
-    200: successResponse("AI interaction reports"),
+    200: successResponse("AI interaction reports", aiReportListExample),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
   },
@@ -482,7 +592,7 @@ registry.registerPath({
     }),
   },
   responses: {
-    200: successResponse("User growth data"),
+    200: successResponse("User growth data", userGrowthExample),
     400: errorResponse("Invalid parameters"),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
@@ -496,7 +606,107 @@ registry.registerPath({
   summary: "Meal type distribution analytics",
   security: adminSecurity,
   responses: {
-    200: successResponse("Meal distribution data"),
+    200: successResponse("Meal distribution data", mealDistributionExample),
+    401: errorResponse("Not authenticated"),
+    403: errorResponse("Admin only"),
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/api/admin/analytics/daily-active",
+  tags: adminTag,
+  summary: "Daily active users over a window",
+  security: adminSecurity,
+  request: {
+    query: z.object({ days: z.string().optional().openapi({ example: "30" }) }),
+  },
+  responses: {
+    200: successResponse("Daily active users", dailyActiveExample),
+    401: errorResponse("Not authenticated"),
+    403: errorResponse("Admin only"),
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/api/admin/analytics/public-meals",
+  tags: adminTag,
+  summary: "Public meal approval analytics",
+  security: adminSecurity,
+  request: {
+    query: z.object({ days: z.string().optional().openapi({ example: "30" }) }),
+  },
+  responses: {
+    200: successResponse("Public meal analytics", publicMealsAnalyticsExample),
+    401: errorResponse("Not authenticated"),
+    403: errorResponse("Admin only"),
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/api/admin/analytics/top-reported-meals",
+  tags: adminTag,
+  summary: "Most-reported meals",
+  security: adminSecurity,
+  request: {
+    query: z.object({ limit: z.string().optional().openapi({ example: "10" }) }),
+  },
+  responses: {
+    200: successResponse("Top reported meals", topReportedMealsExample),
+    401: errorResponse("Not authenticated"),
+    403: errorResponse("Admin only"),
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/api/admin/analytics/recent-activity",
+  tags: adminTag,
+  summary: "Recent platform activity feed",
+  security: adminSecurity,
+  request: {
+    query: z.object({ limit: z.string().optional().openapi({ example: "10" }) }),
+  },
+  responses: {
+    200: successResponse("Recent activity", recentActivityExample),
+    401: errorResponse("Not authenticated"),
+    403: errorResponse("Admin only"),
+  },
+});
+
+// --- Audit Log & Email History ---------------------------------------------
+
+registry.registerPath({
+  method: "get",
+  path: "/api/admin/audit-logs",
+  tags: adminTag,
+  summary: "List admin audit log entries",
+  security: adminSecurity,
+  request: {
+    query: paginationQuery.extend({
+      action: z.string().optional().openapi({ description: "AuditAction enum value" }),
+    }),
+  },
+  responses: {
+    200: successResponse("Audit log entries", auditLogListExample),
+    401: errorResponse("Not authenticated"),
+    403: errorResponse("Admin only"),
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/api/admin/emails",
+  tags: adminTag,
+  summary: "List sent email history",
+  security: adminSecurity,
+  request: {
+    query: z.object({ page: z.string().optional(), limit: z.string().optional() }),
+  },
+  responses: {
+    200: successResponse("Email history", emailHistoryListExample),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
   },
@@ -516,7 +726,7 @@ registry.registerPath({
     body: z.string().min(1),
   })),
   responses: {
-    200: successResponse("Email queued"),
+    200: successResponse("Email queued", { queued: true, user_id: "clh7x9a2k0000xyz1abcd2efg" }),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
@@ -536,7 +746,7 @@ registry.registerPath({
     data: z.record(z.string(), z.string()).optional(),
   })),
   responses: {
-    200: successResponse("Notification queued"),
+    200: successResponse("Notification queued", { queued: true, user_id: "clh7x9a2k0000xyz1abcd2efg" }),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
@@ -559,7 +769,7 @@ registry.registerPath({
     user_ids: z.array(z.string()).optional().openapi({ description: "Required when target is SPECIFIC" }),
   })),
   responses: {
-    200: successResponse("Broadcast sent — includes { sent: number }"),
+    200: successResponse("Broadcast sent", broadcastResultExample),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
@@ -580,7 +790,7 @@ registry.registerPath({
     user_ids: z.array(z.string()).optional().openapi({ description: "Required when target is SPECIFIC" }),
   })),
   responses: {
-    200: successResponse("Broadcast sent — includes { sent: number }"),
+    200: successResponse("Broadcast sent", broadcastResultExample),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),

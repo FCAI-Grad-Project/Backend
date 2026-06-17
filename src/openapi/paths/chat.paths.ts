@@ -2,6 +2,11 @@ import { z } from "zod";
 import { registry } from "../setup";
 import { successResponse, errorResponse } from "../components/responses";
 import {
+  chatSessionExample,
+  chatSessionListExample,
+  chatMessagesExample,
+} from "../components/examples";
+import {
   CreateSessionRequest,
   RenameSessionRequest,
   ReportInteractionRequest,
@@ -29,7 +34,7 @@ registry.registerPath({
     }),
   },
   responses: {
-    200: successResponse("Paginated session list"),
+    200: successResponse("Paginated session list", chatSessionListExample),
     401: errorResponse("Not authenticated"),
   },
 });
@@ -42,7 +47,7 @@ registry.registerPath({
   security: bearer,
   request: body(CreateSessionRequest),
   responses: {
-    201: successResponse("Session created"),
+    201: successResponse("Session created", chatSessionExample, 201),
     401: errorResponse("Not authenticated"),
   },
 });
@@ -55,7 +60,7 @@ registry.registerPath({
   security: bearer,
   request: { params: sessionIdParam, ...body(RenameSessionRequest) },
   responses: {
-    200: successResponse("Session renamed"),
+    200: successResponse("Session renamed", { ...chatSessionExample, title: "Cutting meal ideas" }),
     400: errorResponse("Title is required"),
     401: errorResponse("Not authenticated"),
     404: errorResponse("Session not found"),
@@ -70,7 +75,7 @@ registry.registerPath({
   security: bearer,
   request: { params: sessionIdParam },
   responses: {
-    200: successResponse("Session deleted"),
+    200: successResponse("Session deleted", null),
     401: errorResponse("Not authenticated"),
     404: errorResponse("Session not found"),
   },
@@ -90,7 +95,7 @@ registry.registerPath({
     }),
   },
   responses: {
-    200: successResponse("Paginated message list"),
+    200: successResponse("Paginated message list", chatMessagesExample),
     401: errorResponse("Not authenticated"),
     404: errorResponse("Session not found"),
   },
@@ -108,7 +113,7 @@ registry.registerPath({
     ...body(ReportInteractionRequest),
   },
   responses: {
-    200: successResponse("Report submitted"),
+    200: successResponse("Report submitted", null),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
     404: errorResponse("Interaction not found"),

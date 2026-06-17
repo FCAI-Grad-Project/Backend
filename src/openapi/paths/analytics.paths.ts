@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { registry } from "../setup";
 import { successResponse, errorResponse } from "../components/responses";
+import { userStatsExample } from "../components/examples";
 
 const analyticsTag = ["Analytics"];
 const bearer = [{ bearerAuth: [] }];
@@ -18,7 +19,7 @@ registry.registerPath({
     }),
   },
   responses: {
-    200: successResponse("User statistics"),
+    200: successResponse("User statistics", userStatsExample),
     400: errorResponse("Invalid date range"),
     401: errorResponse("Not authenticated"),
   },

@@ -1157,7 +1157,7 @@ describe("Meals Management", () => {
         .get(`${BASE}?is_approved=true`)
         .set(authHeader(admin_token));
       for (const meal of body.data.meals) {
-        expect(meal.visibility?.is_approved).toBe(true);
+        expect(meal.is_approved).toBe(true);
       }
     });
 

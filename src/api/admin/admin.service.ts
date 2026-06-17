@@ -187,6 +187,7 @@ export class AdminService {
       calories: m.protein_grams * 4 + m.carb_grams * 4 + m.fat_grams * 9,
       ingredients_count: m._count?.ingredients ?? 0,
       is_public,
+      is_approved,
     };
   }
 

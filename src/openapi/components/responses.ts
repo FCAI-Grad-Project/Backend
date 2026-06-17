@@ -26,11 +26,28 @@ export const ApiErrorSchema = registry.register(
   }).openapi("ApiError"),
 );
 
-export const successResponse = (description: string) => ({
+/**
+ * Build a 2xx response. Pass `data` to render a concrete example payload in the
+ * docs instead of the generic `{ success, statusCode, message, data }` skeleton.
+ * `statusCode` defaults to 200; override for 201 etc.
+ */
+export const successResponse = (
+  description: string,
+  data?: unknown,
+  statusCode = 200,
+) => ({
   description,
   content: {
     "application/json": {
       schema: ApiSuccessSchema,
+      ...(data !== undefined && {
+        example: {
+          success: true,
+          statusCode,
+          message: description,
+          data,
+        },
+      }),
     },
   },
 });

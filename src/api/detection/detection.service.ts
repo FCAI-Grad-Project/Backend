@@ -3,10 +3,6 @@ import type { IStorageService } from "../../interfaces/IStorageService";
 import { publishDetectionRequest } from "../../queues/foodDetectionPublisher";
 import { LOG_BUCKET } from "../../lib/s3";
 import { buildMeta } from "../../utils/paginate";
-import {PrismaDetectionRepository } from "../../repositories/prisma/PrismaDetectionRepository"
-import { sendSuccess } from "../../utils/send_response";
-import { StatusCodes } from "http-status-codes";
-import { LogService } from "../dailylog/log.service";
 
 export class DetectionService {
   constructor(
@@ -28,7 +24,7 @@ export class DetectionService {
       user_id : record.user_id,
       image_key : record.image_key,
       bucket : LOG_BUCKET
-    }) 
+    })
     // 4. return detection record
     return record
   }

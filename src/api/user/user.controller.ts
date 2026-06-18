@@ -146,40 +146,24 @@ export class UserController {
     const userId = req.user!.id;
     const payload: settingsDto.UpdateSettingsRequest = req.body;
 
-    const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
-    for (const field of [
-      "breakfast_time",
-      "lunch_time",
-      "dinner_time",
-    ] as const) {
-      const val = payload[field];
-      if (val !== undefined && !TIME_RE.test(val)) {
-        return sendError({
-          res,
-          statusCode: StatusCodes.BAD_REQUEST,
-          message: `${field} must be in HH:MM 24-hour format`,
-        });
-      }
-    }
-
     const settings = await this.userRepo.updateSettings(userId, {
-      ...(payload.breakfast_reminder !== undefined && {
-        breakfast_reminder: payload.breakfast_reminder,
+      ...(payload.notifications_enabled !== undefined && {
+        notifications_enabled: payload.notifications_enabled,
+      }),
+      ...(payload.meal_reminders_enabled !== undefined && {
+        meal_reminders_enabled: payload.meal_reminders_enabled,
       }),
       ...(payload.breakfast_time !== undefined && {
         breakfast_time: payload.breakfast_time,
       }),
-      ...(payload.lunch_reminder !== undefined && {
-        lunch_reminder: payload.lunch_reminder,
-      }),
       ...(payload.lunch_time !== undefined && {
         lunch_time: payload.lunch_time,
       }),
-      ...(payload.dinner_reminder !== undefined && {
-        dinner_reminder: payload.dinner_reminder,
-      }),
       ...(payload.dinner_time !== undefined && {
         dinner_time: payload.dinner_time,
+      }),
+      ...(payload.water_reminder_enabled !== undefined && {
+        water_reminder_enabled: payload.water_reminder_enabled,
       }),
     });
 
@@ -207,46 +191,30 @@ export class UserController {
         statusCode: StatusCodes.NOT_FOUND,
         message: "Settings not found",
       });
-    return sendSuccess({
+    return sendSuccess<settingsDto.WaterSettingsResponse>({
       res,
       statusCode: StatusCodes.OK,
       data: {
-        goal_ml: settings.water_goal_ml,
-        cup_size_ml: settings.water_cup_size_ml,
+        goal_ml: settings.water_goal_ml ?? 2000,
+        cup_size_ml: settings.water_cup_size_ml ?? 250,
       },
     });
   };
 
   updateWaterSettings = async (req: Request, res: Response) => {
     const userId = req.user!.id;
-    const { goal_ml, cup_size_ml } = req.body as {
-      goal_ml?: number;
-      cup_size_ml?: number;
-    };
-
-    if (goal_ml !== undefined && goal_ml <= 0)
-      return sendError({
-        res,
-        statusCode: StatusCodes.BAD_REQUEST,
-        message: "goal_ml must be positive",
-      });
-    if (cup_size_ml !== undefined && cup_size_ml <= 0)
-      return sendError({
-        res,
-        statusCode: StatusCodes.BAD_REQUEST,
-        message: "cup_size_ml must be positive",
-      });
+    const { goal_ml, cup_size_ml } = req.body as settingsDto.UpdateWaterSettingsRequest;
 
     const settings = await this.userRepo.updateSettings(userId, {
       ...(goal_ml !== undefined && { water_goal_ml: goal_ml }),
       ...(cup_size_ml !== undefined && { water_cup_size_ml: cup_size_ml }),
     });
-    return sendSuccess({
+    return sendSuccess<settingsDto.WaterSettingsResponse>({
       res,
       statusCode: StatusCodes.OK,
       data: {
-        goal_ml: settings.water_goal_ml,
-        cup_size_ml: settings.water_cup_size_ml,
+        goal_ml: settings.water_goal_ml ?? 2000,
+        cup_size_ml: settings.water_cup_size_ml ?? 250,
       },
     });
   };

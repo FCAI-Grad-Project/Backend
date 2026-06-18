@@ -52,9 +52,10 @@ export class PrismaGoalRepository implements IGoalRepository {
       this.db.userSettings.create({
         data: {
           user_id: data.user_id,
-          breakfast_reminder: false,
-          lunch_reminder: false,
-          dinner_reminder: false,
+          meal_reminders_enabled: false,
+          breakfast_time: "08:00",
+          lunch_time: "12:00",
+          dinner_time: "19:00",
           water_goal_ml: data.water_goal_ml,
         },
       }),

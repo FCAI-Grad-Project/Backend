@@ -116,11 +116,7 @@ async function main() {
         },
       },
       settings: {
-        create: {
-          breakfast_reminder: false,
-          lunch_reminder: false,
-          dinner_reminder: false,
-        },
+        create: {},
       },
       goals: {
         create: {
@@ -164,9 +160,7 @@ async function main() {
       },
       settings: {
         create: {
-          breakfast_reminder: true,
-          lunch_reminder: true,
-          dinner_reminder: false,
+          meal_reminders_enabled: true,
         },
       },
       goals: {

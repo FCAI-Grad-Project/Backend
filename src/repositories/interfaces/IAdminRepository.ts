@@ -1,4 +1,5 @@
 import type { AccountStatus, Role } from "../../models/enums";
+import type { AuditAction } from "@prisma/client";
 
 export type AdminUserListItem = {
   id: string;
@@ -19,6 +20,7 @@ export type UserFilter = {
   role?: Role;
   status?: AccountStatus;
   created_after?: Date;
+  ids?: string[];
 };
 
 export type MealFilter = {
@@ -44,25 +46,64 @@ export type NameSearchFilter = {
   search?: string;
 };
 
-export type UnitConversionFilter = {
-  from_unit?: string;
-  to_unit?: string;
+export type AuditLogFilter = {
+  action?: AuditAction;
+  search?: string;
 };
+
+export type AuditLogInput = {
+  admin_id: string;
+  action: AuditAction;
+  resource_type: string;
+  resource_id?: string;
+  resource_label?: string;
+  ip?: string;
+};
+
+export type EmailHistoryInput = {
+  subject: string;
+  target: string;
+  recipient_count: number;
+  created_by?: string;
+};
+
+export type DateCountBucket = { date: Date; count: bigint };
 
 export interface IAdminRepository {
   // Users
-  findUsers(filter: UserFilter, skip: number, take: number): Promise<AdminUserListItem[]>;
+  findUsers(
+    filter: UserFilter,
+    skip: number,
+    take: number,
+  ): Promise<AdminUserListItem[]>;
   countUsers(filter: UserFilter): Promise<number>;
   findUserById(user_id: string): Promise<any | null>;
   updateUserStatus(user_id: string, status: AccountStatus): Promise<any>;
   updateUserRole(user_id: string, role: Role): Promise<any>;
   deleteUser(user_id: string): Promise<void>;
   findUserEmail(user_id: string): Promise<{ email: string } | null>;
+  findUserByEmail(email: string): Promise<{ id: string } | null>;
+  createUser(data: {
+    email: string;
+    hashed_password: string;
+    role: Role;
+    account_status: AccountStatus;
+  }): Promise<{
+    id: string;
+    email: string;
+    role: Role;
+    account_status: AccountStatus;
+    created_at: Date;
+  }>;
 
   // Meals (admin view)
   findMeals(filter: MealFilter, skip: number, take: number): Promise<any[]>;
   countMeals(filter: MealFilter): Promise<number>;
   findMealById(meal_id: string): Promise<{ id: string; name: string } | null>;
+  findMealForDelete(
+    meal_id: string,
+  ): Promise<{ id: string; name: string; image_key: string | null } | null>;
+  deleteMeal(meal_id: string): Promise<void>;
   findPendingPublicRequest(meal_id: string): Promise<{ id: string } | null>;
   approveMeal(params: {
     meal_id: string;
@@ -74,9 +115,18 @@ export interface IAdminRepository {
   }): Promise<{ is_public: boolean; is_approved: boolean; updated_at: Date }>;
 
   // Reports
-  findMealReports(filter: MealReportFilter, skip: number, take: number): Promise<any[]>;
+  findMealReports(
+    filter: MealReportFilter,
+    skip: number,
+    take: number,
+  ): Promise<any[]>;
   countMealReports(filter: MealReportFilter): Promise<number>;
   deleteReport(user_id: string, meal_id: string): Promise<void>;
+  resolveReport(
+    user_id: string,
+    meal_id: string,
+    admin_id: string,
+  ): Promise<void>;
   findReport(user_id: string, meal_id: string): Promise<any | null>;
 
   // Sessions
@@ -84,36 +134,63 @@ export interface IAdminRepository {
   deleteUserSessions(user_id: string): Promise<{ count: number }>;
 
   // Ingredient types
-  findIngredientTypes(filter: NameSearchFilter, skip: number, take: number): Promise<any[]>;
+  findIngredientTypes(
+    filter: NameSearchFilter,
+    skip: number,
+    take: number,
+  ): Promise<any[]>;
   countIngredientTypes(filter: NameSearchFilter): Promise<number>;
   findIngredientTypeById(id: string): Promise<any | null>;
   createIngredientType(name: string, description?: string): Promise<any>;
-  updateIngredientType(id: string, name?: string, description?: string): Promise<any>;
+  updateIngredientType(
+    id: string,
+    name?: string,
+    description?: string,
+  ): Promise<any>;
   deleteIngredientType(id: string): Promise<void>;
 
   // Allergies
-  findAllergies(filter: NameSearchFilter, skip: number, take: number): Promise<any[]>;
+  findAllergies(
+    filter: NameSearchFilter,
+    skip: number,
+    take: number,
+  ): Promise<any[]>;
   countAllergies(filter: NameSearchFilter): Promise<number>;
   findAllergyById(id: string): Promise<any | null>;
   createAllergy(name: string, description?: string): Promise<any>;
   updateAllergy(id: string, name?: string, description?: string): Promise<any>;
   deleteAllergy(id: string): Promise<void>;
 
-  // Unit conversions
-  findUnitConversions(filter: UnitConversionFilter, skip: number, take: number): Promise<any[]>;
-  countUnitConversions(filter: UnitConversionFilter): Promise<number>;
-  findUnitConversionById(id: string): Promise<any | null>;
-  createUnitConversion(from: string, to: string, factor: number): Promise<any>;
-  updateUnitConversion(id: string, factor: number): Promise<any>;
-  deleteUnitConversion(id: string): Promise<void>;
-
   // AI interactions
-  findAIInteractions(filter: AIInteractionFilter, skip: number, take: number): Promise<any[]>;
+  findAIInteractions(
+    filter: AIInteractionFilter,
+    skip: number,
+    take: number,
+  ): Promise<any[]>;
   countAIInteractions(filter: AIInteractionFilter): Promise<number>;
 
   // Analytics
   getUserGrowth(since: Date, trunc: string): Promise<UserGrowthBucket[]>;
   getMealTypeDistribution(): Promise<MealTypeGroup[]>;
+  getDailyActive(since: Date): Promise<DateCountBucket[]>;
+  getPublicMealsCreated(since: Date): Promise<DateCountBucket[]>;
+  getTopReportedMeals(
+    limit: number,
+  ): Promise<{ name: string; report_count: number }[]>;
+
+  // Audit log
+  createAuditLog(entry: AuditLogInput): Promise<void>;
+  findAuditLogs(
+    filter: AuditLogFilter,
+    skip: number,
+    take: number,
+  ): Promise<any[]>;
+  countAuditLogs(filter: AuditLogFilter): Promise<number>;
+
+  // Email history
+  createEmailHistory(entry: EmailHistoryInput): Promise<void>;
+  findEmailHistory(skip: number, take: number): Promise<any[]>;
+  countEmailHistory(): Promise<number>;
 
   // Per-user stats (parallel counts)
   getUserStatCounts(user_id: string): Promise<{
@@ -127,8 +204,29 @@ export interface IAdminRepository {
     favorites: number;
   }>;
   findUserCreatedAt(user_id: string): Promise<{ created_at: Date } | null>;
-  findUserMealReports(user_id: string, skip: number, take: number): Promise<any[]>;
+  findUserMealReports(
+    user_id: string,
+    skip: number,
+    take: number,
+  ): Promise<any[]>;
   countUserMealReports(user_id: string): Promise<number>;
-  findUserAIReports(user_id: string, skip: number, take: number): Promise<any[]>;
+  findUserAIReports(
+    user_id: string,
+    skip: number,
+    take: number,
+  ): Promise<any[]>;
   countUserAIReports(user_id: string): Promise<number>;
+
+  // Broadcast helpers
+  findUserIdsByFilter(
+    filter: UserFilter,
+  ): Promise<{ id: string; email: string }[]>;
+
+  // Global counts for stats
+  countIngredients(): Promise<number>;
+  countDailyLogs(): Promise<number>;
+  countChatSessions(): Promise<number>;
+
+  // Full meal detail for admin review
+  findMealDetail(meal_id: string): Promise<any | null>;
 }

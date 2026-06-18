@@ -13,7 +13,7 @@ async function login(credentials = ACTIVE_USER) {
   return body.data as { access_token: string; refresh_token: string };
 }
 
-// ─── Login ───────────────────────────────────────────────────────────────────
+// --- Login -------------------------------------------------------------------
 
 describe("POST /login", () => {
   it("200: returns tokens and user on valid credentials", async () => {
@@ -109,7 +109,7 @@ describe("POST /login", () => {
   });
 });
 
-// ─── Register ────────────────────────────────────────────────────────────────
+// --- Register ----------------------------------------------------------------
 
 describe("POST /register", () => {
   const test_email = `register-${Date.now()}@test.com`;
@@ -153,7 +153,7 @@ describe("POST /register", () => {
   });
 });
 
-// ─── Email Verification ───────────────────────────────────────────────────────
+// --- Email Verification -------------------------------------------------------
 
 describe("POST /req-email-verification + /verify-email", () => {
   const test_email = `verify-${Date.now()}@test.com`;
@@ -219,7 +219,7 @@ describe("POST /req-email-verification + /verify-email", () => {
   });
 });
 
-// ─── Refresh ──────────────────────────────────────────────────────────────────
+// --- Refresh ------------------------------------------------------------------
 
 describe("POST /refresh", () => {
   it("200: returns a new token pair for a valid refresh token", async () => {
@@ -264,7 +264,7 @@ describe("POST /refresh", () => {
   });
 });
 
-// ─── Logout ───────────────────────────────────────────────────────────────────
+// --- Logout -------------------------------------------------------------------
 
 describe("POST /logout", () => {
   it("200: invalidates the refresh token", async () => {
@@ -292,7 +292,7 @@ describe("POST /logout", () => {
   });
 });
 
-// ─── Forgot + Reset Password ─────────────────────────────────────────────────
+// --- Forgot + Reset Password -------------------------------------------------
 
 describe("POST /forgot-password + /reset-password", () => {
   const test_email = `reset-${Date.now()}@test.com`;
@@ -392,7 +392,7 @@ describe("POST /forgot-password + /reset-password", () => {
   });
 });
 
-// ─── Change Password ──────────────────────────────────────────────────────────
+// --- Change Password ----------------------------------------------------------
 
 describe("POST /change-password", () => {
   const test_email = `change-pw-${Date.now()}@test.com`;

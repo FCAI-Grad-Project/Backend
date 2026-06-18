@@ -11,7 +11,9 @@ import { validateRequest } from "../../middleware/validateRequest";
 import {
   AddAlternativesSchema,
   CreateIngredientSchema,
+  CreatePortionSchema,
   UpdateIngredientSchema,
+  UpdatePortionSchema,
   type CreateIngredientInput,
   type UpdateIngredientInput,
 } from "../../models/DTOs/ingredient.types";
@@ -19,36 +21,40 @@ import {
   PaginationSchema,
   type PaginationType,
 } from "../../models/DTOs/shared.types";
-import {
-  adminOrCreator,
-  onlyAdmin,
-} from "../../middleware/authorization.middleware";
+import { onlyAdmin } from "../../middleware/authorization.middleware";
 import { db } from "../../lib/db";
 import { upload } from "../../middleware/upload.handler";
 import logger from "../../utils/logger";
 
 const ing_repo = new PrismaIngredientRepository(db);
-const ing_service = new IngredientService(
-  ing_repo,
-  new S3StorageService(),
-);
+const ing_service = new IngredientService(ing_repo, new S3StorageService());
 export const ingredients_router: Router = express.Router();
 
-ingredients_router.get("/", validateRequest(PaginationSchema, "query"), async (req, res) => {
-  const { page, limit } = req.parsed.query as PaginationType;
-  const { search, type } = req.query as Record<string, string>;
+ingredients_router.get(
+  "/",
+  validateRequest(PaginationSchema, "query"),
+  async (req, res) => {
+    const { page, limit } = req.parsed.query as PaginationType;
+    const { search, type } = req.query as Record<string, string>;
 
-  const ingredients = await ing_service.get_ingredients(page, limit, search, type);
-  return sendSuccess({
-    res,
-    statusCode: StatusCodes.OK,
-    data: ingredients,
-  });
-});
+    const ingredients = await ing_service.get_ingredients(
+      page,
+      limit,
+      search,
+      type,
+    );
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.OK,
+      data: ingredients,
+    });
+  },
+);
 
 ingredients_router.post(
   "/",
   auth_middleware,
+  onlyAdmin,
   validateRequest(CreateIngredientSchema),
   async (req: Request, res) => {
     const data: CreateIngredientInput = req.body;
@@ -86,7 +92,11 @@ ingredients_router.get(
     const user = req.user!;
     const { page, limit } = req.parsed.query as PaginationType;
 
-    const ingredients = await ing_service.get_users_history(user.id, page, limit);
+    const ingredients = await ing_service.get_users_history(
+      user.id,
+      page,
+      limit,
+    );
 
     return sendSuccess({
       res,
@@ -99,7 +109,7 @@ ingredients_router.get(
 ingredients_router.post(
   "/:id/upload",
   auth_middleware,
-  adminOrCreator((id) => ing_repo.getOwnerId(id)),
+  onlyAdmin,
   upload.single("file"),
   async (req: Request, res) => {
     const ingredient_id = req.params.id as string;
@@ -133,7 +143,7 @@ ingredients_router.post(
 ingredients_router.delete(
   "/:id/photo",
   auth_middleware,
-  adminOrCreator((id) => ing_repo.getOwnerId(id)),
+  onlyAdmin,
   async (req: Request, res) => {
     const ingredient_id = req.params.id as string;
 
@@ -171,7 +181,7 @@ ingredients_router.get("/:ingredient_id", async (req, res) => {
 ingredients_router.put(
   "/:ingredient_id",
   auth_middleware,
-  adminOrCreator((id) => ing_repo.getOwnerId(id), "ingredient_id"),
+  onlyAdmin,
   validateRequest(UpdateIngredientSchema),
   async (req: Request, res) => {
     const id = req.params.ingredient_id as string;
@@ -190,7 +200,7 @@ ingredients_router.put(
 ingredients_router.delete(
   "/:ingredient_id",
   auth_middleware,
-  adminOrCreator((id) => ing_repo.getOwnerId(id), "ingredient_id"),
+  onlyAdmin,
   async (req: Request, res) => {
     const id = req.params.ingredient_id as string;
     const result = await ing_service.delete_ingredient(id);
@@ -251,6 +261,74 @@ ingredients_router.delete(
       res,
       statusCode: StatusCodes.ACCEPTED,
       message: `deleted successfully`,
+    });
+  },
+);
+
+// --- Portions (measurable units) ---
+
+ingredients_router.get(
+  "/:ingredient_id/portions",
+  async (req: Request, res) => {
+    const ingredient_id = req.params.ingredient_id as string;
+    const portions = await ing_service.get_portions(ingredient_id);
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.OK,
+      data: portions,
+    });
+  },
+);
+
+ingredients_router.post(
+  "/:ingredient_id/portions",
+  auth_middleware,
+  onlyAdmin,
+  validateRequest(CreatePortionSchema),
+  async (req: Request, res) => {
+    const ingredient_id = req.params.ingredient_id as string;
+    const portion = await ing_service.create_portion(ingredient_id, req.body);
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.CREATED,
+      data: portion,
+    });
+  },
+);
+
+ingredients_router.put(
+  "/:ingredient_id/portions/:portion_id",
+  auth_middleware,
+  onlyAdmin,
+  validateRequest(UpdatePortionSchema),
+  async (req: Request, res) => {
+    const ingredient_id = req.params.ingredient_id as string;
+    const portion_id = req.params.portion_id as string;
+    const portion = await ing_service.update_portion(
+      ingredient_id,
+      portion_id,
+      req.body,
+    );
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.ACCEPTED,
+      data: portion,
+    });
+  },
+);
+
+ingredients_router.delete(
+  "/:ingredient_id/portions/:portion_id",
+  auth_middleware,
+  onlyAdmin,
+  async (req: Request, res) => {
+    const ingredient_id = req.params.ingredient_id as string;
+    const portion_id = req.params.portion_id as string;
+    await ing_service.delete_portion(ingredient_id, portion_id);
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.ACCEPTED,
+      message: "portion deleted successfully",
     });
   },
 );

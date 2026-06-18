@@ -3,7 +3,7 @@ import cors from "cors";
 import express, { type Express } from "express";
 import helmet from "helmet";
 import { health_check_router } from "./api/health/router";
-import { api_limiter } from "./middleware/rateLimiter.ts";
+import { api_limiter, auth_limiter } from "./middleware/rateLimiter.ts";
 import requestLogger from "./middleware/requestLogger";
 import { env } from "./config/env";
 import { auth_router } from "./api/auth/auth.router.ts";
@@ -17,6 +17,8 @@ import { admin_router } from "./api/admin/admin.router.ts";
 import { analytics_router } from "./api/analytics/analytics.router.ts";
 import { devices_router } from "./api/devices/devices.router.ts";
 import { chat_router } from "./api/chat/chat.router.ts";
+import { mealplans_router } from "./api/mealplans/mealplans.router.ts";
+import { detectionRouter } from "./api/detection/detection.router.ts";
 
 const app: Express = express();
 
@@ -27,31 +29,35 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cors({ origin: env.server.cors_origin, credentials: true }));
 app.use(helmet());
-app.use(api_limiter);
 
 // Request logging
 app.use(requestLogger);
 
 // Routes
-app.use("/api/health", health_check_router);
-app.use("/api/auth", auth_router);
-app.use("/api/users", userRouter);
-app.use("/api/users", goalRouter);
-app.use("/api/meals", meal_router);
-app.use("/api/ingredients", ingredients_router);
-app.use("/api/logs", daily_log);
-app.use("/api/meal-plans");
-app.use("/api/admin", admin_router);
-app.use("/api/analytics", analytics_router);
-app.use("/api/devices", devices_router);
-app.use("/api/chat", chat_router);
+app.use("/api/health", api_limiter, health_check_router);
+app.use("/api/auth", auth_limiter, auth_router);
+app.use("/api/users", api_limiter, userRouter);
+app.use("/api/users", api_limiter, goalRouter);
+app.use("/api/meals", api_limiter, meal_router);
+app.use("/api/meal-plan", api_limiter, mealplans_router);
+app.use("/api/ingredients", api_limiter, ingredients_router);
+app.use("/api/logs", api_limiter, daily_log);
+app.use("/api/admin", api_limiter, admin_router);
+app.use("/api/analytics", api_limiter, analytics_router);
+app.use("/api/devices", api_limiter, devices_router);
+app.use("/api/chat", api_limiter, chat_router);
+app.use("/api/detection", api_limiter, detectionRouter);
 
 // OpenAPI docs (non-production only)
 if (env.server.env_type !== "production") {
   const { openApiSpec } = await import("./openapi/spec");
   const swaggerUi = await import("swagger-ui-express");
-  app.use("/api-docs", swaggerUi.default.serve, swaggerUi.default.setup(openApiSpec));
-  app.get("/api-docs.json", (_req, res) => res.json(openApiSpec));
+  app.use(
+    "/api/docs",
+    swaggerUi.default.serve,
+    swaggerUi.default.setup(openApiSpec),
+  );
+  app.get("/api/docs.json", (_req, res) => res.json(openApiSpec));
 }
 
 // Error handlers

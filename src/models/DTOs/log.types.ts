@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MASS_UNIT_TO_GRAMS, PORTION_UNITS } from "../../utils/nutrition";
 
 /** YYYY-MM-DD date string, validated and coerced */
 const DateParam = z
@@ -16,9 +17,9 @@ const PortionMultiplier = z
 
 const Cuid = z.string().cuid("Must be a valid ID");
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // ROUTE PARAMS
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 /** GET /daily-logs/:date  — and used across all /:date/* routes */
 export const DailyLogDateParam = z.object({
@@ -43,9 +44,9 @@ export const DailyLogBodyEntryParam = z.object({
   entryId: Cuid,
 });
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // QUERY STRINGS
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 /** GET /daily-logs — history list with pagination */
 export const DailyLogListQuery = z
@@ -74,9 +75,9 @@ export const DailyLogListQuery = z
     },
   );
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // LOG BY MEAL
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 /**
  * POST /daily-logs/:date/meals
@@ -105,26 +106,17 @@ export const UpdateMealEntryBody = z
     message: "At least one field must be provided",
   });
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // LOG BY INGREDIENT
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 /**
- * Supported units for ingredient logging.
- * Mirrors UnitConversion table + common countable units.
+ * Supported units for ingredient logging: universal mass units (converted by a
+ * fixed factor) plus ingredient-dependent portion units (require a portion).
  */
 const IngredientUnit = z.enum([
-  "g",
-  "kg",
-  "oz",
-  "lb",
-  "ml",
-  "l",
-  "cup",
-  "tbsp",
-  "tsp",
-  "pcs",
-  "fl_oz",
+  ...(Object.keys(MASS_UNIT_TO_GRAMS) as [string, ...string[]]),
+  ...PORTION_UNITS,
 ]);
 
 /**
@@ -158,9 +150,9 @@ export const UpdateIngredientEntryBody = z
     message: "At least one field must be provided",
   });
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // LOG BY IMAGE (AI)
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 /**
  * POST /daily-logs/analyze-image
@@ -251,9 +243,9 @@ export const ConfirmImageLogBody = z.object({
   use_matched_meal: z.boolean().default(false),
 });
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // LOG Body Measurements
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 export const BodyMeasurementsSchema = z.object({
   weight_kg: z.number().positive("Weight must be a positive number"),

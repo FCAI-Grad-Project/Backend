@@ -15,6 +15,7 @@ import "./paths/analytics.paths";
 import "./paths/devices.paths";
 import "./paths/chat.paths";
 import "./paths/admin.paths";
+import "./paths/mealplans.paths";
 
 const generator = new OpenApiGeneratorV3(registry.definitions);
 
@@ -48,5 +49,6 @@ export const openApiSpec = generator.generateDocument({
     { name: "Devices", description: "Push notification device token management" },
     { name: "Chat", description: "AI-powered nutrition chatbot (REST + WebSocket)" },
     { name: "Admin", description: "Admin-only platform management endpoints" },
+    { name: "Meal Plans", description: "User meal plans and per-slot meal suggestions" },
   ],
 });

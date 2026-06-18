@@ -1,23 +1,23 @@
 import type { Severity } from "./shared.types";
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // ALLERGIES DTOs
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
-// ── Allergy Response Shape ────────────────────
+// -- Allergy Response Shape --------------------
 
 export interface AllergyResponse {
   
   severity: Severity;
 }
 
-// ── List Allergies (GET /users/me/allergies) ──
+// -- List Allergies (GET /users/me/allergies) --
 
 export type ListAllergiesResponse = {
   allergies: AllergyResponse[];
 };
 
-// ── Add Allergy (POST /users/me/allergies) ────
+// -- Add Allergy (POST /users/me/allergies) ----
 
 export interface AddAllergyRequest {
   allergy_id: string;
@@ -28,7 +28,7 @@ export type AddAllergyResponse = {
   allergy: AllergyResponse;
 };
 
-// ── Remove Allergy (DELETE /users/me/allergies/:allergy_id)
+// -- Remove Allergy (DELETE /users/me/allergies/:allergy_id)
 
 export type RemoveAllergyResponse = {
   message: string;

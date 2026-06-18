@@ -1,8 +1,8 @@
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // PREFERENCES DTOs
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
-// ── Preference Response Shape ─────────────────
+// -- Preference Response Shape -----------------
 
 export interface PreferenceResponse {
   ingredient_id: string;
@@ -10,13 +10,13 @@ export interface PreferenceResponse {
   is_disliked: boolean;
 }
 
-// ── List Preferences (GET /users/me/preferences) 
+// -- List Preferences (GET /users/me/preferences) 
 
 export type ListPreferencesResponse = {
   preferences: PreferenceResponse[];
 };
 
-// ── Add/Update Preference (POST /users/me/preferences)
+// -- Add/Update Preference (POST /users/me/preferences)
 
 export interface UpdatePreferenceRequest {
   ingredient_id: string;
@@ -27,7 +27,7 @@ export type UpdatePreferenceResponse = {
   preference: PreferenceResponse;
 };
 
-// ── Remove Preference (DELETE /users/me/preferences/:ingredient_id)
+// -- Remove Preference (DELETE /users/me/preferences/:ingredient_id)
 
 export type RemovePreferenceResponse = {
   message: string;

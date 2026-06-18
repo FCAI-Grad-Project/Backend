@@ -13,9 +13,9 @@ export enum BodyType {
   OVERWEIGHT = "OVERWEIGHT",
 }
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // TYPES
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 export interface MacroGrams {
   protein_grams: number;
@@ -31,9 +31,9 @@ export interface UserProfileInput {
   activity_level: ActivityLevel;
 }
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // 1. BASAL METABOLIC RATE (BMR)
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 /**
  * Mifflin-St Jeor equation — standard BMR for general users.
@@ -58,9 +58,9 @@ export function calcBMR_Cunningham(lbm_kg: number): number {
   return 500 + 22 * lbm_kg;
 }
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // 2. TOTAL DAILY ENERGY EXPENDITURE (TDEE)
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 const PAL_FACTORS: Record<ActivityLevel, number> = {
   [ActivityLevel.SEDENTARY]: 1.2,
@@ -77,9 +77,9 @@ export function calcTDEE(bmr: number, activity_level: ActivityLevel): number {
   return bmr * PAL_FACTORS[activity_level];
 }
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // 3. BODY COMPOSITION & HEALTH METRICS
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 /**
  * Body Mass Index: BMI = W_kg / H_m²
@@ -123,9 +123,9 @@ export function calcIBW(height_cm: number, gender: Gender): number {
   return base + 2.3 * (height_in - 60);
 }
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // 4. MACRONUTRIENT DISTRIBUTION
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 /** Energy density constants (kcal per gram). */
 export const KCAL_PER_GRAM = {
@@ -168,9 +168,9 @@ export function calcProteinTarget(lbm_kg: number): [number, number] {
   return [lbm_kg * 1.8, lbm_kg * 2.7];
 }
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // 5. HYDRATION & MICRONUTRIENTS
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 /**
  * Daily baseline water intake in ml.
@@ -200,9 +200,9 @@ export function calcDailyFiber(daily_calories: number): number {
   return (daily_calories / 1000) * 14;
 }
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // 6. GOAL FORECASTING & DYNAMICS
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 /**
  * Days to reach goal weight given a daily caloric deficit.
@@ -226,9 +226,9 @@ export function calcTEF(total_calories_consumed: number): number {
   return total_calories_consumed * 0.1;
 }
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // 6.5. CALORIC ADJUSTMENT BASED ON GOAL & PACE
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 /** Caloric adjustments per progress pace (kcal per day) */
 const CALORIC_ADJUSTMENTS: Record<GoalType, Record<ProgressPace, number>> = {
@@ -259,9 +259,9 @@ export function getCalorieAdjustment(
   return CALORIC_ADJUSTMENTS[goal_type]?.[progress_pace] ?? 0;
 }
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // 6.6. MACRO DISTRIBUTION BY DIETARY TYPE
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 /**
  * Macro ratios (% of total calories) by dietary type.
@@ -352,9 +352,9 @@ export function calcDefaultMacroTargets(
   };
 }
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // 7. DERIVED DB COLUMN HELPERS
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 /**
  * UserGoals.daily_calorie_target
@@ -527,9 +527,9 @@ export function computeBodyMeasurements({
   };
 }
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // BMR METHOD SELECTION
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 export function selectBMR(
   weight_kg: number,
@@ -542,9 +542,9 @@ export function selectBMR(
   return { bmr, tdee: calcTDEE(bmr, activity_level) };
 }
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // ADAPTATION HELPERS
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 /**
  * Calculates how confident we are in the current calorie target (0–100).

@@ -96,7 +96,7 @@ export class PrismaLogRepository implements ILogRepository {
     });
   }
 
-  // ─── Meal log entries ────────────────────────────────────────────────────
+  // --- Meal log entries ----------------------------------------------------
 
   findMealById(id: string) {
     return this.db.meal.findUnique({
@@ -203,7 +203,7 @@ export class PrismaLogRepository implements ILogRepository {
     ]);
   }
 
-  // ─── Ingredient log entries ──────────────────────────────────────────────
+  // --- Ingredient log entries ----------------------------------------------
 
   findIngredientById(id: string) {
     return this.db.ingredient.findUnique({
@@ -214,7 +214,7 @@ export class PrismaLogRepository implements ILogRepository {
         protein_per_100g: true,
         carbs_per_100g: true,
         fat_per_100g: true,
-        base_unit_weight: true,
+        portions: { select: { unit: true, gram_weight: true } },
       },
     });
   }
@@ -266,7 +266,7 @@ export class PrismaLogRepository implements ILogRepository {
             protein_per_100g: true,
             carbs_per_100g: true,
             fat_per_100g: true,
-            base_unit_weight: true,
+            portions: { select: { unit: true, gram_weight: true } },
           },
         },
       },
@@ -323,7 +323,7 @@ export class PrismaLogRepository implements ILogRepository {
     ]);
   }
 
-  // ─── Water ──────────────────────────────────────────────────────────────
+  // --- Water --------------------------------------------------------------
 
   upsertWater(user_id: string, date: Date, cup_size_ml: number) {
     return this.db.dailyLog.upsert({
@@ -349,7 +349,7 @@ export class PrismaLogRepository implements ILogRepository {
     });
   }
 
-  // ─── Body measurements ───────────────────────────────────────────────────
+  // --- Body measurements ---------------------------------------------------
 
   getUserProfile(user_id: string): Promise<UserProfile | null> {
     return this.db.userProfile.findUnique({ where: { user_id } });

@@ -35,7 +35,7 @@ const MEAL_PAYLOAD = {
   estimated_time_to_prepare_min: 20,
 };
 
-// ─── Setup ────────────────────────────────────────────────────────────────────
+// --- Setup --------------------------------------------------------------------
 
 let admin_token: string;
 let user_token: string;
@@ -70,7 +70,7 @@ afterAll(async () => {
   await db.user.deleteMany({ where: { email: other_email } });
 });
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+// --- Helpers ------------------------------------------------------------------
 
 async function createMeal(token: string, overrides: object = {}) {
   const { body } = await request(app)
@@ -105,7 +105,7 @@ async function makePublicApproved(token: string) {
   return meal.id;
 }
 
-// ─── GET / ────────────────────────────────────────────────────────────────────
+// --- GET / --------------------------------------------------------------------
 
 describe("GET /meals", () => {
   let public_meal_id: string;
@@ -151,7 +151,7 @@ describe("GET /meals", () => {
   });
 });
 
-// ─── POST / ───────────────────────────────────────────────────────────────────
+// --- POST / -------------------------------------------------------------------
 
 describe("POST /meals", () => {
   const created_ids: string[] = [];
@@ -196,7 +196,7 @@ describe("POST /meals", () => {
   });
 });
 
-// ─── GET /:meal_id ────────────────────────────────────────────────────────────
+// --- GET /:meal_id ------------------------------------------------------------
 
 describe("GET /meals/:meal_id", () => {
   let public_meal_id: string;
@@ -253,7 +253,7 @@ describe("GET /meals/:meal_id", () => {
   });
 });
 
-// ─── PUT /:meal_id ────────────────────────────────────────────────────────────
+// --- PUT /:meal_id ------------------------------------------------------------
 
 describe("PUT /meals/:meal_id - permissions", () => {
   let private_meal_id: string;
@@ -328,7 +328,7 @@ describe("PUT /meals/:meal_id - permissions", () => {
   });
 });
 
-// ─── DELETE /:meal_id ─────────────────────────────────────────────────────────
+// --- DELETE /:meal_id ---------------------------------------------------------
 
 describe("DELETE /meals/:meal_id - permissions", () => {
   it("401: unauthenticated cannot delete", async () => {
@@ -381,7 +381,7 @@ describe("DELETE /meals/:meal_id - permissions", () => {
   });
 });
 
-// ─── POST /:meal_id/request-public ───────────────────────────────────────────
+// --- POST /:meal_id/request-public -------------------------------------------
 
 describe("POST /meals/:meal_id/request-public", () => {
   let meal_id: string;
@@ -457,7 +457,7 @@ describe("POST /meals/:meal_id/request-public", () => {
   });
 });
 
-// ─── POST /:meal_id/request-public — production validation ───────────────────
+// --- POST /:meal_id/request-public — production validation -------------------
 
 describe("POST /meals/:meal_id/request-public — production validation", () => {
   let prod_meal_id: string;
@@ -527,7 +527,7 @@ describe("POST /meals/:meal_id/request-public — production validation", () => 
   });
 });
 
-// ─── Tags (admin-only) ────────────────────────────────────────────────────────
+// --- Tags (admin-only) --------------------------------------------------------
 
 describe("Tags - admin-only CRUD", () => {
   let tag_id: string;
@@ -585,7 +585,7 @@ describe("Tags - admin-only CRUD", () => {
   });
 });
 
-// ─── GET /history ────────────────────────────────────────────────────────────
+// --- GET /history ------------------------------------------------------------
 
 describe("GET /meals/history", () => {
   const LOG_DATE = "2099-01-15";
@@ -661,7 +661,7 @@ describe("GET /meals/history", () => {
   });
 });
 
-// ─── Macro calculation from ingredients ──────────────────────────────────────
+// --- Macro calculation from ingredients --------------------------------------
 
 describe("POST /meals - macro calculation from ingredients", () => {
   let ingredient_id: string;
@@ -815,7 +815,7 @@ describe("PUT /meals/:meal_id - macro recalculation from ingredients", () => {
   });
 });
 
-// ─── POST /:meal_id/photo ─────────────────────────────────────────────────────
+// --- POST /:meal_id/photo -----------------------------------------------------
 
 describe("POST /:meal_id/photo - adminOrCreator guard", () => {
   let meal_id: string;
@@ -863,7 +863,7 @@ describe("POST /:meal_id/photo - adminOrCreator guard", () => {
   });
 });
 
-// ─── DELETE /:meal_id/photo ───────────────────────────────────────────────────
+// --- DELETE /:meal_id/photo ---------------------------------------------------
 
 describe("DELETE /:meal_id/photo - adminOrCreator guard", () => {
   let meal_id: string;
@@ -911,7 +911,7 @@ describe("DELETE /:meal_id/photo - adminOrCreator guard", () => {
   });
 });
 
-// ─── Creator deleted ──────────────────────────────────────────────────────────
+// --- Creator deleted ----------------------------------------------------------
 
 describe("meal behaviour after creator is deleted", () => {
   let ephemeral_token: string;

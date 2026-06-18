@@ -2,6 +2,8 @@ import type { PrismaClient, Ingredient, Prisma } from "@prisma/client";
 import type {
   CreateIngredientInput,
   UpdateIngredientInput,
+  CreatePortionInput,
+  UpdatePortionInput,
 } from "../../models/DTOs/ingredient.types";
 import type { IIngredientRepository } from "../interfaces/IIngredientRepository";
 
@@ -11,14 +13,14 @@ export class PrismaIngredientRepository implements IIngredientRepository {
   findById(id: string) {
     return this.db.ingredient.findUnique({
       where: { id },
-      include: { type: true },
+      include: { type: true, portions: true },
     });
   }
 
   findByBarcode(barcode: string) {
     return this.db.ingredient.findUnique({
       where: { barcode },
-      include: { type: true },
+      include: { type: true, portions: true },
     });
   }
 
@@ -40,7 +42,7 @@ export class PrismaIngredientRepository implements IIngredientRepository {
       where,
       skip: params.skip,
       take: params.take,
-      include: { type: true },
+      include: { type: true, portions: true },
     });
   }
 
@@ -72,6 +74,7 @@ export class PrismaIngredientRepository implements IIngredientRepository {
       },
       include: {
         type: true,
+        portions: true,
         alternatives: { include: { alt_ingredient: true } },
       },
     });
@@ -96,6 +99,7 @@ export class PrismaIngredientRepository implements IIngredientRepository {
       },
       include: {
         type: true,
+        portions: true,
         alternatives: { include: { alt_ingredient: true } },
       },
     });
@@ -109,7 +113,7 @@ export class PrismaIngredientRepository implements IIngredientRepository {
     return this.db.ingredient.update({
       where: { id },
       data: { image_key: key },
-      include: { type: true },
+      include: { type: true, portions: true },
     });
   }
 
@@ -177,7 +181,7 @@ export class PrismaIngredientRepository implements IIngredientRepository {
     return this.db.dailyLogIngredient.findMany({
       where: { daily_log: { user_id } },
       include: {
-        ingredient: { include: { type: true } },
+        ingredient: { include: { type: true, portions: true } },
         daily_log: { select: { date: true } },
       },
       orderBy: { daily_log: { date: "desc" } },
@@ -196,5 +200,33 @@ export class PrismaIngredientRepository implements IIngredientRepository {
     return this.db.ingredient
       .findUnique({ where: { id }, select: { created_by: true } })
       .then((r) => (r === null ? undefined : r.created_by));
+  }
+
+  findPortions(ingredient_id: string) {
+    return this.db.ingredientPortion.findMany({
+      where: { ingredient_id },
+      orderBy: { unit: "asc" },
+    });
+  }
+
+  findPortionById(portion_id: string) {
+    return this.db.ingredientPortion.findUnique({ where: { id: portion_id } });
+  }
+
+  createPortion(ingredient_id: string, data: CreatePortionInput) {
+    return this.db.ingredientPortion.create({
+      data: { ingredient_id, unit: data.unit, gram_weight: data.gram_weight },
+    });
+  }
+
+  updatePortion(portion_id: string, data: UpdatePortionInput) {
+    return this.db.ingredientPortion.update({
+      where: { id: portion_id },
+      data,
+    });
+  }
+
+  async deletePortion(portion_id: string): Promise<void> {
+    await this.db.ingredientPortion.delete({ where: { id: portion_id } });
   }
 }

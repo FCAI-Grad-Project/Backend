@@ -166,7 +166,10 @@ export class PrismaMealRepository implements IMealRepository {
   }
 
   findIngredientsByIds(ids: string[]) {
-    return this.db.ingredient.findMany({ where: { id: { in: ids } } });
+    return this.db.ingredient.findMany({
+      where: { id: { in: ids } },
+      include: { portions: { select: { unit: true, gram_weight: true } } },
+    });
   }
 
   findUserById(user_id: string) {

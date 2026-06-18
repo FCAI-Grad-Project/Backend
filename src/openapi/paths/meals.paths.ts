@@ -2,6 +2,12 @@ import { z } from "zod";
 import { registry } from "../setup";
 import { successResponse, errorResponse } from "../components/responses";
 import {
+  mealExample,
+  mealListExample,
+  tagExample,
+  mealNoteExample,
+} from "../components/examples";
+import {
   CreateMealRequest,
   UpdateMealRequest,
   CreateTagRequest,
@@ -20,7 +26,7 @@ const body = (schema: z.ZodType) => ({
 const mealIdParam = z.object({ meal_id: z.string().openapi({ example: "clxxxxx" }) });
 const tagIdParam = z.object({ tag_id: z.string() });
 
-// ─── Meal Search & CRUD ───────────────────────────────────────────────────
+// --- Meal Search & CRUD ---------------------------------------------------
 
 registry.registerPath({
   method: "get",
@@ -40,7 +46,7 @@ registry.registerPath({
     }),
   },
   responses: {
-    200: successResponse("Paginated meal list"),
+    200: successResponse("Paginated meal list", mealListExample),
   },
 });
 
@@ -52,7 +58,7 @@ registry.registerPath({
   security: bearer,
   request: body(CreateMealRequest),
   responses: {
-    201: successResponse("Meal created"),
+    201: successResponse("Meal created", mealExample, 201),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
   },
@@ -65,7 +71,7 @@ registry.registerPath({
   summary: "Get authenticated user's favorite meals",
   security: bearer,
   responses: {
-    200: successResponse("Favorite meals list"),
+    200: successResponse("Favorite meals list", [mealExample]),
     401: errorResponse("Not authenticated"),
   },
 });
@@ -77,7 +83,7 @@ registry.registerPath({
   summary: "Get meals the user has logged before",
   security: bearer,
   responses: {
-    200: successResponse("Meal history list"),
+    200: successResponse("Meal history list", [mealExample]),
     401: errorResponse("Not authenticated"),
   },
 });
@@ -89,7 +95,7 @@ registry.registerPath({
   summary: "Get a single meal by ID",
   request: { params: mealIdParam },
   responses: {
-    200: successResponse("Meal details"),
+    200: successResponse("Meal details", mealExample),
     404: errorResponse("Meal not found"),
   },
 });
@@ -102,7 +108,7 @@ registry.registerPath({
   security: bearer,
   request: { params: mealIdParam, ...body(UpdateMealRequest) },
   responses: {
-    200: successResponse("Meal updated"),
+    200: successResponse("Meal updated", mealExample),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Not meal owner or admin"),
@@ -118,7 +124,7 @@ registry.registerPath({
   security: bearer,
   request: { params: mealIdParam },
   responses: {
-    200: successResponse("Meal deleted"),
+    200: successResponse("Meal deleted", null),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Not meal owner or admin"),
     404: errorResponse("Meal not found"),
@@ -133,13 +139,17 @@ registry.registerPath({
   security: bearer,
   request: { params: mealIdParam },
   responses: {
-    200: successResponse("Approval request submitted"),
+    200: successResponse("Approval request submitted", {
+      meal_id: "clmeal0001grilledchx",
+      status: "PENDING_AUTO",
+      requested_at: "2025-06-15T10:00:00.000Z",
+    }),
     401: errorResponse("Not authenticated"),
     404: errorResponse("Meal not found"),
   },
 });
 
-// ─── Favorites ────────────────────────────────────────────────────────────
+// --- Favorites ------------------------------------------------------------
 
 registry.registerPath({
   method: "post",
@@ -149,7 +159,7 @@ registry.registerPath({
   security: bearer,
   request: { params: mealIdParam },
   responses: {
-    200: successResponse("Added to favorites"),
+    200: successResponse("Added to favorites", null),
     401: errorResponse("Not authenticated"),
     404: errorResponse("Meal not found"),
   },
@@ -163,13 +173,13 @@ registry.registerPath({
   security: bearer,
   request: { params: mealIdParam },
   responses: {
-    200: successResponse("Removed from favorites"),
+    200: successResponse("Removed from favorites", null),
     401: errorResponse("Not authenticated"),
     404: errorResponse("Meal not found"),
   },
 });
 
-// ─── Notes ────────────────────────────────────────────────────────────────
+// --- Notes ----------------------------------------------------------------
 
 registry.registerPath({
   method: "get",
@@ -179,7 +189,7 @@ registry.registerPath({
   security: bearer,
   request: { params: mealIdParam },
   responses: {
-    200: successResponse("Meal note"),
+    200: successResponse("Meal note", mealNoteExample),
     401: errorResponse("Not authenticated"),
     404: errorResponse("Note not found"),
   },
@@ -193,7 +203,7 @@ registry.registerPath({
   security: bearer,
   request: { params: mealIdParam, ...body(MealNoteRequest) },
   responses: {
-    200: successResponse("Note saved"),
+    200: successResponse("Note saved", mealNoteExample),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
     404: errorResponse("Meal not found"),
@@ -208,13 +218,13 @@ registry.registerPath({
   security: bearer,
   request: { params: mealIdParam },
   responses: {
-    200: successResponse("Note deleted"),
+    200: successResponse("Note deleted", null),
     401: errorResponse("Not authenticated"),
     404: errorResponse("Note not found"),
   },
 });
 
-// ─── Photos ───────────────────────────────────────────────────────────────
+// --- Photos ---------------------------------------------------------------
 
 registry.registerPath({
   method: "post",
@@ -235,7 +245,7 @@ registry.registerPath({
     },
   },
   responses: {
-    200: successResponse("Photo uploaded"),
+    200: successResponse("Photo uploaded", { image_key: "meals/clmeal0001.jpg" }),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Not meal owner or admin"),
     404: errorResponse("Meal not found"),
@@ -250,14 +260,14 @@ registry.registerPath({
   security: bearer,
   request: { params: mealIdParam },
   responses: {
-    200: successResponse("Photo deleted"),
+    200: successResponse("Photo deleted", null),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Not meal owner or admin"),
     404: errorResponse("Meal not found"),
   },
 });
 
-// ─── Tags ─────────────────────────────────────────────────────────────────
+// --- Tags -----------------------------------------------------------------
 
 registry.registerPath({
   method: "get",
@@ -265,7 +275,7 @@ registry.registerPath({
   tags: tagsTag,
   summary: "List all meal tags",
   responses: {
-    200: successResponse("Tag list"),
+    200: successResponse("Tag list", [tagExample]),
   },
 });
 
@@ -277,7 +287,7 @@ registry.registerPath({
   security: bearer,
   request: body(CreateTagRequest),
   responses: {
-    201: successResponse("Tag created"),
+    201: successResponse("Tag created", tagExample, 201),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
@@ -291,7 +301,7 @@ registry.registerPath({
   summary: "Get a single meal tag",
   request: { params: tagIdParam },
   responses: {
-    200: successResponse("Tag details"),
+    200: successResponse("Tag details", tagExample),
     404: errorResponse("Tag not found"),
   },
 });
@@ -304,7 +314,7 @@ registry.registerPath({
   security: bearer,
   request: { params: tagIdParam, ...body(UpdateTagRequest) },
   responses: {
-    200: successResponse("Tag updated"),
+    200: successResponse("Tag updated", tagExample),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
     404: errorResponse("Tag not found"),
@@ -319,7 +329,7 @@ registry.registerPath({
   security: bearer,
   request: { params: tagIdParam },
   responses: {
-    200: successResponse("Tag deleted"),
+    200: successResponse("Tag deleted", null),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
     404: errorResponse("Tag not found"),

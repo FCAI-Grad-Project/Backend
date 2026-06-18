@@ -104,6 +104,7 @@ export class GoalService {
       goal_type,
       dietary_type,
       target_weight: payload.target_weight,
+      start_weight: payload.weight,
       tdee_estimate,
       daily_calorie_target: target_calories,
       daily_protein_target,
@@ -184,10 +185,14 @@ export class GoalService {
       };
     }
 
+    const target_weight_changed = payload.target_weight !== undefined && payload.target_weight !== existing.target_weight;
+    const resolved_start_weight = target_weight_changed ? userProfile.weight : undefined;
+
     return this.repo.updateGoals(user_id, {
       ...(resolvedGoalType !== existing.goal_type && { goal_type: resolvedGoalType }),
-      ...(payload.target_weight  !== undefined && { target_weight:  payload.target_weight }),
-      ...(payload.dietary_type   !== undefined && { dietary_type:   payload.dietary_type as unknown as DietaryType }),
+      ...(payload.target_weight   !== undefined  && { target_weight:  payload.target_weight }),
+      ...(resolved_start_weight   !== undefined  && { start_weight:   resolved_start_weight }),
+      ...(payload.dietary_type    !== undefined  && { dietary_type:   payload.dietary_type as unknown as DietaryType }),
       ...macro_update,
     } as any);
   }

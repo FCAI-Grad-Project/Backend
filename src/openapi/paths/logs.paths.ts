@@ -2,6 +2,15 @@ import { z } from "zod";
 import { registry } from "../setup";
 import { successResponse, errorResponse } from "../components/responses";
 import {
+  dailyLogExample,
+  dailyLogListExample,
+  mealEntryExample,
+  ingredientEntryExample,
+  bodyMeasurementExample,
+  bodyMeasurementListExample,
+  waterExample,
+} from "../components/examples";
+import {
   AddMealEntryRequest,
   UpdateMealEntryRequest,
   AddIngredientEntryRequest,
@@ -33,7 +42,7 @@ const listQuery = z.object({
   to: z.string().optional().openapi({ example: "2025-06-04" }),
 });
 
-// ─── Log Summary ──────────────────────────────────────────────────────────
+// --- Log Summary ----------------------------------------------------------
 
 registry.registerPath({
   method: "get",
@@ -43,7 +52,7 @@ registry.registerPath({
   security: bearer,
   request: { query: listQuery },
   responses: {
-    200: successResponse("Paginated log list"),
+    200: successResponse("Paginated log list", dailyLogListExample),
     401: errorResponse("Not authenticated"),
   },
 });
@@ -56,7 +65,7 @@ registry.registerPath({
   security: bearer,
   request: { query: listQuery },
   responses: {
-    200: successResponse("Paginated body measurements"),
+    200: successResponse("Paginated body measurements", bodyMeasurementListExample),
     401: errorResponse("Not authenticated"),
   },
 });
@@ -69,13 +78,13 @@ registry.registerPath({
   security: bearer,
   request: { params: dateParam },
   responses: {
-    200: successResponse("Daily log details"),
+    200: successResponse("Daily log details", dailyLogExample),
     400: errorResponse("Invalid date format"),
     401: errorResponse("Not authenticated"),
   },
 });
 
-// ─── Meal Entries ─────────────────────────────────────────────────────────
+// --- Meal Entries ---------------------------------------------------------
 
 registry.registerPath({
   method: "post",
@@ -85,7 +94,7 @@ registry.registerPath({
   security: bearer,
   request: { params: dateParam, ...body(AddMealEntryRequest) },
   responses: {
-    201: successResponse("Meal entry added"),
+    201: successResponse("Meal entry added", mealEntryExample, 201),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
     404: errorResponse("Meal not found"),
@@ -100,7 +109,7 @@ registry.registerPath({
   security: bearer,
   request: { params: dateEntryParam, ...body(UpdateMealEntryRequest) },
   responses: {
-    200: successResponse("Meal entry updated"),
+    200: successResponse("Meal entry updated", mealEntryExample),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
     404: errorResponse("Entry not found"),
@@ -115,13 +124,13 @@ registry.registerPath({
   security: bearer,
   request: { params: dateEntryParam },
   responses: {
-    200: successResponse("Meal entry deleted"),
+    200: successResponse("Meal entry deleted", null),
     401: errorResponse("Not authenticated"),
     404: errorResponse("Entry not found"),
   },
 });
 
-// ─── Ingredient Entries ───────────────────────────────────────────────────
+// --- Ingredient Entries ---------------------------------------------------
 
 registry.registerPath({
   method: "post",
@@ -131,7 +140,7 @@ registry.registerPath({
   security: bearer,
   request: { params: dateParam, ...body(AddIngredientEntryRequest) },
   responses: {
-    201: successResponse("Ingredient entry added"),
+    201: successResponse("Ingredient entry added", ingredientEntryExample, 201),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
     404: errorResponse("Ingredient not found"),
@@ -146,7 +155,7 @@ registry.registerPath({
   security: bearer,
   request: { params: dateEntryParam, ...body(UpdateIngredientEntryRequest) },
   responses: {
-    200: successResponse("Ingredient entry updated"),
+    200: successResponse("Ingredient entry updated", ingredientEntryExample),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
     404: errorResponse("Entry not found"),
@@ -161,13 +170,13 @@ registry.registerPath({
   security: bearer,
   request: { params: dateEntryParam },
   responses: {
-    200: successResponse("Ingredient entry deleted"),
+    200: successResponse("Ingredient entry deleted", null),
     401: errorResponse("Not authenticated"),
     404: errorResponse("Entry not found"),
   },
 });
 
-// ─── Body Measurements ────────────────────────────────────────────────────
+// --- Body Measurements ----------------------------------------------------
 
 registry.registerPath({
   method: "post",
@@ -177,7 +186,7 @@ registry.registerPath({
   security: bearer,
   request: { params: dateParam, ...body(BodyMeasurementsRequest) },
   responses: {
-    201: successResponse("Body measurements logged"),
+    201: successResponse("Body measurements logged", bodyMeasurementExample, 201),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
   },
@@ -191,7 +200,7 @@ registry.registerPath({
   security: bearer,
   request: { params: dateEntryParam, ...body(BodyMeasurementsRequest) },
   responses: {
-    200: successResponse("Body measurement updated"),
+    200: successResponse("Body measurement updated", bodyMeasurementExample),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
     404: errorResponse("Entry not found"),
@@ -206,13 +215,13 @@ registry.registerPath({
   security: bearer,
   request: { params: dateEntryParam },
   responses: {
-    200: successResponse("Body measurement deleted"),
+    200: successResponse("Body measurement deleted", null),
     401: errorResponse("Not authenticated"),
     404: errorResponse("Entry not found"),
   },
 });
 
-// ─── Water ────────────────────────────────────────────────────────────────
+// --- Water ----------------------------------------------------------------
 
 registry.registerPath({
   method: "get",
@@ -222,7 +231,7 @@ registry.registerPath({
   security: bearer,
   request: { params: dateParam },
   responses: {
-    200: successResponse("Water intake data"),
+    200: successResponse("Water intake data", waterExample),
     401: errorResponse("Not authenticated"),
   },
 });
@@ -235,7 +244,7 @@ registry.registerPath({
   security: bearer,
   request: { params: dateParam, ...body(WaterRequest) },
   responses: {
-    201: successResponse("Water intake logged"),
+    201: successResponse("Water intake logged", waterExample, 201),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
   },
@@ -249,7 +258,62 @@ registry.registerPath({
   security: bearer,
   request: { params: dateParam, ...body(WaterRequest) },
   responses: {
-    200: successResponse("Water entry deleted"),
+    200: successResponse("Water entry deleted", waterExample),
+    401: errorResponse("Not authenticated"),
+  },
+});
+
+// --- Photos (work in progress — not yet implemented) ----------------------
+
+registry.registerPath({
+  method: "post",
+  path: "/api/logs/{date}/photo",
+  tags: logsTag,
+  summary: "Upload a meal photo for AI detection (WIP — not implemented)",
+  description: "Planned endpoint. Currently returns 501 Not Implemented.",
+  security: bearer,
+  request: {
+    params: dateParam,
+    body: {
+      content: {
+        "multipart/form-data": {
+          schema: z.object({
+            file: z.string().openapi({ type: "string", format: "binary" }),
+          }),
+        },
+      },
+    },
+  },
+  responses: {
+    501: errorResponse("Not implemented yet"),
+    401: errorResponse("Not authenticated"),
+  },
+});
+
+registry.registerPath({
+  method: "put",
+  path: "/api/logs/{date}/photo/{entryId}",
+  tags: logsTag,
+  summary: "Update a log photo entry (WIP — not implemented)",
+  description: "Planned endpoint. Currently returns 501 Not Implemented.",
+  security: bearer,
+  request: { params: dateEntryParam },
+  responses: {
+    501: errorResponse("Not implemented yet"),
+    401: errorResponse("Not authenticated"),
+  },
+});
+
+registry.registerPath({
+  method: "delete",
+  path: "/api/logs/{date}/photo/{entryId}",
+  tags: logsTag,
+  summary: "Delete a log photo entry (WIP — not implemented)",
+  description: "Planned endpoint. Currently returns 501 Not Implemented.",
+  security: bearer,
+  request: { params: dateEntryParam },
+  responses: {
+    501: errorResponse("Not implemented yet"),
     401: errorResponse("Not authenticated"),
   },
 });

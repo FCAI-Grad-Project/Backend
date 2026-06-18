@@ -2,6 +2,15 @@ import { z } from "zod";
 import { registry } from "../setup";
 import { successResponse, errorResponse } from "../components/responses";
 import {
+  userProfileExample,
+  settingsExample,
+  waterSettingsExample,
+  allergiesExample,
+  preferencesExample,
+  goalsExample,
+  goalsStatusExample,
+} from "../components/examples";
+import {
   UpdateProfileRequest,
   SetupProfileRequest,
   UpdateGoalsRequest,
@@ -19,7 +28,7 @@ const body = (schema: z.ZodType) => ({
   body: { content: { "application/json": { schema } } },
 });
 
-// ─── Profile ──────────────────────────────────────────────────────────────
+// --- Profile --------------------------------------------------------------
 
 registry.registerPath({
   method: "get",
@@ -28,7 +37,7 @@ registry.registerPath({
   summary: "Get current user profile",
   security: bearer,
   responses: {
-    200: successResponse("User profile"),
+    200: successResponse("User profile", userProfileExample),
     401: errorResponse("Not authenticated"),
   },
 });
@@ -41,7 +50,7 @@ registry.registerPath({
   security: bearer,
   request: body(UpdateProfileRequest),
   responses: {
-    200: successResponse("Profile updated"),
+    200: successResponse("Profile updated", userProfileExample.profile),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
   },
@@ -65,13 +74,13 @@ registry.registerPath({
     },
   },
   responses: {
-    200: successResponse("Avatar uploaded"),
+    200: successResponse("Avatar uploaded", { image_key: "avatars/clh7x9a2k0000.jpg" }),
     400: errorResponse("Invalid file"),
     401: errorResponse("Not authenticated"),
   },
 });
 
-// ─── Settings ─────────────────────────────────────────────────────────────
+// --- Settings -------------------------------------------------------------
 
 registry.registerPath({
   method: "get",
@@ -80,7 +89,7 @@ registry.registerPath({
   summary: "Get notification settings",
   security: bearer,
   responses: {
-    200: successResponse("User settings"),
+    200: successResponse("User settings", settingsExample),
     401: errorResponse("Not authenticated"),
   },
 });
@@ -93,13 +102,13 @@ registry.registerPath({
   security: bearer,
   request: body(UpdateSettingsRequest),
   responses: {
-    200: successResponse("Settings updated"),
+    200: successResponse("Settings updated", settingsExample),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
   },
 });
 
-// ─── Water Settings ───────────────────────────────────────────────────────
+// --- Water Settings -------------------------------------------------------
 
 registry.registerPath({
   method: "get",
@@ -108,7 +117,7 @@ registry.registerPath({
   summary: "Get water intake settings",
   security: bearer,
   responses: {
-    200: successResponse("Water settings"),
+    200: successResponse("Water settings", waterSettingsExample),
     401: errorResponse("Not authenticated"),
   },
 });
@@ -121,13 +130,13 @@ registry.registerPath({
   security: bearer,
   request: body(WaterSettingsRequest),
   responses: {
-    200: successResponse("Water settings updated"),
+    200: successResponse("Water settings updated", waterSettingsExample),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
   },
 });
 
-// ─── Allergies ────────────────────────────────────────────────────────────
+// --- Allergies ------------------------------------------------------------
 
 registry.registerPath({
   method: "get",
@@ -136,7 +145,7 @@ registry.registerPath({
   summary: "Get user allergies",
   security: bearer,
   responses: {
-    200: successResponse("List of allergies"),
+    200: successResponse("List of allergies", allergiesExample),
     401: errorResponse("Not authenticated"),
   },
 });
@@ -149,7 +158,7 @@ registry.registerPath({
   security: bearer,
   request: body(AllergyIdsRequest),
   responses: {
-    200: successResponse("Allergies added"),
+    200: successResponse("Allergies added", allergiesExample),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
   },
@@ -165,13 +174,13 @@ registry.registerPath({
     params: z.object({ allergy_id: z.string() }),
   },
   responses: {
-    200: successResponse("Allergy removed"),
+    200: successResponse("Allergy removed", null),
     401: errorResponse("Not authenticated"),
     404: errorResponse("Allergy not found"),
   },
 });
 
-// ─── Preferences ──────────────────────────────────────────────────────────
+// --- Preferences ----------------------------------------------------------
 
 registry.registerPath({
   method: "get",
@@ -180,7 +189,7 @@ registry.registerPath({
   summary: "Get ingredient preferences (dislikes/avoids)",
   security: bearer,
   responses: {
-    200: successResponse("List of ingredient preferences"),
+    200: successResponse("List of ingredient preferences", preferencesExample),
     401: errorResponse("Not authenticated"),
   },
 });
@@ -193,7 +202,7 @@ registry.registerPath({
   security: bearer,
   request: body(PreferenceIdsRequest),
   responses: {
-    200: successResponse("Preferences added"),
+    200: successResponse("Preferences added", preferencesExample),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
   },
@@ -209,13 +218,13 @@ registry.registerPath({
     params: z.object({ ingredient_id: z.string() }),
   },
   responses: {
-    200: successResponse("Preference removed"),
+    200: successResponse("Preference removed", null),
     401: errorResponse("Not authenticated"),
     404: errorResponse("Preference not found"),
   },
 });
 
-// ─── Goals ────────────────────────────────────────────────────────────────
+// --- Goals ----------------------------------------------------------------
 
 registry.registerPath({
   method: "get",
@@ -224,7 +233,7 @@ registry.registerPath({
   summary: "Get current nutritional goals",
   security: bearer,
   responses: {
-    200: successResponse("User goals"),
+    200: successResponse("User goals", goalsExample),
     401: errorResponse("Not authenticated"),
   },
 });
@@ -237,7 +246,7 @@ registry.registerPath({
   security: bearer,
   request: body(UpdateGoalsRequest),
   responses: {
-    200: successResponse("Goals updated"),
+    200: successResponse("Goals updated", goalsExample),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
   },
@@ -250,7 +259,7 @@ registry.registerPath({
   summary: "Recalculate goals based on latest profile data",
   security: bearer,
   responses: {
-    200: successResponse("Goals recalculated"),
+    200: successResponse("Goals recalculated", goalsExample),
     401: errorResponse("Not authenticated"),
   },
 });
@@ -262,20 +271,23 @@ registry.registerPath({
   summary: "Get adaptive goal status (TDEE, adaptation confidence, plateau detection)",
   security: bearer,
   responses: {
-    200: successResponse("Goals status"),
+    200: successResponse("Goals status", goalsStatusExample),
     401: errorResponse("Not authenticated"),
   },
 });
 
 registry.registerPath({
   method: "post",
-  path: "/api/users/profile/setup",
+  path: "/api/users/user/profile/setup",
   tags: usersTag,
   summary: "Initial profile + goals setup (onboarding)",
   security: bearer,
   request: body(SetupProfileRequest),
   responses: {
-    200: successResponse("Profile and goals set up"),
+    200: successResponse("Profile and goals set up", {
+      profile: userProfileExample.profile,
+      goals: goalsExample,
+    }),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
   },

@@ -19,7 +19,7 @@ function authHeader(token: string) {
   return { Authorization: `Bearer ${token}` };
 }
 
-// ─── Setup ────────────────────────────────────────────────────────────────────
+// --- Setup --------------------------------------------------------------------
 
 let user_token: string;
 let user_id: string;
@@ -53,7 +53,7 @@ afterAll(async () => {
   await db.user.deleteMany({ where: { email: other_email } });
 });
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+// --- Helpers ------------------------------------------------------------------
 
 async function createSession(token: string, title?: string) {
   const { body } = await request(app)
@@ -63,7 +63,7 @@ async function createSession(token: string, title?: string) {
   return body.data as { id: string; title: string };
 }
 
-// ─── GET /sessions ────────────────────────────────────────────────────────────
+// --- GET /sessions ------------------------------------------------------------
 
 describe("GET /chat/sessions", () => {
   let session_id: string;
@@ -120,7 +120,7 @@ describe("GET /chat/sessions", () => {
   });
 });
 
-// ─── POST /sessions ───────────────────────────────────────────────────────────
+// --- POST /sessions -----------------------------------------------------------
 
 describe("POST /chat/sessions", () => {
   const created_ids: string[] = [];
@@ -170,7 +170,7 @@ describe("POST /chat/sessions", () => {
   });
 });
 
-// ─── PATCH /sessions/:session_id ──────────────────────────────────────────────
+// --- PATCH /sessions/:session_id ----------------------------------------------
 
 describe("PATCH /chat/sessions/:session_id", () => {
   let session_id: string;
@@ -240,7 +240,7 @@ describe("PATCH /chat/sessions/:session_id", () => {
   });
 });
 
-// ─── DELETE /sessions/:session_id ─────────────────────────────────────────────
+// --- DELETE /sessions/:session_id ---------------------------------------------
 
 describe("DELETE /chat/sessions/:session_id", () => {
   let other_session_id: string;
@@ -285,7 +285,7 @@ describe("DELETE /chat/sessions/:session_id", () => {
   });
 });
 
-// ─── GET /sessions/:session_id/messages ───────────────────────────────────────
+// --- GET /sessions/:session_id/messages ---------------------------------------
 
 describe("GET /chat/sessions/:session_id/messages", () => {
   let session_id: string;
@@ -381,7 +381,7 @@ describe("GET /chat/sessions/:session_id/messages", () => {
   });
 });
 
-// ─── POST /interactions/:interaction_id/report ────────────────────────────────
+// --- POST /interactions/:interaction_id/report --------------------------------
 
 describe("POST /chat/interactions/:interaction_id/report", () => {
   let session_id: string;

@@ -7,14 +7,14 @@ import {
 } from "./shared.types";
 import { goalTypeSchema } from "./goals.types";
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // SETUP TYPES
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 export type BodyType = "LEAN" | "AVERAGE" | "OVERWEIGHT";
 export type DietaryType = "MEDITERRANEAN" | "BALANCED" | "VEGAN" | "PESCATARIAN" | "KETO";
 
-// ── Profile Setup (POST /user/profile/setup) ──
+// -- Profile Setup (POST /user/profile/setup) --
 
 export interface SetupProfileRequest {
   // Profile fields
@@ -58,7 +58,7 @@ export interface SetupProfileResponse {
   };
 }
 
-// ── Goals Status (GET /user/goals/status) ──
+// -- Goals Status (GET /user/goals/status) --
 
 export interface GoalsStatusResponse {
   tdee_estimate: number | null;
@@ -71,9 +71,9 @@ export interface GoalsStatusResponse {
   days_until_next_adaptation: number | null;
 }
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 // ZOD VALIDATION SCHEMAS
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 
 export const bodyTypeSchema = z.enum(["LEAN", "AVERAGE", "OVERWEIGHT"] as const);
 export const dietaryTypeSchema = z.enum([

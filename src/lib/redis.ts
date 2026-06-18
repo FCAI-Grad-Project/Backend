@@ -6,8 +6,11 @@ export const redis = new Redis({
   host: env.redis.host,
 });
 
-// redis.set("mykey", "value"); // Returns a promise which resolves to "OK" when the command succeeds.
+export async function get_token_version(user_id: string): Promise<number> {
+  const v = await redis.get(`token_version:${user_id}`);
+  return v ? parseInt(v, 10) : 0;
+}
 
-// redis.get("mykey").then((result) => {
-//   console.log(result); // Prints "value"
-// });
+export async function increment_token_version(user_id: string): Promise<void> {
+  await redis.incr(`token_version:${user_id}`);
+}

@@ -1,15 +1,21 @@
-import type { Ingredient, Prisma } from "@prisma/client";
+import type { Ingredient, IngredientPortion, Prisma } from "@prisma/client";
 import type {
   CreateIngredientInput,
   UpdateIngredientInput,
+  CreatePortionInput,
+  UpdatePortionInput,
 } from "../../models/DTOs/ingredient.types";
 
 export type IngredientWithType = Prisma.IngredientGetPayload<{
-  include: { type: true };
+  include: { type: true; portions: true };
 }>;
 
 export type IngredientWithDetails = Prisma.IngredientGetPayload<{
-  include: { type: true; alternatives: { include: { alt_ingredient: true } } };
+  include: {
+    type: true;
+    portions: true;
+    alternatives: { include: { alt_ingredient: true } };
+  };
 }>;
 
 export type IngredientHistoryEntry = {
@@ -49,4 +55,17 @@ export interface IIngredientRepository {
   getHistory(user_id: string, skip: number, take: number): Promise<IngredientHistoryEntry[]>;
   countHistory(user_id: string): Promise<number>;
   getOwnerId(id: string): Promise<string | null | undefined>;
+
+  // Portions (measurable units per ingredient)
+  findPortions(ingredient_id: string): Promise<IngredientPortion[]>;
+  findPortionById(portion_id: string): Promise<IngredientPortion | null>;
+  createPortion(
+    ingredient_id: string,
+    data: CreatePortionInput,
+  ): Promise<IngredientPortion>;
+  updatePortion(
+    portion_id: string,
+    data: UpdatePortionInput,
+  ): Promise<IngredientPortion>;
+  deletePortion(portion_id: string): Promise<void>;
 }

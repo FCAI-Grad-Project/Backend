@@ -1,0 +1,1887 @@
+[
+  {
+    "name": "Grilled Chicken with Tahini Sauce",
+    "type": "LUNCH",
+    "serving_size": 220,
+    "serving_unit": "g",
+    "protein_grams": 40,
+    "carb_grams": 10,
+    "fat_grams": 10,
+    "estimated_time_to_prepare_min": 25,
+    "recipe_instructions": "Marinate chicken with spices and grill. Serve with tahini sauce.",
+    "ingredients": [
+      { "name": "Chicken breast (raw, before cooking)", "quantity": 200, "unit": "g" },
+      { "name": "Garlic powder", "quantity": 1, "unit": "g" },
+      { "name": "Cumin", "quantity": 1, "unit": "g" },
+      { "name": "Olive oil", "quantity": 10, "unit": "g" },
+      { "name": "Tahini", "quantity": 15, "unit": "g" },
+      { "name": "Lemon juice", "quantity": 10, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Molokhia",
+    "type": "LUNCH",
+    "serving_size": 200,
+    "serving_unit": "g",
+    "protein_grams": 9,
+    "carb_grams": 12,
+    "fat_grams": 8,
+    "estimated_time_to_prepare_min": 25,
+    "recipe_instructions": "Sauté onion and garlic, add broth and molokhia. Simmer for 15 minutes.",
+    "ingredients": [
+      { "name": "Frozen molokhia", "quantity": 50, "unit": "g" },
+      { "name": "Chicken broth", "quantity": 120, "unit": "g" },
+      { "name": "Onion (chopped)", "quantity": 20, "unit": "g" },
+      { "name": "Garlic (minced)", "quantity": 5, "unit": "g" },
+      { "name": "Coriander (chopped)", "quantity": 2, "unit": "g" },
+      { "name": "Olive oil", "quantity": 3, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Mahshi (Stuffed Vegetables)",
+    "type": "LUNCH",
+    "serving_size": 250,
+    "serving_unit": "g",
+    "protein_grams": 7,
+    "carb_grams": 35,
+    "fat_grams": 5,
+    "estimated_time_to_prepare_min": 50,
+    "recipe_instructions": "Cook rice and meat filling. Stuff vegetables and simmer in water for 30 minutes.",
+    "ingredients": [
+      { "name": "Zucchini (raw, before cooking)", "quantity": 120, "unit": "g" },
+      { "name": "Bell pepper (raw, before cooking)", "quantity": 80, "unit": "g" },
+      { "name": "Rice (cooked)", "quantity": 70, "unit": "g" },
+      { "name": "Ground beef", "quantity": 50, "unit": "g" },
+      { "name": "Onion (chopped)", "quantity": 30, "unit": "g" },
+      { "name": "Tomato paste", "quantity": 20, "unit": "g" },
+      { "name": "Cinnamon", "quantity": 1, "unit": "g" },
+      { "name": "Salt", "quantity": 2, "unit": "g" },
+      { "name": "Pepper", "quantity": 1, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Koshari",
+    "type": "LUNCH",
+    "serving_size": 280,
+    "serving_unit": "g",
+    "protein_grams": 15,
+    "carb_grams": 70,
+    "fat_grams": 12,
+    "estimated_time_to_prepare_min": 40,
+    "recipe_instructions": "Cook lentils, rice, and macaroni separately. Layer and top with fried onions and tomato sauce.",
+    "ingredients": [
+      { "name": "Lentils (cooked)", "quantity": 80, "unit": "g" },
+      { "name": "Rice (cooked)", "quantity": 80, "unit": "g" },
+      { "name": "Macaroni (cooked)", "quantity": 80, "unit": "g" },
+      { "name": "Fried onion", "quantity": 30, "unit": "g" },
+      { "name": "Tomato sauce", "quantity": 70, "unit": "g" },
+      { "name": "Cumin", "quantity": 1, "unit": "g" },
+      { "name": "Salt", "quantity": 2, "unit": "g" },
+      { "name": "Pepper", "quantity": 1, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Hawawshi",
+    "type": "LUNCH",
+    "serving_size": 230,
+    "serving_unit": "g",
+    "protein_grams": 30,
+    "carb_grams": 40,
+    "fat_grams": 25,
+    "estimated_time_to_prepare_min": 30,
+    "recipe_instructions": "Mix beef with spices and stuff into pita. Cook on medium heat until golden.",
+    "ingredients": [
+      { "name": "Ground beef", "quantity": 125, "unit": "g" },
+      { "name": "Onion (finely chopped)", "quantity": 20, "unit": "g" },
+      { "name": "Garlic (minced)", "quantity": 1, "unit": "g" },
+      { "name": "Cumin", "quantity": 0.5, "unit": "g" },
+      { "name": "Coriander", "quantity": 0.5, "unit": "g" },
+      { "name": "Parsley (chopped)", "quantity": 1, "unit": "g" },
+      { "name": "Pita bread", "quantity": 85, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Stuffed Vine Leaves (Warak Enab)",
+    "type": "LUNCH",
+    "serving_size": 210,
+    "serving_unit": "g",
+    "protein_grams": 12,
+    "carb_grams": 35,
+    "fat_grams": 10,
+    "estimated_time_to_prepare_min": 60,
+    "recipe_instructions": "Stuff grape leaves with rice and meat. Simmer in tomato sauce for 45 minutes.",
+    "ingredients": [
+      { "name": "Grape leaves", "quantity": 90, "unit": "g" },
+      { "name": "Rice (cooked)", "quantity": 85, "unit": "g" },
+      { "name": "Ground meat", "quantity": 50, "unit": "g" },
+      { "name": "Onion (chopped)", "quantity": 30, "unit": "g" },
+      { "name": "Tomatoes (diced)", "quantity": 40, "unit": "g" },
+      { "name": "Cinnamon", "quantity": 1, "unit": "g" },
+      { "name": "Allspice", "quantity": 1, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Falafel",
+    "type": "LUNCH",
+    "serving_size": 180,
+    "serving_unit": "g",
+    "protein_grams": 7,
+    "carb_grams": 30,
+    "fat_grams": 5,
+    "estimated_time_to_prepare_min": 30,
+    "recipe_instructions": "Blend all ingredients, form into balls, and fry or bake until golden.",
+    "ingredients": [
+      { "name": "Chickpeas (cooked)", "quantity": 100, "unit": "g" },
+      { "name": "Onion (finely chopped)", "quantity": 30, "unit": "g" },
+      { "name": "Garlic (minced)", "quantity": 5, "unit": "g" },
+      { "name": "Parsley (chopped)", "quantity": 10, "unit": "g" },
+      { "name": "Cumin", "quantity": 1, "unit": "g" },
+      { "name": "Coriander", "quantity": 1, "unit": "g" },
+      { "name": "Flour", "quantity": 15, "unit": "g" },
+      { "name": "Olive oil", "quantity": 10, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Shish Tawook (Chicken Skewers)",
+    "type": "LUNCH",
+    "serving_size": 200,
+    "serving_unit": "g",
+    "protein_grams": 30,
+    "carb_grams": 8,
+    "fat_grams": 12,
+    "estimated_time_to_prepare_min": 30,
+    "recipe_instructions": "Marinate chicken in spices, skewer, and grill until golden.",
+    "ingredients": [
+      { "name": "Chicken breast (raw, before cooking)", "quantity": 170, "unit": "g" },
+      { "name": "Garlic (minced)", "quantity": 2, "unit": "g" },
+      { "name": "Lemon juice", "quantity": 10, "unit": "g" },
+      { "name": "Cumin", "quantity": 1, "unit": "g" },
+      { "name": "Paprika", "quantity": 1, "unit": "g" },
+      { "name": "Yogurt", "quantity": 10, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Lamb Kebabs",
+    "type": "LUNCH",
+    "serving_size": 220,
+    "serving_unit": "g",
+    "protein_grams": 30,
+    "carb_grams": 12,
+    "fat_grams": 25,
+    "estimated_time_to_prepare_min": 25,
+    "recipe_instructions": "Mix lamb with spices, form into kebabs, and grill.",
+    "ingredients": [
+      { "name": "Ground lamb (raw, before cooking)", "quantity": 160, "unit": "g" },
+      { "name": "Garlic (minced)", "quantity": 2, "unit": "g" },
+      { "name": "Onion (chopped)", "quantity": 30, "unit": "g" },
+      { "name": "Parsley (chopped)", "quantity": 2, "unit": "g" },
+      { "name": "Cumin", "quantity": 1, "unit": "g" },
+      { "name": "Cinnamon", "quantity": 1, "unit": "g" },
+      { "name": "Olive oil", "quantity": 5, "unit": "g" },
+      { "name": "Salt", "quantity": 2, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Stuffed Peppers with Minced Meat",
+    "type": "LUNCH",
+    "serving_size": 240,
+    "serving_unit": "g",
+    "protein_grams": 30,
+    "carb_grams": 35,
+    "fat_grams": 12,
+    "estimated_time_to_prepare_min": 50,
+    "recipe_instructions": "Cook rice and meat, stuff peppers, and bake with tomato sauce.",
+    "ingredients": [
+      { "name": "Bell pepper (raw, before cooking)", "quantity": 110, "unit": "g" },
+      { "name": "Ground beef (cooked)", "quantity": 90, "unit": "g" },
+      { "name": "Rice (cooked)", "quantity": 60, "unit": "g" },
+      { "name": "Onion (chopped)", "quantity": 30, "unit": "g" },
+      { "name": "Garlic (minced)", "quantity": 2, "unit": "g" },
+      { "name": "Tomato sauce", "quantity": 60, "unit": "g" },
+      { "name": "Cumin", "quantity": 1, "unit": "g" },
+      { "name": "Olive oil", "quantity": 5, "unit": "g" },
+      { "name": "Salt", "quantity": 2, "unit": "g" },
+      { "name": "Pepper", "quantity": 1, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Kofta Kebabs",
+    "type": "LUNCH",
+    "serving_size": 190,
+    "serving_unit": "g",
+    "protein_grams": 25,
+    "carb_grams": 5,
+    "fat_grams": 20,
+    "estimated_time_to_prepare_min": 25,
+    "recipe_instructions": "Mix ingredients, form onto skewers, and grill or pan-fry until done.",
+    "ingredients": [
+      { "name": "Ground beef (raw, before cooking)", "quantity": 150, "unit": "g" },
+      { "name": "Onion (chopped)", "quantity": 30, "unit": "g" },
+      { "name": "Garlic (minced)", "quantity": 2, "unit": "g" },
+      { "name": "Cumin", "quantity": 1, "unit": "g" },
+      { "name": "Parsley (chopped)", "quantity": 2, "unit": "g" },
+      { "name": "Olive oil", "quantity": 5, "unit": "g" },
+      { "name": "Salt", "quantity": 2, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Baba Ghanoush",
+    "type": "LUNCH",
+    "serving_size": 200,
+    "serving_unit": "g",
+    "protein_grams": 6,
+    "carb_grams": 25,
+    "fat_grams": 18,
+    "estimated_time_to_prepare_min": 30,
+    "recipe_instructions": "Roast eggplant until soft, then mash and mix with tahini, garlic, lemon juice, and olive oil.",
+    "ingredients": [
+      { "name": "Roasted eggplant (flesh)", "quantity": 200, "unit": "g" },
+      { "name": "Tahini", "quantity": 15, "unit": "g" },
+      { "name": "Garlic (minced)", "quantity": 3, "unit": "g" },
+      { "name": "Lemon juice", "quantity": 10, "unit": "g" },
+      { "name": "Olive oil", "quantity": 5, "unit": "g" },
+      { "name": "Salt", "quantity": 2, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Stuffed Pita (Manakeesh)",
+    "type": "LUNCH",
+    "serving_size": 150,
+    "serving_unit": "g",
+    "protein_grams": 15,
+    "carb_grams": 40,
+    "fat_grams": 15,
+    "estimated_time_to_prepare_min": 20,
+    "recipe_instructions": "Stuff pita with cheese and za'atar; bake until golden.",
+    "ingredients": [
+      { "name": "Pita bread", "quantity": 150, "unit": "g" },
+      { "name": "Cheese", "quantity": 30, "unit": "g" },
+      { "name": "Za'atar", "quantity": 3, "unit": "g" },
+      { "name": "Olive oil", "quantity": 5, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Lentil and Spinach Stew",
+    "type": "LUNCH",
+    "serving_size": 250,
+    "serving_unit": "g",
+    "protein_grams": 12,
+    "carb_grams": 35,
+    "fat_grams": 5,
+    "estimated_time_to_prepare_min": 30,
+    "recipe_instructions": "Sauté onion and garlic, add lentils and broth, simmer until tender; add spinach in the last 5 minutes.",
+    "ingredients": [
+      { "name": "Lentils (cooked)", "quantity": 100, "unit": "g" },
+      { "name": "Spinach", "quantity": 50, "unit": "g" },
+      { "name": "Onion (chopped)", "quantity": 30, "unit": "g" },
+      { "name": "Garlic (minced)", "quantity": 3, "unit": "g" },
+      { "name": "Cumin", "quantity": 1, "unit": "g" },
+      { "name": "Vegetable broth", "quantity": 65, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Mujaddara",
+    "type": "LUNCH",
+    "serving_size": 250,
+    "serving_unit": "g",
+    "protein_grams": 15,
+    "carb_grams": 60,
+    "fat_grams": 7,
+    "estimated_time_to_prepare_min": 35,
+    "recipe_instructions": "Cook lentils and rice; top with crispy fried onions.",
+    "ingredients": [
+      { "name": "Lentils (cooked)", "quantity": 80, "unit": "g" },
+      { "name": "Rice (cooked)", "quantity": 100, "unit": "g" },
+      { "name": "Fried onions", "quantity": 50, "unit": "g" },
+      { "name": "Olive oil", "quantity": 10, "unit": "g" },
+      { "name": "Cumin", "quantity": 1, "unit": "g" },
+      { "name": "Cinnamon", "quantity": 1, "unit": "g" },
+      { "name": "Salt", "quantity": 2, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Stuffed Eggplant",
+    "type": "LUNCH",
+    "serving_size": 200,
+    "serving_unit": "g",
+    "protein_grams": 18,
+    "carb_grams": 30,
+    "fat_grams": 12,
+    "estimated_time_to_prepare_min": 45,
+    "recipe_instructions": "Cook rice and meat. Stuff eggplant with the filling and bake until tender.",
+    "ingredients": [
+      { "name": "Eggplant (flesh, roasted)", "quantity": 120, "unit": "g" },
+      { "name": "Ground beef", "quantity": 40, "unit": "g" },
+      { "name": "Rice (cooked)", "quantity": 20, "unit": "g" },
+      { "name": "Onion (chopped)", "quantity": 15, "unit": "g" },
+      { "name": "Garlic (minced)", "quantity": 2, "unit": "g" },
+      { "name": "Tomatoes (diced)", "quantity": 15, "unit": "g" },
+      { "name": "Cinnamon", "quantity": 1, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Creamy Chicken Alfredo Pasta",
+    "type": "LUNCH",
+    "serving_size": 250,
+    "serving_unit": "g",
+    "protein_grams": 35,
+    "carb_grams": 35,
+    "fat_grams": 15,
+    "estimated_time_to_prepare_min": 30,
+    "recipe_instructions": "Cook pasta; sauté chicken with garlic; mix with yogurt, Parmesan, salt, and pepper to form a creamy sauce; combine.",
+    "ingredients": [
+      { "name": "Chicken breast (cooked, sliced)", "quantity": 100, "unit": "g" },
+      { "name": "Lino oat penne pasta (cooked)", "quantity": 100, "unit": "g" },
+      { "name": "Greek yogurt", "quantity": 40, "unit": "g" },
+      { "name": "Parmesan cheese", "quantity": 10, "unit": "g" },
+      { "name": "Garlic (minced)", "quantity": 2, "unit": "g" },
+      { "name": "Olive oil", "quantity": 5, "unit": "g" },
+      { "name": "Salt", "quantity": 2, "unit": "g" },
+      { "name": "Pepper", "quantity": 1, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Spaghetti with Red Sauce & Meatballs",
+    "type": "LUNCH",
+    "serving_size": 250,
+    "serving_unit": "g",
+    "protein_grams": 30,
+    "carb_grams": 45,
+    "fat_grams": 15,
+    "estimated_time_to_prepare_min": 35,
+    "recipe_instructions": "Form meatballs with beef, breadcrumbs, egg, and garlic; brown them, simmer in tomato sauce with seasoning; serve over spaghetti.",
+    "ingredients": [
+      { "name": "Lean ground beef", "quantity": 60, "unit": "g" },
+      { "name": "Breadcrumbs", "quantity": 15, "unit": "g" },
+      { "name": "Egg", "quantity": 35, "unit": "g" },
+      { "name": "Garlic (minced)", "quantity": 2, "unit": "g" },
+      { "name": "Tomato sauce", "quantity": 60, "unit": "g" },
+      { "name": "Italian seasoning", "quantity": 1, "unit": "g" },
+      { "name": "Lino oat spaghetti (cooked)", "quantity": 100, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Pesto Pasta with Grilled Chicken",
+    "type": "LUNCH",
+    "serving_size": 250,
+    "serving_unit": "g",
+    "protein_grams": 35,
+    "carb_grams": 40,
+    "fat_grams": 15,
+    "estimated_time_to_prepare_min": 30,
+    "recipe_instructions": "Grill chicken; toss pasta with pesto and olive oil; top with chicken and garnish with cherry tomatoes and Parmesan.",
+    "ingredients": [
+      { "name": "Chicken breast (grilled, sliced)", "quantity": 100, "unit": "g" },
+      { "name": "Lino oat pasta (cooked)", "quantity": 100, "unit": "g" },
+      { "name": "Pesto", "quantity": 30, "unit": "g" },
+      { "name": "Olive oil", "quantity": 10, "unit": "g" },
+      { "name": "Cherry tomatoes (halved)", "quantity": 40, "unit": "g" },
+      { "name": "Parmesan (optional, grated)", "quantity": 10, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Chicken Moussaka",
+    "type": "LUNCH",
+    "serving_size": 250,
+    "serving_unit": "g",
+    "protein_grams": 35,
+    "carb_grams": 25,
+    "fat_grams": 12,
+    "estimated_time_to_prepare_min": 45,
+    "recipe_instructions": "Grill eggplant, sauté chicken with onions, garlic, and tomato sauce. Layer and bake until golden.",
+    "ingredients": [
+      { "name": "Chicken breast (cubed)", "quantity": 100, "unit": "g" },
+      { "name": "Eggplant (sliced)", "quantity": 120, "unit": "g" },
+      { "name": "Onion (chopped)", "quantity": 30, "unit": "g" },
+      { "name": "Garlic (minced)", "quantity": 2, "unit": "g" },
+      { "name": "Tomato sauce", "quantity": 100, "unit": "g" },
+      { "name": "Olive oil", "quantity": 5, "unit": "g" },
+      { "name": "Cumin", "quantity": 1, "unit": "g" },
+      { "name": "Salt", "quantity": 2, "unit": "g" },
+      { "name": "Pepper", "quantity": 1, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Beef Tagine with Prunes",
+    "type": "LUNCH",
+    "serving_size": 250,
+    "serving_unit": "g",
+    "protein_grams": 30,
+    "carb_grams": 35,
+    "fat_grams": 15,
+    "estimated_time_to_prepare_min": 60,
+    "recipe_instructions": "Brown beef in oil, add spices, prunes, and water. Simmer until tender and serve with toasted almonds.",
+    "ingredients": [
+      { "name": "Beef (stew chunks)", "quantity": 120, "unit": "g" },
+      { "name": "Onion (chopped)", "quantity": 30, "unit": "g" },
+      { "name": "Garlic (minced)", "quantity": 3, "unit": "g" },
+      { "name": "Prunes (dried)", "quantity": 40, "unit": "g" },
+      { "name": "Cinnamon", "quantity": 1, "unit": "g" },
+      { "name": "Cumin", "quantity": 1, "unit": "g" },
+      { "name": "Olive oil", "quantity": 5, "unit": "g" },
+      { "name": "Water", "quantity": 50, "unit": "g" },
+      { "name": "Almonds (toasted)", "quantity": 10, "unit": "g" },
+      { "name": "Honey", "quantity": 5, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Okra Stew (Bamia)",
+    "type": "LUNCH",
+    "serving_size": 250,
+    "serving_unit": "g",
+    "protein_grams": 30,
+    "carb_grams": 20,
+    "fat_grams": 10,
+    "estimated_time_to_prepare_min": 40,
+    "recipe_instructions": "Sauté onions and garlic, add beef, cook until brown. Add tomato sauce, okra, and simmer until tender.",
+    "ingredients": [
+      { "name": "Okra", "quantity": 150, "unit": "g" },
+      { "name": "Lean beef (cubed)", "quantity": 100, "unit": "g" },
+      { "name": "Onion (chopped)", "quantity": 30, "unit": "g" },
+      { "name": "Garlic (minced)", "quantity": 3, "unit": "g" },
+      { "name": "Tomato sauce", "quantity": 80, "unit": "g" },
+      { "name": "Cumin", "quantity": 1, "unit": "g" },
+      { "name": "Olive oil", "quantity": 5, "unit": "g" },
+      { "name": "Salt", "quantity": 2, "unit": "g" },
+      { "name": "Pepper", "quantity": 1, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Quinoa Tabbouleh",
+    "type": "DINNER",
+    "serving_size": 150,
+    "serving_unit": "g",
+    "protein_grams": 6,
+    "carb_grams": 30,
+    "fat_grams": 8,
+    "estimated_time_to_prepare_min": 20,
+    "recipe_instructions": "Cook quinoa, mix with chopped vegetables, dress with olive oil and lemon.",
+    "ingredients": [
+      { "name": "Quinoa (cooked)", "quantity": 100, "unit": "g" },
+      { "name": "Parsley (chopped)", "quantity": 20, "unit": "g" },
+      { "name": "Tomatoes (diced)", "quantity": 30, "unit": "g" },
+      { "name": "Cucumber (chopped)", "quantity": 30, "unit": "g" },
+      { "name": "Olive oil", "quantity": 5, "unit": "g" },
+      { "name": "Lemon juice", "quantity": 5, "unit": "g" },
+      { "name": "Mint (chopped)", "quantity": 5, "unit": "g" },
+      { "name": "Salt", "quantity": 2, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Seafood Paella",
+    "type": "LUNCH",
+    "serving_size": 250,
+    "serving_unit": "g",
+    "protein_grams": 40,
+    "carb_grams": 50,
+    "fat_grams": 10,
+    "estimated_time_to_prepare_min": 40,
+    "recipe_instructions": "Sauté onions, garlic, and peppers. Add seafood and seasonings, then stir in cooked rice.",
+    "ingredients": [
+      { "name": "Shrimp (peeled)", "quantity": 100, "unit": "g" },
+      { "name": "White fish (cubed)", "quantity": 80, "unit": "g" },
+      { "name": "Brown rice (cooked)", "quantity": 100, "unit": "g" },
+      { "name": "Onion (chopped)", "quantity": 30, "unit": "g" },
+      { "name": "Garlic (minced)", "quantity": 3, "unit": "g" },
+      { "name": "Bell pepper (diced)", "quantity": 40, "unit": "g" },
+      { "name": "Tomato paste", "quantity": 20, "unit": "g" },
+      { "name": "Olive oil", "quantity": 5, "unit": "g" },
+      { "name": "Saffron", "quantity": 1, "unit": "g" },
+      { "name": "Paprika", "quantity": 1, "unit": "g" },
+      { "name": "Lemon juice", "quantity": 5, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Eggplant & Chickpea Stew",
+    "type": "LUNCH",
+    "serving_size": 250,
+    "serving_unit": "g",
+    "protein_grams": 12,
+    "carb_grams": 35,
+    "fat_grams": 10,
+    "estimated_time_to_prepare_min": 35,
+    "recipe_instructions": "Sauté onions, garlic, and eggplant. Add chickpeas, tomato sauce, and spices. Simmer until soft.",
+    "ingredients": [
+      { "name": "Eggplant (cubed)", "quantity": 150, "unit": "g" },
+      { "name": "Chickpeas (cooked)", "quantity": 100, "unit": "g" },
+      { "name": "Onion (chopped)", "quantity": 30, "unit": "g" },
+      { "name": "Garlic (minced)", "quantity": 3, "unit": "g" },
+      { "name": "Tomato sauce", "quantity": 80, "unit": "g" },
+      { "name": "Olive oil", "quantity": 5, "unit": "g" },
+      { "name": "Cumin", "quantity": 1, "unit": "g" },
+      { "name": "Coriander", "quantity": 1, "unit": "g" },
+      { "name": "Salt", "quantity": 2, "unit": "g" },
+      { "name": "Pepper", "quantity": 1, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Roasted Chicken with Vegetables",
+    "type": "LUNCH",
+    "serving_size": 250,
+    "serving_unit": "g",
+    "protein_grams": 38,
+    "carb_grams": 30,
+    "fat_grams": 15,
+    "estimated_time_to_prepare_min": 60,
+    "recipe_instructions": "Marinate chicken with spices and roast with vegetables until golden.",
+    "ingredients": [
+      { "name": "Chicken leg (with skin)", "quantity": 200, "unit": "g" },
+      { "name": "Potatoes (cubed)", "quantity": 100, "unit": "g" },
+      { "name": "Carrots (sliced)", "quantity": 50, "unit": "g" },
+      { "name": "Onion (chopped)", "quantity": 30, "unit": "g" },
+      { "name": "Garlic (minced)", "quantity": 3, "unit": "g" },
+      { "name": "Olive oil", "quantity": 5, "unit": "g" },
+      { "name": "Paprika", "quantity": 1, "unit": "g" },
+      { "name": "Cumin", "quantity": 1, "unit": "g" },
+      { "name": "Thyme", "quantity": 1, "unit": "g" },
+      { "name": "Salt", "quantity": 2, "unit": "g" },
+      { "name": "Pepper", "quantity": 1, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Shrimp Sayadieh (Rice & Shrimp)",
+    "type": "LUNCH",
+    "serving_size": 250,
+    "serving_unit": "g",
+    "protein_grams": 35,
+    "carb_grams": 50,
+    "fat_grams": 10,
+    "estimated_time_to_prepare_min": 35,
+    "recipe_instructions": "Cook onion and garlic, add shrimp and spices, then mix with cooked rice.",
+    "ingredients": [
+      { "name": "Shrimp (peeled)", "quantity": 120, "unit": "g" },
+      { "name": "Brown rice (cooked)", "quantity": 100, "unit": "g" },
+      { "name": "Onion (chopped)", "quantity": 40, "unit": "g" },
+      { "name": "Garlic (minced)", "quantity": 3, "unit": "g" },
+      { "name": "Fish broth", "quantity": 100, "unit": "g" },
+      { "name": "Olive oil", "quantity": 5, "unit": "g" },
+      { "name": "Cumin", "quantity": 1, "unit": "g" },
+      { "name": "Cinnamon", "quantity": 1, "unit": "g" },
+      { "name": "Salt", "quantity": 2, "unit": "g" },
+      { "name": "Pepper", "quantity": 1, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Chicken & Sweet Potato Curry",
+    "type": "LUNCH",
+    "serving_size": 250,
+    "serving_unit": "g",
+    "protein_grams": 35,
+    "carb_grams": 40,
+    "fat_grams": 12,
+    "estimated_time_to_prepare_min": 35,
+    "recipe_instructions": "Sauté onions and garlic, add chicken and spices. Stir in coconut milk and sweet potatoes, simmer.",
+    "ingredients": [
+      { "name": "Chicken breast (cubed)", "quantity": 120, "unit": "g" },
+      { "name": "Sweet potato (cubed)", "quantity": 100, "unit": "g" },
+      { "name": "Coconut milk", "quantity": 100, "unit": "g" },
+      { "name": "Onion (chopped)", "quantity": 30, "unit": "g" },
+      { "name": "Garlic (minced)", "quantity": 3, "unit": "g" },
+      { "name": "Curry powder", "quantity": 2, "unit": "g" },
+      { "name": "Olive oil", "quantity": 5, "unit": "g" },
+      { "name": "Cumin", "quantity": 1, "unit": "g" },
+      { "name": "Salt", "quantity": 2, "unit": "g" },
+      { "name": "Pepper", "quantity": 1, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Scrambled Eggs with Veggies",
+    "type": "BREAKFAST",
+    "serving_size": 200,
+    "serving_unit": "g",
+    "protein_grams": 18,
+    "carb_grams": 4,
+    "fat_grams": 20,
+    "estimated_time_to_prepare_min": 10,
+    "recipe_instructions": "Sauté onion and bell pepper in olive oil. Add beaten eggs and scramble until cooked through.",
+    "ingredients": [
+      { "name": "Eggs", "quantity": 150, "unit": "g" },
+      { "name": "Onion", "quantity": 30, "unit": "g" },
+      { "name": "Bell pepper", "quantity": 30, "unit": "g" },
+      { "name": "Olive oil", "quantity": 15, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Fatteh (Layered Chickpeas and Yogurt)",
+    "type": "BREAKFAST",
+    "serving_size": 200,
+    "serving_unit": "g",
+    "protein_grams": 18,
+    "carb_grams": 35,
+    "fat_grams": 18,
+    "estimated_time_to_prepare_min": 15,
+    "recipe_instructions": "Layer chickpeas, yogurt, and toasted pita. Drizzle with tahini, olive oil, and minced garlic.",
+    "ingredients": [
+      { "name": "Chickpeas", "quantity": 90, "unit": "g" },
+      { "name": "Yogurt", "quantity": 200, "unit": "g" },
+      { "name": "Toasted pita", "quantity": 30, "unit": "g" },
+      { "name": "Tahini", "quantity": 15, "unit": "g" },
+      { "name": "Olive oil", "quantity": 15, "unit": "g" },
+      { "name": "Garlic", "quantity": 5, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Avocado Toast with Eggs",
+    "type": "BREAKFAST",
+    "serving_size": 250,
+    "serving_unit": "g",
+    "protein_grams": 12,
+    "carb_grams": 25,
+    "fat_grams": 18,
+    "estimated_time_to_prepare_min": 10,
+    "recipe_instructions": "Toast bread, mash avocado on top, and cook egg to your preference. Drizzle with olive oil and season with salt and pepper.",
+    "ingredients": [
+      { "name": "Whole-grain bread", "quantity": 40, "unit": "g" },
+      { "name": "Avocado", "quantity": 80, "unit": "g" },
+      { "name": "Egg", "quantity": 50, "unit": "g" },
+      { "name": "Olive oil", "quantity": 15, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Greek Yogurt with Granola and Fruit",
+    "type": "BREAKFAST",
+    "serving_size": 200,
+    "serving_unit": "g",
+    "protein_grams": 20,
+    "carb_grams": 40,
+    "fat_grams": 12,
+    "estimated_time_to_prepare_min": 5,
+    "recipe_instructions": "Combine yogurt with granola, top with fresh berries, and drizzle with honey.",
+    "ingredients": [
+      { "name": "Greek yogurt", "quantity": 200, "unit": "g" },
+      { "name": "Lino granola", "quantity": 30, "unit": "g" },
+      { "name": "Berries", "quantity": 75, "unit": "g" },
+      { "name": "Honey", "quantity": 20, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Oatmeal with Almonds and Banana",
+    "type": "BREAKFAST",
+    "serving_size": 200,
+    "serving_unit": "g",
+    "protein_grams": 8,
+    "carb_grams": 45,
+    "fat_grams": 12,
+    "estimated_time_to_prepare_min": 10,
+    "recipe_instructions": "Cook oats with water. Top with sliced banana, almonds, and honey.",
+    "ingredients": [
+      { "name": "Lino oats", "quantity": 40, "unit": "g" },
+      { "name": "Water", "quantity": 240, "unit": "ml" },
+      { "name": "Banana", "quantity": 50, "unit": "g" },
+      { "name": "Almonds", "quantity": 10, "unit": "g" },
+      { "name": "Honey", "quantity": 20, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Egg and Cheese Whole-Wheat Wrap",
+    "type": "BREAKFAST",
+    "serving_size": 250,
+    "serving_unit": "g",
+    "protein_grams": 20,
+    "carb_grams": 30,
+    "fat_grams": 20,
+    "estimated_time_to_prepare_min": 10,
+    "recipe_instructions": "Scramble eggs and melt cheese into eggs. Wrap the mixture in the whole-wheat wrap and grill for a few minutes.",
+    "ingredients": [
+      { "name": "Eggs", "quantity": 100, "unit": "g" },
+      { "name": "Whole-wheat wrap", "quantity": 50, "unit": "g" },
+      { "name": "Cheese", "quantity": 20, "unit": "g" },
+      { "name": "Olive oil", "quantity": 15, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Hummus and Whole-Grain Crackers",
+    "type": "BREAKFAST",
+    "serving_size": 150,
+    "serving_unit": "g",
+    "protein_grams": 10,
+    "carb_grams": 40,
+    "fat_grams": 15,
+    "estimated_time_to_prepare_min": 5,
+    "recipe_instructions": "Serve hummus with whole-grain crackers and drizzle with olive oil.",
+    "ingredients": [
+      { "name": "Hummus", "quantity": 60, "unit": "g" },
+      { "name": "Whole-grain crackers", "quantity": 50, "unit": "g" },
+      { "name": "Olive oil", "quantity": 15, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Cottage Cheese with Pineapple",
+    "type": "BREAKFAST",
+    "serving_size": 200,
+    "serving_unit": "g",
+    "protein_grams": 14,
+    "carb_grams": 25,
+    "fat_grams": 5,
+    "estimated_time_to_prepare_min": 5,
+    "recipe_instructions": "Combine cottage cheese with pineapple chunks for a simple, refreshing meal.",
+    "ingredients": [
+      { "name": "Cottage cheese", "quantity": 120, "unit": "g" },
+      { "name": "Pineapple chunks", "quantity": 75, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Chicken and Quinoa Salad",
+    "type": "DINNER",
+    "serving_size": 250,
+    "serving_unit": "g",
+    "protein_grams": 30,
+    "carb_grams": 35,
+    "fat_grams": 18,
+    "estimated_time_to_prepare_min": 15,
+    "recipe_instructions": "Combine chicken, quinoa, and veggies in a bowl. Drizzle with olive oil and top with sliced avocado.",
+    "ingredients": [
+      { "name": "Grilled chicken", "quantity": 100, "unit": "g" },
+      { "name": "Quinoa (cooked)", "quantity": 90, "unit": "g" },
+      { "name": "Mixed greens", "quantity": 30, "unit": "g" },
+      { "name": "Avocado", "quantity": 40, "unit": "g" },
+      { "name": "Olive oil", "quantity": 15, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Mashed Sweet Potatoes with Yogurt",
+    "type": "BREAKFAST",
+    "serving_size": 200,
+    "serving_unit": "g",
+    "protein_grams": 5,
+    "carb_grams": 40,
+    "fat_grams": 10,
+    "estimated_time_to_prepare_min": 20,
+    "recipe_instructions": "Mix mashed sweet potatoes with yogurt and drizzle with honey.",
+    "ingredients": [
+      { "name": "Mashed sweet potatoes", "quantity": 100, "unit": "g" },
+      { "name": "Plain yogurt", "quantity": 60, "unit": "g" },
+      { "name": "Honey", "quantity": 20, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Falafel Wrap",
+    "type": "BREAKFAST",
+    "serving_size": 220,
+    "serving_unit": "g",
+    "protein_grams": 15,
+    "carb_grams": 40,
+    "fat_grams": 15,
+    "estimated_time_to_prepare_min": 15,
+    "recipe_instructions": "Wrap falafel in a whole-wheat wrap with cucumber and hummus.",
+    "ingredients": [
+      { "name": "Falafel balls", "quantity": 60, "unit": "g" },
+      { "name": "Whole-wheat wrap", "quantity": 50, "unit": "g" },
+      { "name": "Hummus", "quantity": 60, "unit": "g" },
+      { "name": "Cucumber", "quantity": 30, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Smoothie Bowl",
+    "type": "BREAKFAST",
+    "serving_size": 250,
+    "serving_unit": "g",
+    "protein_grams": 8,
+    "carb_grams": 40,
+    "fat_grams": 14,
+    "estimated_time_to_prepare_min": 10,
+    "recipe_instructions": "Blend the fruits and almond milk together. Pour into a bowl and top with peanut butter and chia seeds.",
+    "ingredients": [
+      { "name": "Banana", "quantity": 50, "unit": "g" },
+      { "name": "Frozen berries", "quantity": 75, "unit": "g" },
+      { "name": "Almond milk", "quantity": 120, "unit": "ml" },
+      { "name": "Peanut butter", "quantity": 15, "unit": "g" },
+      { "name": "Chia seeds", "quantity": 15, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Zaatar and Olive Oil Pita",
+    "type": "BREAKFAST",
+    "serving_size": 150,
+    "serving_unit": "g",
+    "protein_grams": 6,
+    "carb_grams": 30,
+    "fat_grams": 12,
+    "estimated_time_to_prepare_min": 10,
+    "recipe_instructions": "Brush pita with olive oil, sprinkle with zaatar, and bake at 350°F for 8–10 minutes until crispy.",
+    "ingredients": [
+      { "name": "Pita bread", "quantity": 60, "unit": "g" },
+      { "name": "Zaatar", "quantity": 10, "unit": "g" },
+      { "name": "Olive oil", "quantity": 15, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Peanut Butter Banana Toast",
+    "type": "BREAKFAST",
+    "serving_size": 200,
+    "serving_unit": "g",
+    "protein_grams": 12,
+    "carb_grams": 35,
+    "fat_grams": 20,
+    "estimated_time_to_prepare_min": 5,
+    "recipe_instructions": "Toast bread and top with peanut butter and sliced banana.",
+    "ingredients": [
+      { "name": "Whole-grain bread", "quantity": 40, "unit": "g" },
+      { "name": "Banana", "quantity": 50, "unit": "g" },
+      { "name": "Peanut butter", "quantity": 30, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Chickpeas Salad",
+    "type": "DINNER",
+    "serving_size": 200,
+    "serving_unit": "g",
+    "protein_grams": 10,
+    "carb_grams": 30,
+    "fat_grams": 15,
+    "estimated_time_to_prepare_min": 10,
+    "recipe_instructions": "Toss chickpeas with cucumber, tomato, olive oil, and lemon juice for a quick, light salad.",
+    "ingredients": [
+      { "name": "Chickpeas", "quantity": 90, "unit": "g" },
+      { "name": "Cucumber", "quantity": 30, "unit": "g" },
+      { "name": "Tomato", "quantity": 30, "unit": "g" },
+      { "name": "Olive oil", "quantity": 15, "unit": "g" },
+      { "name": "Lemon juice", "quantity": 15, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Tuna Salad Wrap",
+    "type": "DINNER",
+    "serving_size": 200,
+    "serving_unit": "g",
+    "protein_grams": 25,
+    "carb_grams": 20,
+    "fat_grams": 18,
+    "estimated_time_to_prepare_min": 10,
+    "recipe_instructions": "Mix tuna with mayo and greens. Wrap in a whole-wheat wrap.",
+    "ingredients": [
+      { "name": "Tuna (canned)", "quantity": 100, "unit": "g" },
+      { "name": "Mayo", "quantity": 15, "unit": "g" },
+      { "name": "Mixed greens", "quantity": 30, "unit": "g" },
+      { "name": "Whole-wheat wrap", "quantity": 50, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Fattoush Salad with Chicken",
+    "type": "DINNER",
+    "serving_size": 250,
+    "serving_unit": "g",
+    "protein_grams": 30,
+    "carb_grams": 25,
+    "fat_grams": 20,
+    "estimated_time_to_prepare_min": 15,
+    "recipe_instructions": "Combine chicken, vegetables, and drizzle with olive oil and sumac.",
+    "ingredients": [
+      { "name": "Cooked chicken breast", "quantity": 100, "unit": "g" },
+      { "name": "Lettuce", "quantity": 50, "unit": "g" },
+      { "name": "Tomato", "quantity": 120, "unit": "g" },
+      { "name": "Cucumber", "quantity": 30, "unit": "g" },
+      { "name": "Olive oil", "quantity": 15, "unit": "g" },
+      { "name": "Sumac", "quantity": 1, "unit": "tsp" }
+    ]
+  },
+  {
+    "name": "Overnight Oats with Chia & Berries",
+    "type": "BREAKFAST",
+    "serving_size": 250,
+    "serving_unit": "g",
+    "protein_grams": 7,
+    "carb_grams": 35,
+    "fat_grams": 9,
+    "estimated_time_to_prepare_min": 5,
+    "recipe_instructions": "Mix oats, chia seeds, and almond milk in a jar. Refrigerate overnight. In the morning, top with mixed berries and sweeten with stevia.",
+    "ingredients": [
+      { "name": "Lino oats", "quantity": 40, "unit": "g" },
+      { "name": "Chia seeds", "quantity": 15, "unit": "g" },
+      { "name": "Almond milk", "quantity": 120, "unit": "ml" },
+      { "name": "Mixed berries", "quantity": 50, "unit": "g" },
+      { "name": "Stevia extract", "quantity": 1, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Hot Oatmeal with Apple & Cinnamon",
+    "type": "BREAKFAST",
+    "serving_size": 250,
+    "serving_unit": "g",
+    "protein_grams": 6,
+    "carb_grams": 40,
+    "fat_grams": 6,
+    "estimated_time_to_prepare_min": 10,
+    "recipe_instructions": "Cook oats in water, then top with diced apple and cinnamon. Sweeten with stevia and serve warm.",
+    "ingredients": [
+      { "name": "Lino oats", "quantity": 40, "unit": "g" },
+      { "name": "Water", "quantity": 240, "unit": "ml" },
+      { "name": "Apple", "quantity": 50, "unit": "g" },
+      { "name": "Cinnamon", "quantity": 1, "unit": "g" },
+      { "name": "Stevia extract", "quantity": 1, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Protein Pancakes",
+    "type": "BREAKFAST",
+    "serving_size": 200,
+    "serving_unit": "g",
+    "protein_grams": 22,
+    "carb_grams": 35,
+    "fat_grams": 12,
+    "estimated_time_to_prepare_min": 15,
+    "recipe_instructions": "Blend all ingredients into a batter. Cook pancakes on a non-stick pan over medium heat for 2–3 minutes per side. Serve with extra banana slices and a drizzle of honey (optional).",
+    "ingredients": [
+      { "name": "Lino oats", "quantity": 40, "unit": "g" },
+      { "name": "Limitless Alpha vanilla protein powder", "quantity": 15, "unit": "g" },
+      { "name": "Banana", "quantity": 50, "unit": "g" },
+      { "name": "Almond milk", "quantity": 60, "unit": "ml" },
+      { "name": "Egg", "quantity": 50, "unit": "g" },
+      { "name": "Stevia", "quantity": 1, "unit": "tsp" }
+    ]
+  },
+  {
+    "name": "Chocolate Muesli",
+    "type": "BREAKFAST",
+    "serving_size": 250,
+    "serving_unit": "g",
+    "protein_grams": 7,
+    "carb_grams": 40,
+    "fat_grams": 10,
+    "estimated_time_to_prepare_min": 10,
+    "recipe_instructions": "Mix muesli, cocoa powder, and almond milk. Let it sit for 10 minutes to soften. Top with sliced banana and sweeten with stevia.",
+    "ingredients": [
+      { "name": "Lino chocolate muesli", "quantity": 40, "unit": "g" },
+      { "name": "Unsweetened cocoa powder", "quantity": 10, "unit": "g" },
+      { "name": "Almond milk", "quantity": 120, "unit": "ml" },
+      { "name": "Banana", "quantity": 50, "unit": "g" },
+      { "name": "Stevia extract", "quantity": 1, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Fruit Muesli",
+    "type": "BREAKFAST",
+    "serving_size": 250,
+    "serving_unit": "g",
+    "protein_grams": 10,
+    "carb_grams": 35,
+    "fat_grams": 8,
+    "estimated_time_to_prepare_min": 5,
+    "recipe_instructions": "Mix muesli with Greek yogurt and chia seeds. Top with fresh berries and sliced apple.",
+    "ingredients": [
+      { "name": "Lino dried fruit muesli", "quantity": 40, "unit": "g" },
+      { "name": "Mixed berries", "quantity": 60, "unit": "g" },
+      { "name": "Apple", "quantity": 50, "unit": "g" },
+      { "name": "Greek yogurt", "quantity": 60, "unit": "g" },
+      { "name": "Chia seeds", "quantity": 10, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Coconut Muesli",
+    "type": "BREAKFAST",
+    "serving_size": 250,
+    "serving_unit": "g",
+    "protein_grams": 6,
+    "carb_grams": 38,
+    "fat_grams": 14,
+    "estimated_time_to_prepare_min": 10,
+    "recipe_instructions": "Mix muesli with almond milk and shredded coconut. Let it sit for 10 minutes. Top with sliced banana and sweeten with stevia.",
+    "ingredients": [
+      { "name": "Lino coconut muesli", "quantity": 40, "unit": "g" },
+      { "name": "Shredded coconut", "quantity": 15, "unit": "g" },
+      { "name": "Almond milk (unsweetened)", "quantity": 120, "unit": "ml" },
+      { "name": "Banana", "quantity": 50, "unit": "g" },
+      { "name": "Stevia extract", "quantity": 1, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Protein Oats with Almonds",
+    "type": "BREAKFAST",
+    "serving_size": 250,
+    "serving_unit": "g",
+    "protein_grams": 30,
+    "carb_grams": 40,
+    "fat_grams": 15,
+    "estimated_time_to_prepare_min": 10,
+    "recipe_instructions": "Cook oats in almond milk, then stir in whey protein. Top with almonds and drizzle with honey.",
+    "ingredients": [
+      { "name": "Lino oats", "quantity": 40, "unit": "g" },
+      { "name": "Limitless Alpha whey protein", "quantity": 30, "unit": "g" },
+      { "name": "Almond milk", "quantity": 240, "unit": "ml" },
+      { "name": "Almonds", "quantity": 30, "unit": "g" },
+      { "name": "Honey", "quantity": 5, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Protein Chia Pudding",
+    "type": "BREAKFAST",
+    "serving_size": 200,
+    "serving_unit": "g",
+    "protein_grams": 25,
+    "carb_grams": 10,
+    "fat_grams": 14,
+    "estimated_time_to_prepare_min": 5,
+    "recipe_instructions": "Mix whey protein with almond milk, chia seeds, and vanilla extract. Let sit in the fridge overnight. Top with fresh berries or nuts before serving.",
+    "ingredients": [
+      { "name": "Limitless Alpha whey protein", "quantity": 30, "unit": "g" },
+      { "name": "Chia seeds", "quantity": 20, "unit": "g" },
+      { "name": "Almond milk", "quantity": 120, "unit": "ml" },
+      { "name": "Vanilla extract", "quantity": 1, "unit": "g" },
+      { "name": "Stevia", "quantity": 1, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Alexandrian Foul Medames",
+    "type": "BREAKFAST",
+    "serving_size": 250,
+    "serving_unit": "g",
+    "protein_grams": 18,
+    "carb_grams": 50,
+    "fat_grams": 14,
+    "estimated_time_to_prepare_min": 20,
+    "recipe_instructions": "Mash fava beans, mix with tomatoes, green pepper, onion, cumin, lemon juice, and olive oil. Serve with baladi bread.",
+    "ingredients": [
+      { "name": "Cooked fava beans", "quantity": 150, "unit": "g" },
+      { "name": "Tomato (diced)", "quantity": 50, "unit": "g" },
+      { "name": "Green pepper (diced)", "quantity": 30, "unit": "g" },
+      { "name": "Onion (chopped)", "quantity": 30, "unit": "g" },
+      { "name": "Cumin", "quantity": 1, "unit": "g" },
+      { "name": "Olive oil", "quantity": 10, "unit": "g" },
+      { "name": "Lemon juice", "quantity": 5, "unit": "g" },
+      { "name": "Baladi bread", "quantity": 50, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Mediterranean Veggie Omelette",
+    "type": "BREAKFAST",
+    "serving_size": 200,
+    "serving_unit": "g",
+    "protein_grams": 25,
+    "carb_grams": 8,
+    "fat_grams": 24,
+    "estimated_time_to_prepare_min": 15,
+    "recipe_instructions": "Beat eggs, sauté veggies in olive oil, pour eggs over and cook until set. Top with crumbled feta cheese.",
+    "ingredients": [
+      { "name": "Eggs", "quantity": 150, "unit": "g" },
+      { "name": "Tomato (diced)", "quantity": 50, "unit": "g" },
+      { "name": "Spinach (chopped)", "quantity": 30, "unit": "g" },
+      { "name": "Onion (chopped)", "quantity": 20, "unit": "g" },
+      { "name": "Feta cheese", "quantity": 30, "unit": "g" },
+      { "name": "Olive oil", "quantity": 10, "unit": "g" },
+      { "name": "Black pepper", "quantity": 1, "unit": "g" },
+      { "name": "Salt", "quantity": 1, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Boiled Egg Tortilla Wrap",
+    "type": "BREAKFAST",
+    "serving_size": 250,
+    "serving_unit": "g",
+    "protein_grams": 22,
+    "carb_grams": 35,
+    "fat_grams": 18,
+    "estimated_time_to_prepare_min": 10,
+    "recipe_instructions": "Mash boiled eggs with yogurt, mustard, and pepper. Spread avocado on tortilla, add egg mixture, roll up, and serve.",
+    "ingredients": [
+      { "name": "Whole wheat tortilla", "quantity": 50, "unit": "g" },
+      { "name": "Boiled eggs", "quantity": 100, "unit": "g" },
+      { "name": "Avocado (mashed)", "quantity": 40, "unit": "g" },
+      { "name": "Greek yogurt", "quantity": 20, "unit": "g" },
+      { "name": "Dijon mustard", "quantity": 5, "unit": "g" },
+      { "name": "Olive oil", "quantity": 5, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Labneh & Zaatar Wrap",
+    "type": "BREAKFAST",
+    "serving_size": 200,
+    "serving_unit": "g",
+    "protein_grams": 12,
+    "carb_grams": 30,
+    "fat_grams": 18,
+    "estimated_time_to_prepare_min": 5,
+    "recipe_instructions": "Spread labneh on the wrap, sprinkle with zaatar, drizzle with olive oil, add cucumbers and olives, then roll up.",
+    "ingredients": [
+      { "name": "Whole wheat wrap", "quantity": 50, "unit": "g" },
+      { "name": "Labneh", "quantity": 60, "unit": "g" },
+      { "name": "Zaatar", "quantity": 5, "unit": "g" },
+      { "name": "Olive oil", "quantity": 10, "unit": "g" },
+      { "name": "Cucumber (sliced)", "quantity": 30, "unit": "g" },
+      { "name": "Black olives (sliced)", "quantity": 20, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Shakshuka",
+    "type": "BREAKFAST",
+    "serving_size": 250,
+    "serving_unit": "g",
+    "protein_grams": 22,
+    "carb_grams": 40,
+    "fat_grams": 18,
+    "estimated_time_to_prepare_min": 25,
+    "recipe_instructions": "Sauté onion, garlic, and bell pepper in olive oil. Add tomatoes, spices, and simmer. Crack eggs over, cover, and cook until set. Serve with baladi bread.",
+    "ingredients": [
+      { "name": "Eggs", "quantity": 100, "unit": "g" },
+      { "name": "Tomato (chopped)", "quantity": 120, "unit": "g" },
+      { "name": "Onion (chopped)", "quantity": 30, "unit": "g" },
+      { "name": "Garlic (minced)", "quantity": 3, "unit": "g" },
+      { "name": "Bell pepper (chopped)", "quantity": 50, "unit": "g" },
+      { "name": "Olive oil", "quantity": 10, "unit": "g" },
+      { "name": "Cumin", "quantity": 1, "unit": "g" },
+      { "name": "Paprika", "quantity": 1, "unit": "g" },
+      { "name": "Whole wheat baladi bread", "quantity": 50, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Baked Apples with Cinnamon",
+    "type": "SNACK",
+    "serving_size": 180,
+    "serving_unit": "g",
+    "protein_grams": 2,
+    "carb_grams": 30,
+    "fat_grams": 6,
+    "estimated_time_to_prepare_min": 35,
+    "recipe_instructions": "Core apple, stuff with honey and walnuts, and bake at 350°F for 30 minutes.",
+    "ingredients": [
+      { "name": "Apple", "quantity": 180, "unit": "g" },
+      { "name": "Cinnamon", "quantity": 1, "unit": "tsp" },
+      { "name": "Honey", "quantity": 1, "unit": "tbsp" },
+      { "name": "Chopped walnuts", "quantity": 1, "unit": "tbsp" }
+    ]
+  },
+  {
+    "name": "Chia Pudding",
+    "type": "SNACK",
+    "serving_size": 150,
+    "serving_unit": "g",
+    "protein_grams": 5,
+    "carb_grams": 20,
+    "fat_grams": 10,
+    "estimated_time_to_prepare_min": 5,
+    "recipe_instructions": "Mix chia seeds with almond milk and let sit overnight. Add honey and vanilla before serving.",
+    "ingredients": [
+      { "name": "Chia seeds", "quantity": 30, "unit": "g" },
+      { "name": "Almond milk", "quantity": 240, "unit": "ml" },
+      { "name": "Honey", "quantity": 1, "unit": "tbsp" },
+      { "name": "Vanilla extract", "quantity": 0.5, "unit": "tsp" }
+    ]
+  },
+  {
+    "name": "Greek Yogurt with Honey and Nuts",
+    "type": "SNACK",
+    "serving_size": 200,
+    "serving_unit": "g",
+    "protein_grams": 15,
+    "carb_grams": 25,
+    "fat_grams": 12,
+    "estimated_time_to_prepare_min": 5,
+    "recipe_instructions": "Top Greek yogurt with honey and mixed nuts.",
+    "ingredients": [
+      { "name": "Greek yogurt", "quantity": 200, "unit": "g" },
+      { "name": "Honey", "quantity": 20, "unit": "g" },
+      { "name": "Mixed nuts", "quantity": 30, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Dark Chocolate-Covered Almonds",
+    "type": "SNACK",
+    "serving_size": 43,
+    "serving_unit": "g",
+    "protein_grams": 4,
+    "carb_grams": 18,
+    "fat_grams": 12,
+    "estimated_time_to_prepare_min": 15,
+    "recipe_instructions": "Melt chocolate, dip almonds, and let cool on parchment paper until hardened.",
+    "ingredients": [
+      { "name": "Almonds", "quantity": 15, "unit": "g" },
+      { "name": "Dark chocolate (70% cocoa or higher)", "quantity": 28, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Date and Nut Energy Balls",
+    "type": "SNACK",
+    "serving_size": 45,
+    "serving_unit": "g",
+    "protein_grams": 4,
+    "carb_grams": 20,
+    "fat_grams": 7,
+    "estimated_time_to_prepare_min": 15,
+    "recipe_instructions": "Blend dates, almonds, walnuts, coconut, and cocoa. Roll into balls and chill for 30 minutes.",
+    "ingredients": [
+      { "name": "Dates", "quantity": 50, "unit": "g" },
+      { "name": "Almonds", "quantity": 20, "unit": "g" },
+      { "name": "Walnuts", "quantity": 20, "unit": "g" },
+      { "name": "Shredded coconut", "quantity": 10, "unit": "g" },
+      { "name": "Cocoa powder", "quantity": 10, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Mango Sorbet",
+    "type": "SNACK",
+    "serving_size": 200,
+    "serving_unit": "g",
+    "protein_grams": 1,
+    "carb_grams": 30,
+    "fat_grams": 0,
+    "estimated_time_to_prepare_min": 10,
+    "recipe_instructions": "Blend frozen mango with lemon juice and honey until smooth. Freeze for 4 hours.",
+    "ingredients": [
+      { "name": "Frozen mango", "quantity": 150, "unit": "g" },
+      { "name": "Lemon juice", "quantity": 10, "unit": "g" },
+      { "name": "Honey", "quantity": 15, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Frozen Yogurt Bark",
+    "type": "SNACK",
+    "serving_size": 100,
+    "serving_unit": "g",
+    "protein_grams": 8,
+    "carb_grams": 20,
+    "fat_grams": 5,
+    "estimated_time_to_prepare_min": 10,
+    "recipe_instructions": "Spread Greek yogurt on a baking sheet, top with berries, drizzle with honey, and freeze for 4 hours.",
+    "ingredients": [
+      { "name": "Greek yogurt", "quantity": 200, "unit": "g" },
+      { "name": "Mixed berries", "quantity": 75, "unit": "g" },
+      { "name": "Honey", "quantity": 20, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Banana Ice Cream",
+    "type": "SNACK",
+    "serving_size": 200,
+    "serving_unit": "g",
+    "protein_grams": 3,
+    "carb_grams": 40,
+    "fat_grams": 4,
+    "estimated_time_to_prepare_min": 10,
+    "recipe_instructions": "Blend frozen bananas with almond milk until creamy. Add vanilla, freeze for 1–2 hours to firm up.",
+    "ingredients": [
+      { "name": "Frozen bananas", "quantity": 200, "unit": "g" },
+      { "name": "Almond milk", "quantity": 60, "unit": "ml" },
+      { "name": "Vanilla extract", "quantity": 0.5, "unit": "tsp" }
+    ]
+  },
+  {
+    "name": "Almond Flour Chocolate Chip Cookies",
+    "type": "SNACK",
+    "serving_size": 50,
+    "serving_unit": "g",
+    "protein_grams": 5,
+    "carb_grams": 15,
+    "fat_grams": 12,
+    "estimated_time_to_prepare_min": 20,
+    "recipe_instructions": "Mix ingredients, form dough into cookies, and bake at 350°F for 12 minutes.",
+    "ingredients": [
+      { "name": "Almond flour", "quantity": 100, "unit": "g" },
+      { "name": "Dark chocolate chips", "quantity": 30, "unit": "g" },
+      { "name": "Coconut oil", "quantity": 30, "unit": "g" },
+      { "name": "Egg", "quantity": 50, "unit": "g" },
+      { "name": "Honey", "quantity": 20, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Coconut Macaroons",
+    "type": "SNACK",
+    "serving_size": 50,
+    "serving_unit": "g",
+    "protein_grams": 2,
+    "carb_grams": 15,
+    "fat_grams": 7,
+    "estimated_time_to_prepare_min": 25,
+    "recipe_instructions": "Whisk egg whites, fold in coconut, and bake at 350°F for 15 minutes until golden.",
+    "ingredients": [
+      { "name": "Shredded coconut", "quantity": 150, "unit": "g" },
+      { "name": "Egg whites", "quantity": 60, "unit": "g" },
+      { "name": "Honey", "quantity": 20, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Healthy Konafa Parfait",
+    "type": "SNACK",
+    "serving_size": 150,
+    "serving_unit": "g",
+    "protein_grams": 12,
+    "carb_grams": 40,
+    "fat_grams": 9,
+    "estimated_time_to_prepare_min": 10,
+    "recipe_instructions": "Layer Greek yogurt, toasted kunafa, fresh fruit, and honey in a glass. Serve chilled.",
+    "ingredients": [
+      { "name": "Greek yogurt", "quantity": 120, "unit": "g" },
+      { "name": "Toasted kunafa", "quantity": 30, "unit": "g" },
+      { "name": "Fresh fruit (mango or strawberry)", "quantity": 60, "unit": "g" },
+      { "name": "Honey", "quantity": 20, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Protein Chocolate Mug Cake",
+    "type": "SNACK",
+    "serving_size": 150,
+    "serving_unit": "g",
+    "protein_grams": 20,
+    "carb_grams": 10,
+    "fat_grams": 14,
+    "estimated_time_to_prepare_min": 5,
+    "recipe_instructions": "Mix all ingredients in a microwave-safe mug. Microwave on high for 1 minute or until set. Let it cool slightly before eating.",
+    "ingredients": [
+      { "name": "Limitless Alpha chocolate whey protein", "quantity": 30, "unit": "g" },
+      { "name": "Almond flour", "quantity": 15, "unit": "g" },
+      { "name": "Unsweetened cocoa powder", "quantity": 10, "unit": "g" },
+      { "name": "Egg", "quantity": 50, "unit": "g" },
+      { "name": "Baking powder", "quantity": 1, "unit": "g" },
+      { "name": "Almond milk", "quantity": 30, "unit": "ml" },
+      { "name": "Stevia", "quantity": 1, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Protein Cheesecake Bites",
+    "type": "SNACK",
+    "serving_size": 120,
+    "serving_unit": "g",
+    "protein_grams": 15,
+    "carb_grams": 8,
+    "fat_grams": 10,
+    "estimated_time_to_prepare_min": 15,
+    "recipe_instructions": "Mix all ingredients into a smooth batter, divide into mini muffin cups, and freeze for 2–3 hours until set. Serve chilled.",
+    "ingredients": [
+      { "name": "Limitless Alpha whey protein", "quantity": 30, "unit": "g" },
+      { "name": "Greek yogurt", "quantity": 120, "unit": "g" },
+      { "name": "Almond flour", "quantity": 15, "unit": "g" },
+      { "name": "Vanilla extract", "quantity": 1, "unit": "g" },
+      { "name": "Stevia", "quantity": 1, "unit": "g" },
+      { "name": "Lemon zest", "quantity": 1, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Protein Chocolate-Covered Strawberries",
+    "type": "SNACK",
+    "serving_size": 120,
+    "serving_unit": "g",
+    "protein_grams": 15,
+    "carb_grams": 20,
+    "fat_grams": 12,
+    "estimated_time_to_prepare_min": 15,
+    "recipe_instructions": "Melt coconut oil, then mix with cocoa powder and whey protein. Dip strawberries into the mixture and refrigerate until chocolate hardens.",
+    "ingredients": [
+      { "name": "Limitless Alpha whey protein", "quantity": 30, "unit": "g" },
+      { "name": "Unsweetened cocoa powder", "quantity": 15, "unit": "g" },
+      { "name": "Coconut oil", "quantity": 15, "unit": "g" },
+      { "name": "Stevia extract", "quantity": 1, "unit": "g" },
+      { "name": "Strawberries", "quantity": 120, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Protein Ice Cream (Vanilla Bean)",
+    "type": "SNACK",
+    "serving_size": 200,
+    "serving_unit": "g",
+    "protein_grams": 17,
+    "carb_grams": 10,
+    "fat_grams": 8,
+    "estimated_time_to_prepare_min": 10,
+    "recipe_instructions": "Blend all ingredients together and freeze in a shallow dish for 2–3 hours, stirring halfway through until smooth. Serve chilled.",
+    "ingredients": [
+      { "name": "Limitless Alpha whey protein", "quantity": 30, "unit": "g" },
+      { "name": "Greek yogurt", "quantity": 120, "unit": "g" },
+      { "name": "Almond milk (unsweetened)", "quantity": 120, "unit": "ml" },
+      { "name": "Vanilla extract", "quantity": 1, "unit": "g" },
+      { "name": "Stevia extract", "quantity": 1, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Protein Pancakes with Berries",
+    "type": "SNACK",
+    "serving_size": 200,
+    "serving_unit": "g",
+    "protein_grams": 25,
+    "carb_grams": 30,
+    "fat_grams": 8,
+    "estimated_time_to_prepare_min": 15,
+    "recipe_instructions": "Blend all ingredients into a smooth batter and cook pancakes on a non-stick pan. Top with fresh berries and serve warm.",
+    "ingredients": [
+      { "name": "Limitless Alpha whey protein", "quantity": 30, "unit": "g" },
+      { "name": "Lino oats", "quantity": 40, "unit": "g" },
+      { "name": "Banana", "quantity": 50, "unit": "g" },
+      { "name": "Egg", "quantity": 50, "unit": "g" },
+      { "name": "Baking powder", "quantity": 1, "unit": "g" },
+      { "name": "Almond milk", "quantity": 60, "unit": "ml" },
+      { "name": "Stevia extract", "quantity": 1, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Protein Brownies",
+    "type": "SNACK",
+    "serving_size": 50,
+    "serving_unit": "g",
+    "protein_grams": 20,
+    "carb_grams": 15,
+    "fat_grams": 15,
+    "estimated_time_to_prepare_min": 25,
+    "recipe_instructions": "Preheat oven to 350°F (175°C). Mix all ingredients and pour into a small baking dish. Bake for 15–20 minutes or until set. Cool before slicing.",
+    "ingredients": [
+      { "name": "Limitless Alpha whey protein", "quantity": 30, "unit": "g" },
+      { "name": "Almond flour", "quantity": 15, "unit": "g" },
+      { "name": "Unsweetened cocoa powder", "quantity": 10, "unit": "g" },
+      { "name": "Baking powder", "quantity": 1, "unit": "g" },
+      { "name": "Egg", "quantity": 50, "unit": "g" },
+      { "name": "Almond butter", "quantity": 15, "unit": "g" },
+      { "name": "Stevia", "quantity": 1, "unit": "tsp" }
+    ]
+  },
+  {
+    "name": "Apple Slices with Peanut Butter",
+    "type": "SNACK",
+    "serving_size": 150,
+    "serving_unit": "g",
+    "protein_grams": 4,
+    "carb_grams": 30,
+    "fat_grams": 10,
+    "estimated_time_to_prepare_min": 5,
+    "recipe_instructions": "Slice apple and dip in peanut butter.",
+    "ingredients": [
+      { "name": "Apple", "quantity": 150, "unit": "g" },
+      { "name": "Peanut butter", "quantity": 30, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Hummus and Veggie Sticks",
+    "type": "SNACK",
+    "serving_size": 150,
+    "serving_unit": "g",
+    "protein_grams": 6,
+    "carb_grams": 20,
+    "fat_grams": 10,
+    "estimated_time_to_prepare_min": 5,
+    "recipe_instructions": "Serve hummus with carrot and cucumber sticks.",
+    "ingredients": [
+      { "name": "Hummus", "quantity": 60, "unit": "g" },
+      { "name": "Carrot sticks", "quantity": 60, "unit": "g" },
+      { "name": "Cucumber sticks", "quantity": 60, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Greek Yogurt and Mixed Berries",
+    "type": "SNACK",
+    "serving_size": 150,
+    "serving_unit": "g",
+    "protein_grams": 12,
+    "carb_grams": 20,
+    "fat_grams": 5,
+    "estimated_time_to_prepare_min": 5,
+    "recipe_instructions": "Combine Greek yogurt with mixed berries for a refreshing snack.",
+    "ingredients": [
+      { "name": "Greek yogurt", "quantity": 120, "unit": "g" },
+      { "name": "Mixed berries", "quantity": 75, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Roasted Chickpeas",
+    "type": "SNACK",
+    "serving_size": 100,
+    "serving_unit": "g",
+    "protein_grams": 10,
+    "carb_grams": 30,
+    "fat_grams": 10,
+    "estimated_time_to_prepare_min": 35,
+    "recipe_instructions": "Toss chickpeas in olive oil and spices, bake at 400°F for 30 minutes until crispy.",
+    "ingredients": [
+      { "name": "Chickpeas", "quantity": 90, "unit": "g" },
+      { "name": "Olive oil", "quantity": 15, "unit": "g" },
+      { "name": "Paprika", "quantity": 1, "unit": "tsp" },
+      { "name": "Salt", "quantity": 0.5, "unit": "tsp" }
+    ]
+  },
+  {
+    "name": "Energy Balls (Date & Nut)",
+    "type": "SNACK",
+    "serving_size": 45,
+    "serving_unit": "g",
+    "protein_grams": 4,
+    "carb_grams": 20,
+    "fat_grams": 7,
+    "estimated_time_to_prepare_min": 15,
+    "recipe_instructions": "Blend dates, almonds, walnuts, and coconut. Roll into balls and chill.",
+    "ingredients": [
+      { "name": "Dates", "quantity": 50, "unit": "g" },
+      { "name": "Almonds", "quantity": 20, "unit": "g" },
+      { "name": "Walnuts", "quantity": 20, "unit": "g" },
+      { "name": "Shredded coconut", "quantity": 10, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Edamame Beans",
+    "type": "SNACK",
+    "serving_size": 150,
+    "serving_unit": "g",
+    "protein_grams": 17,
+    "carb_grams": 14,
+    "fat_grams": 8,
+    "estimated_time_to_prepare_min": 10,
+    "recipe_instructions": "Boil edamame beans for 5 minutes and sprinkle with sea salt.",
+    "ingredients": [
+      { "name": "Edamame beans", "quantity": 150, "unit": "g" },
+      { "name": "Sea salt", "quantity": 0.5, "unit": "tsp" }
+    ]
+  },
+  {
+    "name": "Rice Cakes with Almond Butter",
+    "type": "SNACK",
+    "serving_size": 60,
+    "serving_unit": "g",
+    "protein_grams": 6,
+    "carb_grams": 12,
+    "fat_grams": 14,
+    "estimated_time_to_prepare_min": 5,
+    "recipe_instructions": "Spread almond butter on rice cake.",
+    "ingredients": [
+      { "name": "Rice cake", "quantity": 30, "unit": "g" },
+      { "name": "Almond butter", "quantity": 16, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Cucumber with Cottage Cheese",
+    "type": "SNACK",
+    "serving_size": 150,
+    "serving_unit": "g",
+    "protein_grams": 10,
+    "carb_grams": 6,
+    "fat_grams": 7,
+    "estimated_time_to_prepare_min": 5,
+    "recipe_instructions": "Slice cucumber and serve with cottage cheese.",
+    "ingredients": [
+      { "name": "Cucumber", "quantity": 150, "unit": "g" },
+      { "name": "Cottage cheese", "quantity": 60, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Almonds and Dried Apricots",
+    "type": "SNACK",
+    "serving_size": 40,
+    "serving_unit": "g",
+    "protein_grams": 5,
+    "carb_grams": 25,
+    "fat_grams": 12,
+    "estimated_time_to_prepare_min": 2,
+    "recipe_instructions": "Serve almonds with dried apricots for a quick snack.",
+    "ingredients": [
+      { "name": "Almonds", "quantity": 15, "unit": "g" },
+      { "name": "Dried apricots", "quantity": 25, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Dark Chocolate and Walnuts",
+    "type": "SNACK",
+    "serving_size": 30,
+    "serving_unit": "g",
+    "protein_grams": 5,
+    "carb_grams": 20,
+    "fat_grams": 18,
+    "estimated_time_to_prepare_min": 2,
+    "recipe_instructions": "Serve dark chocolate with walnuts.",
+    "ingredients": [
+      { "name": "Dark chocolate (70% cocoa)", "quantity": 30, "unit": "g" },
+      { "name": "Walnuts", "quantity": 30, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Green Detox Smoothie",
+    "type": "SNACK",
+    "serving_size": 250,
+    "serving_unit": "ml",
+    "protein_grams": 2,
+    "carb_grams": 15,
+    "fat_grams": 2,
+    "estimated_time_to_prepare_min": 5,
+    "recipe_instructions": "Blend spinach, cucumber, apple, almond milk, and stevia until smooth.",
+    "ingredients": [
+      { "name": "Spinach", "quantity": 30, "unit": "g" },
+      { "name": "Cucumber", "quantity": 50, "unit": "g" },
+      { "name": "Green apple", "quantity": 70, "unit": "g" },
+      { "name": "Almond milk (unsweetened)", "quantity": 120, "unit": "ml" },
+      { "name": "Stevia extract", "quantity": 1, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Berry Protein Smoothie",
+    "type": "SNACK",
+    "serving_size": 250,
+    "serving_unit": "ml",
+    "protein_grams": 20,
+    "carb_grams": 25,
+    "fat_grams": 7,
+    "estimated_time_to_prepare_min": 5,
+    "recipe_instructions": "Blend all ingredients until smooth.",
+    "ingredients": [
+      { "name": "Mixed berries", "quantity": 75, "unit": "g" },
+      { "name": "Banana", "quantity": 50, "unit": "g" },
+      { "name": "Limitless Alpha vanilla protein powder", "quantity": 30, "unit": "g" },
+      { "name": "Almond milk (unsweetened)", "quantity": 120, "unit": "ml" },
+      { "name": "Stevia", "quantity": 1, "unit": "tsp" }
+    ]
+  },
+  {
+    "name": "Tropical Hydration Smoothie",
+    "type": "SNACK",
+    "serving_size": 250,
+    "serving_unit": "ml",
+    "protein_grams": 10,
+    "carb_grams": 28,
+    "fat_grams": 2,
+    "estimated_time_to_prepare_min": 5,
+    "recipe_instructions": "Blend pineapple, coconut water, Greek yogurt, and stevia.",
+    "ingredients": [
+      { "name": "Pineapple", "quantity": 80, "unit": "g" },
+      { "name": "Coconut water", "quantity": 120, "unit": "ml" },
+      { "name": "Greek yogurt", "quantity": 60, "unit": "g" },
+      { "name": "Stevia extract", "quantity": 1, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Cucumber Mint Refresher",
+    "type": "SNACK",
+    "serving_size": 250,
+    "serving_unit": "ml",
+    "protein_grams": 1,
+    "carb_grams": 8,
+    "fat_grams": 0,
+    "estimated_time_to_prepare_min": 5,
+    "recipe_instructions": "Blend cucumber, mint, lemon juice, and water. Sweeten with stevia.",
+    "ingredients": [
+      { "name": "Cucumber", "quantity": 50, "unit": "g" },
+      { "name": "Fresh mint leaves", "quantity": 5, "unit": "g" },
+      { "name": "Lemon juice", "quantity": 10, "unit": "g" },
+      { "name": "Water", "quantity": 120, "unit": "ml" },
+      { "name": "Stevia extract", "quantity": 1, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Chocolate Banana Smoothie",
+    "type": "SNACK",
+    "serving_size": 250,
+    "serving_unit": "ml",
+    "protein_grams": 3,
+    "carb_grams": 20,
+    "fat_grams": 7,
+    "estimated_time_to_prepare_min": 5,
+    "recipe_instructions": "Blend banana, cocoa powder, almond milk, and stevia until smooth.",
+    "ingredients": [
+      { "name": "Banana", "quantity": 50, "unit": "g" },
+      { "name": "Unsweetened cocoa powder", "quantity": 10, "unit": "g" },
+      { "name": "Almond milk (unsweetened)", "quantity": 120, "unit": "ml" },
+      { "name": "Stevia extract", "quantity": 1, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Avocado & Cocoa Smoothie",
+    "type": "SNACK",
+    "serving_size": 250,
+    "serving_unit": "ml",
+    "protein_grams": 4,
+    "carb_grams": 15,
+    "fat_grams": 12,
+    "estimated_time_to_prepare_min": 5,
+    "recipe_instructions": "Blend avocado, cocoa powder, almond milk, and stevia until smooth.",
+    "ingredients": [
+      { "name": "Avocado", "quantity": 80, "unit": "g" },
+      { "name": "Unsweetened cocoa powder", "quantity": 10, "unit": "g" },
+      { "name": "Almond milk (unsweetened)", "quantity": 120, "unit": "ml" },
+      { "name": "Stevia extract", "quantity": 1, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Chia & Berry Smoothie",
+    "type": "SNACK",
+    "serving_size": 250,
+    "serving_unit": "ml",
+    "protein_grams": 5,
+    "carb_grams": 15,
+    "fat_grams": 16,
+    "estimated_time_to_prepare_min": 15,
+    "recipe_instructions": "Soak chia seeds in water for 10 minutes. Then blend with berries and stevia.",
+    "ingredients": [
+      { "name": "Chia seeds", "quantity": 40, "unit": "g" },
+      { "name": "Mixed berries", "quantity": 75, "unit": "g" },
+      { "name": "Water", "quantity": 120, "unit": "ml" },
+      { "name": "Stevia extract", "quantity": 1, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Carrot Ginger Smoothie",
+    "type": "SNACK",
+    "serving_size": 250,
+    "serving_unit": "ml",
+    "protein_grams": 2,
+    "carb_grams": 25,
+    "fat_grams": 1,
+    "estimated_time_to_prepare_min": 5,
+    "recipe_instructions": "Blend all ingredients together until smooth.",
+    "ingredients": [
+      { "name": "Carrots", "quantity": 60, "unit": "g" },
+      { "name": "Ginger", "quantity": 2, "unit": "g" },
+      { "name": "Coconut water", "quantity": 120, "unit": "ml" },
+      { "name": "Water", "quantity": 120, "unit": "ml" },
+      { "name": "Stevia extract", "quantity": 1, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Coffee Protein Smoothie",
+    "type": "SNACK",
+    "serving_size": 250,
+    "serving_unit": "ml",
+    "protein_grams": 18,
+    "carb_grams": 5,
+    "fat_grams": 4,
+    "estimated_time_to_prepare_min": 5,
+    "recipe_instructions": "Blend coffee, protein powder, almond milk, and stevia.",
+    "ingredients": [
+      { "name": "Brewed coffee", "quantity": 120, "unit": "ml" },
+      { "name": "Limitless Alpha protein powder", "quantity": 15, "unit": "g" },
+      { "name": "Almond milk (unsweetened)", "quantity": 120, "unit": "ml" },
+      { "name": "Stevia extract", "quantity": 1, "unit": "g" }
+    ]
+  },
+  {
+    "name": "Rosewater Lemonade",
+    "type": "SNACK",
+    "serving_size": 250,
+    "serving_unit": "ml",
+    "protein_grams": 0,
+    "carb_grams": 4,
+    "fat_grams": 0,
+    "estimated_time_to_prepare_min": 5,
+    "recipe_instructions": "Mix lemon juice, rosewater, stevia, and water. Serve chilled.",
+    "ingredients": [
+      { "name": "Rosewater", "quantity": 15, "unit": "g" },
+      { "name": "Lemon juice", "quantity": 10, "unit": "g" },
+      { "name": "Stevia extract", "quantity": 1, "unit": "g" },
+      { "name": "Water", "quantity": 240, "unit": "ml" }
+    ]
+  },
+  {
+    "name": "Minty Lemon Iced Tea",
+    "type": "SNACK",
+    "serving_size": 250,
+    "serving_unit": "ml",
+    "protein_grams": 0,
+    "carb_grams": 5,
+    "fat_grams": 0,
+    "estimated_time_to_prepare_min": 10,
+    "recipe_instructions": "Brew green tea, add lemon juice, mint, and stevia. Serve over ice.",
+    "ingredients": [
+      { "name": "Lemon", "quantity": 50, "unit": "g" },
+      { "name": "Fresh mint leaves", "quantity": 5, "unit": "g" },
+      { "name": "Stevia extract", "quantity": 1, "unit": "g" },
+      { "name": "Brewed green tea", "quantity": 240, "unit": "ml" }
+    ]
+  },
+  {
+    "name": "Iced Hibiscus Tea",
+    "type": "SNACK",
+    "serving_size": 250,
+    "serving_unit": "ml",
+    "protein_grams": 0,
+    "carb_grams": 5,
+    "fat_grams": 0,
+    "estimated_time_to_prepare_min": 10,
+    "recipe_instructions": "Boil water and steep hibiscus petals for 5 minutes. Strain and sweeten with stevia. Serve chilled.",
+    "ingredients": [
+      { "name": "Dried hibiscus petals", "quantity": 10, "unit": "g" },
+      { "name": "Stevia extract", "quantity": 1, "unit": "g" },
+      { "name": "Water", "quantity": 240, "unit": "ml" }
+    ]
+  },
+  {
+    "name": "Cinnamon Ginger Tea",
+    "type": "SNACK",
+    "serving_size": 250,
+    "serving_unit": "ml",
+    "protein_grams": 0,
+    "carb_grams": 3,
+    "fat_grams": 0,
+    "estimated_time_to_prepare_min": 5,
+    "recipe_instructions": "Boil water with cinnamon and ginger. Sweeten with stevia and serve hot or chilled.",
+    "ingredients": [
+      { "name": "Ground cinnamon", "quantity": 1, "unit": "g" },
+      { "name": "Ginger powder", "quantity": 1, "unit": "g" },
+      { "name": "Stevia extract", "quantity": 1, "unit": "g" },
+      { "name": "Water", "quantity": 240, "unit": "ml" }
+    ]
+  },
+  {
+    "name": "Spiced Apple Cider Drink",
+    "type": "SNACK",
+    "serving_size": 250,
+    "serving_unit": "ml",
+    "protein_grams": 0,
+    "carb_grams": 4,
+    "fat_grams": 0,
+    "estimated_time_to_prepare_min": 5,
+    "recipe_instructions": "Mix apple cider vinegar, cinnamon, and stevia in warm water.",
+    "ingredients": [
+      { "name": "Unsweetened apple cider vinegar", "quantity": 60, "unit": "ml" },
+      { "name": "Cinnamon", "quantity": 2, "unit": "g" },
+      { "name": "Stevia extract", "quantity": 1, "unit": "g" },
+      { "name": "Warm water", "quantity": 240, "unit": "ml" }
+    ]
+  },
+  {
+    "name": "Pineapple & Mint Cooler",
+    "type": "SNACK",
+    "serving_size": 250,
+    "serving_unit": "ml",
+    "protein_grams": 1,
+    "carb_grams": 12,
+    "fat_grams": 0,
+    "estimated_time_to_prepare_min": 5,
+    "recipe_instructions": "Blend pineapple, mint, and water with stevia until smooth.",
+    "ingredients": [
+      { "name": "Pineapple", "quantity": 80, "unit": "g" },
+      { "name": "Fresh mint leaves", "quantity": 5, "unit": "g" },
+      { "name": "Stevia extract", "quantity": 1, "unit": "g" },
+      { "name": "Water", "quantity": 240, "unit": "ml" }
+    ]
+  },
+  {
+    "name": "Carrot & Orange Drink",
+    "type": "SNACK",
+    "serving_size": 250,
+    "serving_unit": "ml",
+    "protein_grams": 2,
+    "carb_grams": 20,
+    "fat_grams": 1,
+    "estimated_time_to_prepare_min": 5,
+    "recipe_instructions": "Blend orange and carrot juice with water and stevia.",
+    "ingredients": [
+      { "name": "Carrot juice", "quantity": 120, "unit": "ml" },
+      { "name": "Orange", "quantity": 80, "unit": "g" },
+      { "name": "Stevia extract", "quantity": 1, "unit": "g" },
+      { "name": "Water", "quantity": 120, "unit": "ml" }
+    ]
+  },
+  {
+    "name": "Cucumber & Lime Refresher",
+    "type": "SNACK",
+    "serving_size": 250,
+    "serving_unit": "ml",
+    "protein_grams": 1,
+    "carb_grams": 6,
+    "fat_grams": 0,
+    "estimated_time_to_prepare_min": 5,
+    "recipe_instructions": "Blend cucumber, lime juice, water, and stevia. Serve chilled.",
+    "ingredients": [
+      { "name": "Cucumber", "quantity": 50, "unit": "g" },
+      { "name": "Lime juice", "quantity": 10, "unit": "g" },
+      { "name": "Stevia extract", "quantity": 1, "unit": "g" },
+      { "name": "Water", "quantity": 240, "unit": "ml" }
+    ]
+  },
+  {
+    "name": "Peanut Butter Protein Smoothie",
+    "type": "SNACK",
+    "serving_size": 300,
+    "serving_unit": "ml",
+    "protein_grams": 25,
+    "carb_grams": 30,
+    "fat_grams": 18,
+    "estimated_time_to_prepare_min": 5,
+    "recipe_instructions": "Blend all ingredients until smooth. Serve chilled.",
+    "ingredients": [
+      { "name": "Limitless Alpha whey protein", "quantity": 30, "unit": "g" },
+      { "name": "Peanut butter", "quantity": 16, "unit": "g" },
+      { "name": "Banana", "quantity": 50, "unit": "g" },
+      { "name": "Almond milk", "quantity": 120, "unit": "ml" },
+      { "name": "Cinnamon", "quantity": 1, "unit": "g" }
+    ]
+  }
+]

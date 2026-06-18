@@ -15,6 +15,7 @@ import {
 import type { ILogRepository, DateRangeFilter } from "../../repositories/interfaces/ILogRepository";
 import type { IGoalAdaptationFn } from "../../repositories/interfaces/IAdaptationRepository";
 import { buildMeta } from "../../utils/paginate";
+import { resolveGrams, macrosForGrams } from "../../utils/nutrition";
 
 export class LogService {
   constructor(
@@ -154,17 +155,18 @@ export class LogService {
     );
     if (!ingredient) throw new NotFoundError("Ingredient not found");
 
-    const grams =
-      ingredient_entry.unit === "g"
-        ? ingredient_entry.quantity
-        : ingredient_entry.quantity * ingredient.base_unit_weight;
+    const grams = resolveGrams(
+      ingredient_entry.quantity,
+      ingredient_entry.unit,
+      ingredient,
+    );
 
-    const factor = grams / 100;
+    const macros = macrosForGrams(ingredient, grams);
     const delta = {
-      total_calories: ingredient.calories_per_100g * factor,
-      total_protein: ingredient.protein_per_100g * factor,
-      total_carbs: ingredient.carbs_per_100g * factor,
-      total_fat: ingredient.fat_per_100g * factor,
+      total_calories: macros.calories,
+      total_protein: macros.protein,
+      total_carbs: macros.carbs,
+      total_fat: macros.fat,
     };
 
     const entry = await this.repo.addIngredientToLog(
@@ -195,21 +197,19 @@ export class LogService {
       throw new ForbiddenError("Forbidden");
 
     const ing = existing.ingredient!;
-    const old_grams =
-      existing.unit === "g"
-        ? existing.quantity
-        : existing.quantity * ing.base_unit_weight;
+    const old_grams = resolveGrams(existing.quantity, existing.unit, ing);
     const new_quantity = ingredient_entry.quantity ?? existing.quantity;
     const new_unit = ingredient_entry.unit ?? existing.unit;
     const new_type = ingredient_entry.type ?? existing.type;
-    const new_grams =
-      new_unit === "g" ? new_quantity : new_quantity * ing.base_unit_weight;
+    const new_grams = resolveGrams(new_quantity, new_unit, ing);
 
+    const oldMacros = macrosForGrams(ing, old_grams);
+    const newMacros = macrosForGrams(ing, new_grams);
     const delta = {
-      total_calories: (ing.calories_per_100g * (new_grams - old_grams)) / 100,
-      total_protein: (ing.protein_per_100g * (new_grams - old_grams)) / 100,
-      total_carbs: (ing.carbs_per_100g * (new_grams - old_grams)) / 100,
-      total_fat: (ing.fat_per_100g * (new_grams - old_grams)) / 100,
+      total_calories: newMacros.calories - oldMacros.calories,
+      total_protein: newMacros.protein - oldMacros.protein,
+      total_carbs: newMacros.carbs - oldMacros.carbs,
+      total_fat: newMacros.fat - oldMacros.fat,
     };
 
     return this.repo.updateIngredientLogEntry(
@@ -234,16 +234,13 @@ export class LogService {
     const ing = existing.ingredient;
     const delta = ing
       ? (() => {
-          const grams =
-            existing.unit === "g"
-              ? existing.quantity
-              : existing.quantity * ing.base_unit_weight;
-          const factor = grams / 100;
+          const grams = resolveGrams(existing.quantity, existing.unit, ing);
+          const macros = macrosForGrams(ing, grams);
           return {
-            total_calories: ing.calories_per_100g * factor,
-            total_protein: ing.protein_per_100g * factor,
-            total_carbs: ing.carbs_per_100g * factor,
-            total_fat: ing.fat_per_100g * factor,
+            total_calories: macros.calories,
+            total_protein: macros.protein,
+            total_carbs: macros.carbs,
+            total_fat: macros.fat,
           };
         })()
       : { total_calories: 0, total_protein: 0, total_carbs: 0, total_fat: 0 };

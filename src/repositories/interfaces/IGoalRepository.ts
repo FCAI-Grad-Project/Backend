@@ -16,6 +16,7 @@ export type GoalSetupData = {
   goal_type: string;
   dietary_type: string;
   target_weight?: number | null;
+  start_weight?: number | null;
   tdee_estimate: number;
   daily_calorie_target: number;
   daily_protein_target: number;

@@ -1,20 +1,60 @@
 import express, { type Request, type Router } from "express";
 import { onlyAdmin } from "../../middleware/authorization.middleware";
 import { auth_middleware } from "../../middleware/auth.middleware";
-import { sendError, sendSuccess } from "../../utils/send_response";
+import { sendSuccess } from "../../utils/send_response";
 import { validateRequest } from "../../middleware/validateRequest";
 import {
   PaginationSchema,
   type PaginationType,
 } from "../../models/DTOs/shared.types";
+import {
+  AdminUsersQuerySchema,
+  ApproveMealSchema,
+  AnalyticsDaysQuerySchema,
+  AnalyticsLimitQuerySchema,
+  AuditLogQuerySchema,
+  BroadcastEmailSchema,
+  BroadcastNotificationSchema,
+  CreateAllergySchema,
+  CreateIngredientTypeSchema,
+  CreateUserSchema,
+  RejectMealSchema,
+  ResolveReportSchema,
+  SendEmailSchema,
+  SendNotificationSchema,
+  UpdateAllergySchema,
+  UpdateIngredientTypeSchema,
+  UpdateUserRoleSchema,
+  UpdateUserStatusSchema,
+  UserGrowthQuerySchema,
+  type AdminUsersQueryType,
+  type ApproveMealType,
+  type AnalyticsDaysQueryType,
+  type AnalyticsLimitQueryType,
+  type AuditLogQueryType,
+  type BroadcastEmailType,
+  type BroadcastNotificationType,
+  type CreateAllergyType,
+  type CreateIngredientTypeType,
+  type CreateUserType,
+  type RejectMealType,
+  type SendEmailType,
+  type SendNotificationType,
+  type UpdateAllergyType,
+  type UpdateIngredientTypeType,
+  type UpdateUserRoleType,
+  type UpdateUserStatusType,
+  type UserGrowthQueryType,
+} from "../../models/DTOs/admin.types";
 import { StatusCodes } from "http-status-codes";
-import { AccountStatus, Role } from "../../models/enums";
 import { AdminService } from "./admin.service";
 import { PrismaAdminRepository } from "../../repositories/prisma/PrismaAdminRepository";
 import { ReminderNotificationService } from "../../lib/notification.adapter";
 import { PrismaUserRepository } from "../../repositories/prisma/PrismaUserRepository";
+import { S3StorageService } from "../../lib/s3.adapter";
 import { sendEmail } from "../../queues/email.publisher";
 import { db } from "../../lib/db";
+import { increment_token_version } from "../../lib/redis";
 
 export const admin_router: Router = express.Router();
 
@@ -22,47 +62,60 @@ const admin_service = new AdminService(
   new PrismaAdminRepository(db),
   sendEmail,
   new ReminderNotificationService(new PrismaUserRepository(db)),
+  increment_token_version,
+  new S3StorageService(),
 );
+
+/** Extracts the acting admin + request IP for audit logging. */
+const actorOf = (req: Request) => ({ admin_id: req.user!.id, ip: req.ip });
 
 admin_router.use(auth_middleware);
 admin_router.use(onlyAdmin);
 
-// ─── Stats ─────────────────────────────────────────────────────────────────
+// --- Stats -----------------------------------------------------------------
 
 admin_router.get("/stats", async (_req, res) => {
   const stats = await admin_service.get_stats();
   return sendSuccess({ res, statusCode: StatusCodes.OK, data: stats });
 });
 
-// ─── Users ─────────────────────────────────────────────────────────────────
+// --- Users -----------------------------------------------------------------
 
-admin_router.get("/users", validateRequest(PaginationSchema, "query"), async (req, res) => {
-  const { page, limit } = req.parsed.query as PaginationType;
-  const { search, role, status } = req.query as Record<string, string>;
+admin_router.get(
+  "/users",
+  validateRequest(AdminUsersQuerySchema, "query"),
+  async (req, res) => {
+    const { page, limit, search, role, status } = req.parsed
+      .query as AdminUsersQueryType;
 
-  if (role && !Object.values(Role).includes(role as Role)) {
-    return sendError({
+    const result = await admin_service.get_users(
+      page,
+      limit,
+      search,
+      role,
+      status,
+    );
+
+    return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+  },
+);
+
+admin_router.post(
+  "/users",
+  validateRequest(CreateUserSchema),
+  async (req: Request, res) => {
+    const input = req.body as CreateUserType;
+
+    const user = await admin_service.create_user(input, actorOf(req));
+
+    return sendSuccess({
       res,
-      statusCode: StatusCodes.BAD_REQUEST,
-      message: `Invalid role. Must be one of: ${Object.values(Role).join(", ")}`,
+      statusCode: StatusCodes.CREATED,
+      data: user,
+      message: "User created",
     });
-  }
-
-  if (
-    status &&
-    !Object.values(AccountStatus).includes(status as AccountStatus)
-  ) {
-    return sendError({
-      res,
-      statusCode: StatusCodes.BAD_REQUEST,
-      message: `Invalid status. Must be one of: ${Object.values(AccountStatus).join(", ")}`,
-    });
-  }
-
-  const result = await admin_service.get_users(page, limit, search, role, status);
-
-  return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
-});
+  },
+);
 
 admin_router.get("/users/:user_id", async (req, res) => {
   const user_id = req.params.user_id;
@@ -70,66 +123,54 @@ admin_router.get("/users/:user_id", async (req, res) => {
   return sendSuccess({ res, statusCode: StatusCodes.OK, data: user });
 });
 
-admin_router.patch("/users/:user_id/status", async (req: Request, res) => {
-  const user_id = req.params.user_id as string;
-  const { status } = req.body;
+admin_router.patch(
+  "/users/:user_id/status",
+  validateRequest(UpdateUserStatusSchema),
+  async (req: Request, res) => {
+    const user_id = req.params.user_id as string;
+    const { status } = req.body as UpdateUserStatusType;
 
-  if (
-    !status ||
-    !Object.values(AccountStatus).includes(status as AccountStatus)
-  ) {
-    return sendError({
+    const user = await admin_service.update_user_status(
+      user_id,
+      status,
+      actorOf(req),
+    );
+
+    return sendSuccess({
       res,
-      statusCode: StatusCodes.BAD_REQUEST,
-      message: `status is required and must be one of: ${Object.values(AccountStatus).join(", ")}`,
+      statusCode: StatusCodes.OK,
+      data: user,
+      message: `User status updated to ${status}`,
     });
-  }
+  },
+);
 
-  const user = await admin_service.update_user_status(
-    user_id,
-    status as AccountStatus,
-  );
+admin_router.patch(
+  "/users/:user_id/role",
+  validateRequest(UpdateUserRoleSchema),
+  async (req: Request, res) => {
+    const user_id = req.params.user_id as string;
+    const { role } = req.body as UpdateUserRoleType;
 
-  return sendSuccess({
-    res,
-    statusCode: StatusCodes.OK,
-    data: user,
-    message: `User status updated to ${status}`,
-  });
-});
+    const user = await admin_service.update_user_role(
+      user_id,
+      role,
+      actorOf(req),
+    );
 
-admin_router.patch("/users/:user_id/role", async (req: Request, res) => {
-  const admin_id = req.user!.id;
-  const user_id = req.params.user_id as string;
-  const { role } = req.body;
-
-  if (!role || !Object.values(Role).includes(role as Role)) {
-    return sendError({
+    return sendSuccess({
       res,
-      statusCode: StatusCodes.BAD_REQUEST,
-      message: `role is required and must be one of: ${Object.values(Role).join(", ")}`,
+      statusCode: StatusCodes.OK,
+      data: user,
+      message: `User role updated to ${role}`,
     });
-  }
-
-  const user = await admin_service.update_user_role(
-    admin_id,
-    user_id,
-    role as Role,
-  );
-
-  return sendSuccess({
-    res,
-    statusCode: StatusCodes.OK,
-    data: user,
-    message: `User role updated to ${role}`,
-  });
-});
+  },
+);
 
 admin_router.delete("/users/:user_id", async (req: Request, res) => {
-  const admin_id = req.user!.id;
   const user_id = req.params.user_id as string;
 
-  await admin_service.delete_user(admin_id, user_id);
+  await admin_service.delete_user(user_id, actorOf(req));
 
   return sendSuccess({
     res,
@@ -155,124 +196,152 @@ admin_router.delete("/users/:user_id/sessions", async (req, res) => {
   });
 });
 
-// ─── Meals ─────────────────────────────────────────────────────────────────
+// --- Meals -----------------------------------------------------------------
 
-admin_router.get("/meals", validateRequest(PaginationSchema, "query"), async (req, res) => {
-  const { page, limit } = req.parsed.query as PaginationType;
-  const { search, type, is_approved, is_public, is_public_requested } =
-    req.query as Record<string, string>;
+admin_router.get(
+  "/meals",
+  validateRequest(PaginationSchema, "query"),
+  async (req, res) => {
+    const { page, limit } = req.parsed.query as PaginationType;
+    const { search, type, is_approved, is_public, is_public_requested } =
+      req.query as Record<string, string>;
 
-  const result = await admin_service.get_all_meals(
-    page,
-    limit,
-    search,
-    type,
-    is_approved !== undefined ? is_approved === "true" : undefined,
-    is_public !== undefined ? is_public === "true" : undefined,
-    is_public_requested !== undefined
-      ? is_public_requested === "true"
-      : undefined,
-  );
+    const result = await admin_service.get_all_meals(
+      page,
+      limit,
+      search,
+      type,
+      is_approved !== undefined ? is_approved === "true" : undefined,
+      is_public !== undefined ? is_public === "true" : undefined,
+      is_public_requested !== undefined
+        ? is_public_requested === "true"
+        : undefined,
+    );
 
-  return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+    return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+  },
+);
+
+admin_router.get(
+  "/meals/pending",
+  validateRequest(PaginationSchema, "query"),
+  async (req, res) => {
+    const { page, limit } = req.parsed.query as PaginationType;
+
+    const result = await admin_service.get_pending_meals(page, limit);
+
+    return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+  },
+);
+
+admin_router.get("/meals/:meal_id", async (req, res) => {
+  const meal = await admin_service.get_meal_by_id(req.params.meal_id);
+  return sendSuccess({ res, statusCode: StatusCodes.OK, data: meal });
 });
 
-admin_router.get("/meals/pending", validateRequest(PaginationSchema, "query"), async (req, res) => {
-  const { page, limit } = req.parsed.query as PaginationType;
+admin_router.patch(
+  "/meals/:meal_id/approve",
+  validateRequest(ApproveMealSchema),
+  async (req: Request, res) => {
+    const meal_id = req.params.meal_id as string;
+    const { is_public, is_approved, rejection_reason } =
+      req.body as ApproveMealType;
 
-  const result = await admin_service.get_pending_meals(page, limit);
+    const meal = await admin_service.approve_meal(
+      meal_id,
+      is_public,
+      is_approved,
+      actorOf(req),
+      rejection_reason,
+    );
 
-  return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
-});
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.OK,
+      data: meal,
+      message: `Meal ${is_public ? (is_approved ? "approved and made public" : "made public") : "rejected"}`,
+    });
+  },
+);
 
-admin_router.patch("/meals/:meal_id/approve", async (req: Request, res) => {
+admin_router.patch(
+  "/meals/:meal_id/reject",
+  validateRequest(RejectMealSchema),
+  async (req: Request, res) => {
+    const meal_id = req.params.meal_id as string;
+    const { rejection_reason } = req.body as RejectMealType;
+
+    const meal = await admin_service.reject_meal(
+      meal_id,
+      actorOf(req),
+      rejection_reason,
+    );
+
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.OK,
+      data: meal,
+      message: "Meal rejected",
+    });
+  },
+);
+
+admin_router.delete("/meals/:meal_id", async (req: Request, res) => {
   const meal_id = req.params.meal_id as string;
-  const admin_id = req.user!.id;
-  const { is_public, is_approved = false, rejection_reason } = req.body;
 
-  if (is_public === undefined || typeof is_public !== "boolean") {
-    return sendError({
-      res,
-      statusCode: StatusCodes.BAD_REQUEST,
-      message: "is_public (boolean) is required",
-    });
-  }
-
-  if (typeof is_approved !== "boolean") {
-    return sendError({
-      res,
-      statusCode: StatusCodes.BAD_REQUEST,
-      message: "is_approved must be a boolean",
-    });
-  }
-
-  if (
-    !is_public &&
-    rejection_reason !== undefined &&
-    typeof rejection_reason !== "string"
-  ) {
-    return sendError({
-      res,
-      statusCode: StatusCodes.BAD_REQUEST,
-      message: "rejection_reason must be a string",
-    });
-  }
-
-  const meal = await admin_service.approve_meal(
-    meal_id,
-    is_public,
-    is_approved,
-    admin_id,
-    rejection_reason,
-  );
+  await admin_service.delete_meal(meal_id, actorOf(req));
 
   return sendSuccess({
     res,
     statusCode: StatusCodes.OK,
-    data: meal,
-    message: `Meal ${is_public ? (is_approved ? "approved and made public" : "made public") : "rejected"}`,
+    message: "Meal deleted",
   });
 });
 
-// ─── Ingredient Types ──────────────────────────────────────────────────────
+// --- Ingredient Types ------------------------------------------------------
 
-admin_router.get("/ingredient-types", validateRequest(PaginationSchema, "query"), async (req, res) => {
-  const { page, limit } = req.parsed.query as PaginationType;
-  const { search } = req.query as Record<string, string>;
+admin_router.get(
+  "/ingredient-types",
+  validateRequest(PaginationSchema, "query"),
+  async (req, res) => {
+    const { page, limit } = req.parsed.query as PaginationType;
+    const { search } = req.query as Record<string, string>;
 
-  const result = await admin_service.get_ingredient_types(page, limit, search);
-  return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
-});
+    const result = await admin_service.get_ingredient_types(
+      page,
+      limit,
+      search,
+    );
+    return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+  },
+);
 
-admin_router.post("/ingredient-types", async (req, res) => {
-  const { name, description } = req.body;
+admin_router.post(
+  "/ingredient-types",
+  validateRequest(CreateIngredientTypeSchema),
+  async (req, res) => {
+    const { name, description } = req.body as CreateIngredientTypeType;
 
-  if (!name || typeof name !== "string" || name.trim() === "") {
-    return sendError({
-      res,
-      statusCode: StatusCodes.BAD_REQUEST,
-      message: "name is required",
-    });
-  }
+    const type = await admin_service.create_ingredient_type(name, description);
+    return sendSuccess({ res, statusCode: StatusCodes.CREATED, data: type });
+  },
+);
 
-  const type = await admin_service.create_ingredient_type(
-    name.trim(),
-    description,
-  );
-  return sendSuccess({ res, statusCode: StatusCodes.CREATED, data: type });
-});
+admin_router.patch(
+  "/ingredient-types/:id",
+  validateRequest(UpdateIngredientTypeSchema),
+  async (req, res) => {
+    const id = req.params.id as string;
+    const { name, description } = req.body as UpdateIngredientTypeType;
 
-admin_router.patch("/ingredient-types/:id", async (req, res) => {
-  const { id } = req.params;
-  const { name, description } = req.body;
-
-  const type = await admin_service.update_ingredient_type(
-    id,
-    name,
-    description,
-  );
-  return sendSuccess({ res, statusCode: StatusCodes.OK, data: type });
-});
+    const type = await admin_service.update_ingredient_type(
+      id,
+      name,
+      description,
+    );
+    return sendSuccess({ res, statusCode: StatusCodes.OK, data: type });
+  },
+);
 
 admin_router.delete("/ingredient-types/:id", async (req, res) => {
   const { id } = req.params;
@@ -284,38 +353,42 @@ admin_router.delete("/ingredient-types/:id", async (req, res) => {
   });
 });
 
-// ─── Allergies Catalog ─────────────────────────────────────────────────────
+// --- Allergies Catalog -----------------------------------------------------
 
-admin_router.get("/allergies", validateRequest(PaginationSchema, "query"), async (req, res) => {
-  const { page, limit } = req.parsed.query as PaginationType;
-  const { search } = req.query as Record<string, string>;
+admin_router.get(
+  "/allergies",
+  validateRequest(PaginationSchema, "query"),
+  async (req, res) => {
+    const { page, limit } = req.parsed.query as PaginationType;
+    const { search } = req.query as Record<string, string>;
 
-  const result = await admin_service.get_allergies(page, limit, search);
-  return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
-});
+    const result = await admin_service.get_allergies(page, limit, search);
+    return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+  },
+);
 
-admin_router.post("/allergies", async (req, res) => {
-  const { name, description } = req.body;
+admin_router.post(
+  "/allergies",
+  validateRequest(CreateAllergySchema),
+  async (req, res) => {
+    const { name, description } = req.body as CreateAllergyType;
 
-  if (!name || typeof name !== "string" || name.trim() === "") {
-    return sendError({
-      res,
-      statusCode: StatusCodes.BAD_REQUEST,
-      message: "name is required",
-    });
-  }
+    const allergy = await admin_service.create_allergy(name, description);
+    return sendSuccess({ res, statusCode: StatusCodes.CREATED, data: allergy });
+  },
+);
 
-  const allergy = await admin_service.create_allergy(name.trim(), description);
-  return sendSuccess({ res, statusCode: StatusCodes.CREATED, data: allergy });
-});
+admin_router.patch(
+  "/allergies/:id",
+  validateRequest(UpdateAllergySchema),
+  async (req, res) => {
+    const id = req.params.id as string;
+    const { name, description } = req.body as UpdateAllergyType;
 
-admin_router.patch("/allergies/:id", async (req, res) => {
-  const { id } = req.params;
-  const { name, description } = req.body;
-
-  const allergy = await admin_service.update_allergy(id, name, description);
-  return sendSuccess({ res, statusCode: StatusCodes.OK, data: allergy });
-});
+    const allergy = await admin_service.update_allergy(id, name, description);
+    return sendSuccess({ res, statusCode: StatusCodes.OK, data: allergy });
+  },
+);
 
 admin_router.delete("/allergies/:id", async (req, res) => {
   const { id } = req.params;
@@ -327,89 +400,25 @@ admin_router.delete("/allergies/:id", async (req, res) => {
   });
 });
 
-// ─── Unit Conversions ──────────────────────────────────────────────────────
+// --- Reports ---------------------------------------------------------------
 
-admin_router.get("/unit-conversions", validateRequest(PaginationSchema, "query"), async (req, res) => {
-  const { page, limit } = req.parsed.query as PaginationType;
-  const { from_unit, to_unit } = req.query as Record<string, string>;
+admin_router.get(
+  "/reports",
+  validateRequest(PaginationSchema, "query"),
+  async (req, res) => {
+    const { page, limit } = req.parsed.query as PaginationType;
+    const { meal_id } = req.query as Record<string, string>;
 
-  const result = await admin_service.get_unit_conversions(page, limit, from_unit, to_unit);
-  return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
-});
+    const result = await admin_service.get_meal_reports(page, limit, meal_id);
 
-admin_router.post("/unit-conversions", async (req, res) => {
-  const { from_unit, to_unit, conversion_factor } = req.body;
+    return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+  },
+);
 
-  if (!from_unit || !to_unit) {
-    return sendError({
-      res,
-      statusCode: StatusCodes.BAD_REQUEST,
-      message: "from_unit and to_unit are required",
-    });
-  }
-  if (typeof conversion_factor !== "number" || conversion_factor <= 0) {
-    return sendError({
-      res,
-      statusCode: StatusCodes.BAD_REQUEST,
-      message: "conversion_factor must be a positive number",
-    });
-  }
-
-  const conversion = await admin_service.create_unit_conversion(
-    from_unit,
-    to_unit,
-    conversion_factor,
-  );
-  return sendSuccess({
-    res,
-    statusCode: StatusCodes.CREATED,
-    data: conversion,
-  });
-});
-
-admin_router.patch("/unit-conversions/:id", async (req, res) => {
-  const { id } = req.params;
-  const { conversion_factor } = req.body;
-
-  if (typeof conversion_factor !== "number" || conversion_factor <= 0) {
-    return sendError({
-      res,
-      statusCode: StatusCodes.BAD_REQUEST,
-      message: "conversion_factor must be a positive number",
-    });
-  }
-
-  const conversion = await admin_service.update_unit_conversion(
-    id,
-    conversion_factor,
-  );
-  return sendSuccess({ res, statusCode: StatusCodes.OK, data: conversion });
-});
-
-admin_router.delete("/unit-conversions/:id", async (req, res) => {
-  const { id } = req.params;
-  await admin_service.delete_unit_conversion(id);
-  return sendSuccess({
-    res,
-    statusCode: StatusCodes.OK,
-    message: "Unit conversion deleted",
-  });
-});
-
-// ─── Reports ───────────────────────────────────────────────────────────────
-
-admin_router.get("/reports", validateRequest(PaginationSchema, "query"), async (req, res) => {
-  const { page, limit } = req.parsed.query as PaginationType;
-  const { meal_id } = req.query as Record<string, string>;
-
-  const result = await admin_service.get_meal_reports(page, limit, meal_id);
-
-  return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
-});
-
-admin_router.delete("/reports/:user_id/:meal_id", async (req, res) => {
-  const { user_id, meal_id } = req.params;
-  await admin_service.dismiss_report(user_id, meal_id);
+admin_router.delete("/reports/:user_id/:meal_id", async (req: Request, res) => {
+  const user_id = req.params.user_id as string;
+  const meal_id = req.params.meal_id as string;
+  await admin_service.dismiss_report(user_id, meal_id, actorOf(req));
   return sendSuccess({
     res,
     statusCode: StatusCodes.OK,
@@ -417,54 +426,128 @@ admin_router.delete("/reports/:user_id/:meal_id", async (req, res) => {
   });
 });
 
-// ─── AI Interactions ───────────────────────────────────────────────────────
-
-admin_router.get("/ai-interactions", validateRequest(PaginationSchema, "query"), async (req, res) => {
-  const { page, limit } = req.parsed.query as PaginationType;
-  const { user_id } = req.query as Record<string, string>;
-
-  const result = await admin_service.get_ai_interactions(page, limit, user_id);
-  return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
-});
-
-// ─── Analytics ─────────────────────────────────────────────────────────────
-
-admin_router.get("/analytics/user-growth", async (req, res) => {
-  const { granularity = "daily", days = "30" } = req.query as Record<
-    string,
-    string
-  >;
-
-  if (!["daily", "weekly", "monthly"].includes(granularity)) {
-    return sendError({
+admin_router.patch(
+  "/reports/:user_id/:meal_id",
+  validateRequest(ResolveReportSchema),
+  async (req: Request, res) => {
+    const user_id = req.params.user_id as string;
+    const meal_id = req.params.meal_id as string;
+    await admin_service.resolve_report(user_id, meal_id, actorOf(req));
+    return sendSuccess({
       res,
-      statusCode: StatusCodes.BAD_REQUEST,
-      message: "granularity must be one of: daily, weekly, monthly",
+      statusCode: StatusCodes.OK,
+      message: "Report resolved",
     });
-  }
+  },
+);
 
-  const daysNum = Number(days);
-  if (isNaN(daysNum) || daysNum < 1 || daysNum > 365) {
-    return sendError({
-      res,
-      statusCode: StatusCodes.BAD_REQUEST,
-      message: "days must be a number between 1 and 365",
-    });
-  }
+// --- AI Interactions -------------------------------------------------------
 
-  const result = await admin_service.get_user_growth(
-    granularity as "daily" | "weekly" | "monthly",
-    daysNum,
-  );
-  return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
-});
+admin_router.get(
+  "/ai-interactions",
+  validateRequest(PaginationSchema, "query"),
+  async (req, res) => {
+    const { page, limit } = req.parsed.query as PaginationType;
+    const { user_id } = req.query as Record<string, string>;
+
+    const result = await admin_service.get_ai_interactions(
+      page,
+      limit,
+      user_id,
+    );
+    return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+  },
+);
+
+// --- Analytics -------------------------------------------------------------
+
+admin_router.get(
+  "/analytics/user-growth",
+  validateRequest(UserGrowthQuerySchema, "query"),
+  async (req, res) => {
+    const { granularity, days } = req.parsed.query as UserGrowthQueryType;
+
+    const result = await admin_service.get_user_growth(granularity, days);
+    return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+  },
+);
 
 admin_router.get("/analytics/meal-distribution", async (_req, res) => {
   const result = await admin_service.get_meal_distribution();
   return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
 });
 
-// ─── Per-User Sub-Resources ────────────────────────────────────────────────
+admin_router.get(
+  "/analytics/daily-active",
+  validateRequest(AnalyticsDaysQuerySchema, "query"),
+  async (req, res) => {
+    const { days } = req.parsed.query as AnalyticsDaysQueryType;
+    const result = await admin_service.get_daily_active(days);
+    return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+  },
+);
+
+admin_router.get(
+  "/analytics/public-meals",
+  validateRequest(AnalyticsDaysQuerySchema, "query"),
+  async (req, res) => {
+    const { days } = req.parsed.query as AnalyticsDaysQueryType;
+    const result = await admin_service.get_public_meals(days);
+    return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+  },
+);
+
+admin_router.get(
+  "/analytics/top-reported-meals",
+  validateRequest(AnalyticsLimitQuerySchema, "query"),
+  async (req, res) => {
+    const { limit } = req.parsed.query as AnalyticsLimitQueryType;
+    const result = await admin_service.get_top_reported_meals(limit);
+    return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+  },
+);
+
+admin_router.get(
+  "/analytics/recent-activity",
+  validateRequest(AnalyticsLimitQuerySchema, "query"),
+  async (req, res) => {
+    const { limit } = req.parsed.query as AnalyticsLimitQueryType;
+    const result = await admin_service.get_recent_activity(limit);
+    return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+  },
+);
+
+// --- Audit Log -------------------------------------------------------------
+
+admin_router.get(
+  "/audit-logs",
+  validateRequest(AuditLogQuerySchema, "query"),
+  async (req, res) => {
+    const { page, limit, action, search } = req.parsed
+      .query as AuditLogQueryType;
+    const result = await admin_service.get_audit_logs(
+      page,
+      limit,
+      action,
+      search,
+    );
+    return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+  },
+);
+
+// --- Email History ---------------------------------------------------------
+
+admin_router.get(
+  "/emails",
+  validateRequest(PaginationSchema, "query"),
+  async (req, res) => {
+    const { page, limit } = req.parsed.query as PaginationType;
+    const result = await admin_service.get_email_history(page, limit);
+    return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+  },
+);
+
+// --- Per-User Sub-Resources ------------------------------------------------
 
 admin_router.get("/users/:user_id/stats", async (req, res) => {
   const { user_id } = req.params;
@@ -472,104 +555,124 @@ admin_router.get("/users/:user_id/stats", async (req, res) => {
   return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
 });
 
-admin_router.get("/users/:user_id/reports", validateRequest(PaginationSchema, "query"), async (req: Request, res) => {
-  const user_id = req.params.user_id as string;
-  const { page, limit } = req.parsed.query as PaginationType;
+admin_router.get(
+  "/users/:user_id/reports",
+  validateRequest(PaginationSchema, "query"),
+  async (req: Request, res) => {
+    const user_id = req.params.user_id as string;
+    const { page, limit } = req.parsed.query as PaginationType;
 
-  const result = await admin_service.get_user_meal_reports(user_id, page, limit);
-  return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
-});
+    const result = await admin_service.get_user_meal_reports(
+      user_id,
+      page,
+      limit,
+    );
+    return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+  },
+);
 
-admin_router.get("/users/:user_id/ai-reports", validateRequest(PaginationSchema, "query"), async (req: Request, res) => {
-  const user_id = req.params.user_id as string;
-  const { page, limit } = req.parsed.query as PaginationType;
+admin_router.get(
+  "/users/:user_id/ai-reports",
+  validateRequest(PaginationSchema, "query"),
+  async (req: Request, res) => {
+    const user_id = req.params.user_id as string;
+    const { page, limit } = req.parsed.query as PaginationType;
 
-  const result = await admin_service.get_user_ai_reports(user_id, page, limit);
-  return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
-});
+    const result = await admin_service.get_user_ai_reports(
+      user_id,
+      page,
+      limit,
+    );
+    return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
+  },
+);
 
-// ─── Quick Actions ──────────────────────────────────────────────────────────
+// --- Quick Actions ----------------------------------------------------------
 
-admin_router.post("/actions/send-email", async (req: Request, res) => {
-  const { user_id, subject, body } = req.body;
+admin_router.post(
+  "/actions/send-email",
+  validateRequest(SendEmailSchema),
+  async (req: Request, res) => {
+    const { user_id, subject, body } = req.body as SendEmailType;
 
-  if (!user_id || typeof user_id !== "string") {
-    return sendError({
+    const result = await admin_service.send_admin_email(
+      user_id,
+      subject,
+      body,
+      actorOf(req),
+    );
+    return sendSuccess({
       res,
-      statusCode: StatusCodes.BAD_REQUEST,
-      message: "user_id is required",
+      statusCode: StatusCodes.OK,
+      data: result,
+      message: "Email queued",
     });
-  }
-  if (!subject || typeof subject !== "string" || subject.trim() === "") {
-    return sendError({
-      res,
-      statusCode: StatusCodes.BAD_REQUEST,
-      message: "subject is required",
-    });
-  }
-  if (!body || typeof body !== "string" || body.trim() === "") {
-    return sendError({
-      res,
-      statusCode: StatusCodes.BAD_REQUEST,
-      message: "body is required",
-    });
-  }
+  },
+);
 
-  const result = await admin_service.send_admin_email(
-    user_id,
-    subject.trim(),
-    body,
-  );
-  return sendSuccess({
-    res,
-    statusCode: StatusCodes.OK,
-    data: result,
-    message: "Email queued",
-  });
-});
+admin_router.post(
+  "/actions/send-notification",
+  validateRequest(SendNotificationSchema),
+  async (req: Request, res) => {
+    const { user_id, title, body, data } = req.body as SendNotificationType;
 
-admin_router.post("/actions/send-notification", async (req: Request, res) => {
-  const { user_id, title, body, data } = req.body;
+    const result = await admin_service.send_admin_notification(
+      user_id,
+      title,
+      body,
+      actorOf(req),
+      data,
+    );
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.OK,
+      data: result,
+      message: "Notification queued",
+    });
+  },
+);
 
-  if (!user_id || typeof user_id !== "string") {
-    return sendError({
-      res,
-      statusCode: StatusCodes.BAD_REQUEST,
-      message: "user_id is required",
-    });
-  }
-  if (!title || typeof title !== "string" || title.trim() === "") {
-    return sendError({
-      res,
-      statusCode: StatusCodes.BAD_REQUEST,
-      message: "title is required",
-    });
-  }
-  if (!body || typeof body !== "string" || body.trim() === "") {
-    return sendError({
-      res,
-      statusCode: StatusCodes.BAD_REQUEST,
-      message: "body is required",
-    });
-  }
-  if (data !== undefined && (typeof data !== "object" || Array.isArray(data))) {
-    return sendError({
-      res,
-      statusCode: StatusCodes.BAD_REQUEST,
-      message: "data must be a flat key-value object of strings",
-    });
-  }
+admin_router.post(
+  "/actions/broadcast-notification",
+  validateRequest(BroadcastNotificationSchema),
+  async (req: Request, res) => {
+    const { title, body, target, user_ids } =
+      req.body as BroadcastNotificationType;
 
-  const result = await admin_service.send_admin_notification(
-    user_id,
-    title.trim(),
-    body,
-    data,
-  );
-  return sendSuccess({
-    res,
-    statusCode: StatusCodes.OK,
-    data: result,
-    message: "Notification queued",
-  });
-});
+    const result = await admin_service.broadcast_notification(
+      title,
+      body,
+      target,
+      actorOf(req),
+      user_ids,
+    );
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.OK,
+      data: result,
+      message: `Notification sent to ${result.sent} user(s)`,
+    });
+  },
+);
+
+admin_router.post(
+  "/actions/broadcast-email",
+  validateRequest(BroadcastEmailSchema),
+  async (req: Request, res) => {
+    const { subject, body, target, user_ids } = req.body as BroadcastEmailType;
+
+    const result = await admin_service.broadcast_email(
+      subject,
+      body,
+      target,
+      actorOf(req),
+      user_ids,
+    );
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.OK,
+      data: result,
+      message: `Email sent to ${result.sent} user(s)`,
+    });
+  },
+);

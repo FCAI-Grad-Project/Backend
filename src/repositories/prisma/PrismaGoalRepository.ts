@@ -40,6 +40,7 @@ export class PrismaGoalRepository implements IGoalRepository {
           goal_type: data.goal_type as any,
           dietary_type: data.dietary_type as any,
           target_weight: data.target_weight,
+          start_weight: data.start_weight,
           tdee_estimate: data.tdee_estimate,
           daily_calorie_target: data.daily_calorie_target,
           daily_protein_target: data.daily_protein_target,

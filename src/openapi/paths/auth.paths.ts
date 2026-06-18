@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { registry } from "../setup";
 import { successResponse, errorResponse } from "../components/responses";
+import { authTokensExample, accessTokenExample } from "../components/examples";
 import {
   LoginRequest,
   RegisterRequest,
@@ -28,7 +29,7 @@ registry.registerPath({
   summary: "Login with email and password",
   request: body(LoginRequest),
   responses: {
-    200: successResponse("Access & refresh tokens returned"),
+    200: successResponse("Access & refresh tokens returned", authTokensExample),
     400: errorResponse("Validation error"),
     401: errorResponse("Invalid credentials"),
   },
@@ -41,7 +42,11 @@ registry.registerPath({
   summary: "Create a new account",
   request: body(RegisterRequest),
   responses: {
-    201: successResponse("Account created — verification email sent"),
+    201: successResponse(
+      "Account created — verification email sent",
+      { id: "clh7x9a2k0000xyz1abcd2efg", email: "jane@example.com" },
+      201,
+    ),
     400: errorResponse("Validation error or email already in use"),
   },
 });
@@ -53,7 +58,7 @@ registry.registerPath({
   summary: "Refresh access token",
   request: body(RefreshTokenRequest),
   responses: {
-    200: successResponse("New access token returned"),
+    200: successResponse("New access token returned", accessTokenExample),
     401: errorResponse("Invalid or expired refresh token"),
   },
 });
@@ -65,7 +70,7 @@ registry.registerPath({
   summary: "Invalidate refresh token",
   request: body(LogoutRequest),
   responses: {
-    200: successResponse("Logged out"),
+    200: successResponse("Logged out", null),
     400: errorResponse("Validation error"),
   },
 });
@@ -77,7 +82,7 @@ registry.registerPath({
   summary: "Send password reset email",
   request: body(ForgotPasswordRequest),
   responses: {
-    200: successResponse("Reset email sent if account exists"),
+    200: successResponse("Reset email sent if account exists", null),
     400: errorResponse("Validation error"),
   },
 });
@@ -89,7 +94,7 @@ registry.registerPath({
   summary: "Reset password using token from email",
   request: body(ResetPasswordRequest),
   responses: {
-    200: successResponse("Password updated"),
+    200: successResponse("Password updated", null),
     400: errorResponse("Invalid or expired token"),
   },
 });
@@ -101,7 +106,7 @@ registry.registerPath({
   summary: "Re-send email verification link",
   request: body(RequestEmailVerifyRequest),
   responses: {
-    200: successResponse("Verification email sent"),
+    200: successResponse("Verification email sent", null),
     400: errorResponse("Validation error"),
     429: errorResponse("Rate limited — cooldown period active"),
   },
@@ -114,7 +119,7 @@ registry.registerPath({
   summary: "Verify email address with token",
   request: body(VerifyEmailRequest),
   responses: {
-    200: successResponse("Email verified"),
+    200: successResponse("Email verified", null),
     400: errorResponse("Invalid or expired token"),
   },
 });
@@ -127,7 +132,7 @@ registry.registerPath({
   security: bearer,
   request: body(ChangePasswordRequest),
   responses: {
-    200: successResponse("Password changed"),
+    200: successResponse("Password changed", null),
     400: errorResponse("Validation error or wrong current password"),
     401: errorResponse("Not authenticated"),
   },
@@ -140,7 +145,7 @@ registry.registerPath({
   summary: "Sign in with Google ID token",
   request: body(GoogleTokenRequest),
   responses: {
-    200: successResponse("Authenticated — tokens returned"),
+    200: successResponse("Authenticated — tokens returned", authTokensExample),
     400: errorResponse("Invalid Google ID token"),
   },
 });
@@ -161,7 +166,7 @@ registry.registerPath({
   tags: authTag,
   summary: "Google OAuth callback — handled by server",
   responses: {
-    200: successResponse("Authenticated"),
+    200: successResponse("Authenticated", authTokensExample),
     400: errorResponse("OAuth error"),
   },
 });

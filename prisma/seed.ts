@@ -7,6 +7,7 @@ import {
   GoalType,
   DietaryType,
   Role,
+  MealType,
 } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import fs from "fs";
@@ -30,6 +31,25 @@ const connectionString = ENV_TYPE === "testing" ? testUrl : baseUrl;
 const pool = new PrismaPg({ connectionString: `${connectionString}` });
 const prisma = new PrismaClient({ adapter: pool });
 
+interface MealRecipeIngredient {
+  name: string;
+  quantity: number;
+  unit: string;
+}
+
+interface MealRecipeEntry {
+  name: string;
+  type: string;
+  serving_size: number;
+  serving_unit: string;
+  protein_grams: number;
+  carb_grams: number;
+  fat_grams: number;
+  estimated_time_to_prepare_min: number;
+  recipe_instructions: string;
+  ingredients: MealRecipeIngredient[];
+}
+
 interface IngredientEntry {
   name: string;
   ingredient_type: string;
@@ -38,7 +58,6 @@ interface IngredientEntry {
   fat_per_100g: number;
   carbs_per_100g: number;
   fiber_per_100g: number;
-  base_unit_weight: number;
 }
 
 interface ProductEntry extends IngredientEntry {
@@ -363,38 +382,7 @@ async function main() {
   console.log(`✅ ${tags.length} tags`);
 
   // ----------------------------------------------------------------
-  // 6. UNIT CONVERSIONS
-  // ----------------------------------------------------------------
-  const conversions = [
-    { from_unit: "kg", to_unit: "g", conversion_factor: 1000 },
-    { from_unit: "g", to_unit: "kg", conversion_factor: 0.001 },
-    { from_unit: "lb", to_unit: "g", conversion_factor: 453.592 },
-    { from_unit: "g", to_unit: "lb", conversion_factor: 0.00220462 },
-    { from_unit: "oz", to_unit: "g", conversion_factor: 28.3495 },
-    { from_unit: "g", to_unit: "oz", conversion_factor: 0.035274 },
-    { from_unit: "cup", to_unit: "ml", conversion_factor: 240 },
-    { from_unit: "ml", to_unit: "cup", conversion_factor: 0.00416667 },
-    { from_unit: "tbsp", to_unit: "ml", conversion_factor: 15 },
-    { from_unit: "tsp", to_unit: "ml", conversion_factor: 5 },
-    { from_unit: "l", to_unit: "ml", conversion_factor: 1000 },
-    { from_unit: "ml", to_unit: "l", conversion_factor: 0.001 },
-  ];
-
-  await Promise.all(
-    conversions.map((c) =>
-      prisma.unitConversion.upsert({
-        where: {
-          from_unit_to_unit: { from_unit: c.from_unit, to_unit: c.to_unit },
-        },
-        update: {},
-        create: c,
-      }),
-    ),
-  );
-  console.log(`✅ ${conversions.length} unit conversions`);
-
-  // ----------------------------------------------------------------
-  // 7. INGREDIENTS (from JSON files)
+  // 6. INGREDIENTS (from JSON files)
   // ----------------------------------------------------------------
   const ingredientsRaw: IngredientEntry[] = JSON.parse(
     fs.readFileSync(path.resolve("data", "ingredients.json"), "utf-8"),
@@ -411,7 +399,6 @@ async function main() {
     fat_per_100g: item.fat_per_100g,
     carbs_per_100g: item.carbs_per_100g,
     fiber_per_100g: item.fiber_per_100g,
-    base_unit_weight: item.base_unit_weight,
     created_by: admin.id,
   }));
 
@@ -425,16 +412,99 @@ async function main() {
     fat_per_100g: item.fat_per_100g,
     carbs_per_100g: item.carbs_per_100g,
     fiber_per_100g: item.fiber_per_100g,
-    base_unit_weight: item.base_unit_weight,
     created_by: admin.id,
   }));
 
+  // ----------------------------------------------------------------
+  // 8. MEAL RECIPES (from JSON file)
+  // ----------------------------------------------------------------
+  const mealRecipesRaw: MealRecipeEntry[] = JSON.parse(
+    fs.readFileSync(path.resolve("data", "meal_recipes.json"), "utf-8"),
+  );
+
+  const allIngredients = await prisma.ingredient.findMany({
+    select: {
+      id: true,
+      name: true,
+      protein_per_100g: true,
+      fat_per_100g: true,
+      carbs_per_100g: true,
+      calories_per_100g: true,
+    },
+  });
+  const ingredientNameMap = new Map(
+    allIngredients.map((i) => [i.name.toLowerCase(), i]),
+  );
+
+  const unitToGrams = (quantity: number, unit: string): number => {
+    switch (unit) {
+      case "tsp": return quantity * 5;
+      case "tbsp": return quantity * 15;
+      default: return quantity; // g and ml treated as 1:1
+    }
+  };
+
+  let mealsInserted = 0;
+  let mealsSkipped = 0;
+
+  for (const recipe of mealRecipesRaw) {
+    const existing = await prisma.meal.findFirst({ where: { name: recipe.name } });
+    if (existing) { mealsSkipped++; continue; }
+
+    const resolvedIngredients: {
+      ingredient_id: string;
+      quantity: number;
+      unit: string;
+      calories_contribution: number;
+      protein_contribution: number;
+      carb_contribution: number;
+      fat_contribution: number;
+    }[] = [];
+    const seen = new Set<string>();
+
+    for (const ing of recipe.ingredients) {
+      const found = ingredientNameMap.get(ing.name.toLowerCase());
+      if (!found || seen.has(found.id)) continue;
+      seen.add(found.id);
+      const grams = unitToGrams(ing.quantity, ing.unit);
+      resolvedIngredients.push({
+        ingredient_id: found.id,
+        quantity: ing.quantity,
+        unit: ing.unit,
+        calories_contribution: (found.calories_per_100g / 100) * grams,
+        protein_contribution: (found.protein_per_100g / 100) * grams,
+        carb_contribution: (found.carbs_per_100g / 100) * grams,
+        fat_contribution: (found.fat_per_100g / 100) * grams,
+      });
+    }
+
+    await prisma.meal.create({
+      data: {
+        name: recipe.name,
+        type: recipe.type as MealType,
+        serving_size: recipe.serving_size,
+        serving_unit: recipe.serving_unit,
+        protein_grams: recipe.protein_grams,
+        carb_grams: recipe.carb_grams,
+        fat_grams: recipe.fat_grams,
+        estimated_time_to_prepare_min: recipe.estimated_time_to_prepare_min,
+        recipe_instructions: recipe.recipe_instructions,
+        created_by: admin.id,
+        ingredients: { create: resolvedIngredients },
+        visibility: { create: { is_public: true, is_approved: true } },
+      },
+    });
+    mealsInserted++;
+    process.stdout.write(`  Meals: ${mealsInserted}/${mealRecipesRaw.length}\r`);
+  }
+  console.log(`✅ ${mealsInserted} meals inserted (${mealsSkipped} skipped)         `);
+
   console.log("\n🎉 Seeding complete!");
-  console.log("─────────────────────────────────");
+  console.log("---------------------------------");
   console.log("user   → email         / password");
   console.log("Admin  → admin@app.com / Admin@123456");
   console.log("User   → user@app.com  / User@123456");
-  console.log("─────────────────────────────────");
+  console.log("---------------------------------");
 }
 
 main()

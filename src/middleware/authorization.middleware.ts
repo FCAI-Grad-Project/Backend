@@ -3,7 +3,7 @@ import { Role } from "../models/enums";
 import { sendError } from "../utils/send_response";
 import { StatusCodes } from "http-status-codes";
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+// --- Helpers ------------------------------------------------------------------
 
 function requireAuth(req: Request, res: Response): boolean {
   if (!req.user) {
@@ -17,7 +17,7 @@ function requireAuth(req: Request, res: Response): boolean {
   return true;
 }
 
-// ─── onlyAdmin ────────────────────────────────────────────────────────────────
+// --- onlyAdmin ----------------------------------------------------------------
 
 /**
  * @example
@@ -37,7 +37,7 @@ export function onlyAdmin(req: Request, res: Response, next: NextFunction) {
   next();
 }
 
-// ─── adminOrCreator ───────────────────────────────────────────────────────────
+// --- adminOrCreator -----------------------------------------------------------
 
 /**
  * Passes if the user is an ADMIN, or owns the resource.
@@ -96,7 +96,7 @@ export function adminOrCreator(
   };
 }
 
-// ─── adminOrSelf ──────────────────────────────────────────────────────────────
+// --- adminOrSelf --------------------------------------------------------------
 
 /**
  * Passes if the user is an ADMIN, or the route param matches their own ID.

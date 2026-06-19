@@ -19,25 +19,29 @@ interface DetectionFailed {
 export async function handleDetectionResult(
   repo: PrismaDetectionRepository,
   result: DetectionResult,
-): Promise<void> {
-  await repo.update_result({
+): Promise<boolean> {
+  const record = await repo.update_result({
     id: result.detection_id,
     status: "completed",
     ml_response: result.ml_response as any,
   });
+  return record !== null;
 }
 
 export async function handleDetectionFailed(
   repo: PrismaDetectionRepository,
   detection_id: string,
   error_msg?: string,
-): Promise<void> {
-  await repo.update_result({
+): Promise<boolean> {
+  const record = await repo.update_result({
     id: detection_id,
     status: "failed",
     error_msg: error_msg ?? "ML worker failed without a message",
   });
-  logger.warn({ detection_id }, "Food detection worker failed — record marked as failed");
+  if (record) {
+    logger.warn({ detection_id }, "Food detection worker failed — record marked as failed");
+  }
+  return record !== null;
 }
 
 export async function startFoodDetectionConsumer(
@@ -53,26 +57,32 @@ export async function startFoodDetectionConsumer(
 ch.prefetch(1);
 
   ch.consume(OUTPUT_QUEUE, async (msg) => {
-    if (!msg) return; 
+    if (!msg) return;
     try {
       const result: DetectionResult = JSON.parse(msg.content.toString());
       if (!result.detection_id) throw new Error("Missing detection_id in result");
-      await handleDetectionResult(repo, result);
-      logger.info({ detection_id: result.detection_id }, "Food detection result processed");
-      ch.ack(msg,false); 
+      const found = await handleDetectionResult(repo, result);
+      if (!found) {
+        logger.warn({ detection_id: result.detection_id }, "Food detection record not found — stale or mismatched message, discarding");
+      } else {
+        logger.info({ detection_id: result.detection_id }, "Food detection result processed");
+      }
+      ch.ack(msg, false);
     } catch (err) {
       logger.error({ err }, "Failed to process food detection result");
-      ch.nack(msg, false, false); 
+      ch.nack(msg, false, false);
     }
   });
-
 
   ch.consume(FAILED_QUEUE, async (msg) => {
     if (!msg) return;
     try {
       const payload: DetectionFailed = JSON.parse(msg.content.toString());
       if (!payload.detection_id) throw new Error("Missing detection_id in failure message");
-      await handleDetectionFailed(repo, payload.detection_id, payload.error_msg);
+      const found = await handleDetectionFailed(repo, payload.detection_id, payload.error_msg);
+      if (!found) {
+        logger.warn({ detection_id: payload.detection_id }, "Food detection record not found — stale or mismatched failure message, discarding");
+      }
       ch.ack(msg);
     } catch (err) {
       logger.error({ err }, "Failed to process food detection failure message");

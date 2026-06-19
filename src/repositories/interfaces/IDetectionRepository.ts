@@ -10,5 +10,5 @@ export interface food_detection {
     status: FoodDetectionStatus,
     ml_response?: JsonValue,
     error_msg?: string}
-  ): Promise<FoodDetection>;
+  ): Promise<FoodDetection | null>;
 }

@@ -53,6 +53,7 @@ interface MealRecipeEntry {
 interface IngredientEntry {
   name: string;
   ingredient_type: string;
+  emoji?: string;
   calories_per_100g: number;
   protein_per_100g: number;
   fat_per_100g: number;
@@ -379,14 +380,15 @@ async function main() {
   // 6. INGREDIENTS (from JSON files)
   // ----------------------------------------------------------------
   const ingredientsRaw: IngredientEntry[] = JSON.parse(
-    fs.readFileSync(path.resolve("data", "ingredients.json"), "utf-8"),
+    fs.readFileSync(path.resolve("data", "ingredients_clean.json"), "utf-8"),
   );
   const productsRaw: ProductEntry[] = JSON.parse(
     fs.readFileSync(path.resolve("data", "egyptian_products.json"), "utf-8"),
   );
 
-  await insertInBatches("ingredients.json", ingredientsRaw, (item) => ({
+  await insertInBatches("ingredients_clean.json", ingredientsRaw, (item) => ({
     name: item.name,
+    emoji: item.emoji ?? null,
     ingredient_type_id: typeMap[item.ingredient_type] ?? typeMap["Grain"],
     calories_per_100g: item.calories_per_100g,
     protein_per_100g: item.protein_per_100g,

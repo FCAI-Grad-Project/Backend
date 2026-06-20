@@ -23,7 +23,9 @@
     "test:docker": "docker compose exec -T app sh -c \"ENV_TYPE=testing bun scripts/create-test-db.ts && ENV_TYPE=testing bunx prisma db push --force-reset --schema=prisma/schema.prisma && ENV_TYPE=testing bunx prisma db seed && ENV_TYPE=testing bun test\"",
     "data:clean-ingredients": "bun scripts/clean_ingredients.ts",
     "data:assign-emojis": "bun scripts/assign_emojis.ts",
-    "data:prepare": "bun scripts/clean_ingredients.ts && bun scripts/assign_emojis.ts"
+    "data:prepare": "bun scripts/clean_ingredients.ts && bun scripts/assign_emojis.ts",
+    "data:fetch-fatsecret": "bun scripts/fetchFatsecretFoods.ts",
+    "data:merge-fatsecret": "bun scripts/merge_fatsecret.ts"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^0.105.0",

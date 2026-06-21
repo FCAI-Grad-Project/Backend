@@ -58,3 +58,4 @@ test-notifications
 
 scripts/fetchFatsecretFoods.ts
 scripts/merge_fatsecret.ts
+/ADMIN_API.md

@@ -191,15 +191,15 @@ function invertName(stripped: string): string {
   const n = toTitleCase(stripped.trim());
   const parts = n.split(", ").map(p => p.trim()).filter(Boolean);
 
-  if (parts.length === 1) return parts[0];
+  if (parts.length === 1) return parts[0]!;
 
-  let main = parts[0];
+  let main = parts[0]!;
   let rest = parts.slice(1);
 
   // If main is a USDA group word, drop it — the first qualifier is the real food
   if (USDA_GROUP_WORDS.has(main.toLowerCase())) {
     // "Nuts, Almonds, Dry Roasted" → treat "Almonds" as main, "Dry Roasted" as rest
-    main = rest[0];
+    main = rest[0] ?? "";
     rest = rest.slice(1);
     if (!main) return n; // nothing left
   }
@@ -216,28 +216,28 @@ function invertName(stripped: string): string {
   if (quals.length === 0 && cooking.length === 0) return main;
 
   // "Egg, Fried" → "Fried Egg"
-  if (quals.length === 0 && cooking.length === 1) return `${toTitleCase(cooking[0])} ${main}`;
+  if (quals.length === 0 && cooking.length === 1) return `${toTitleCase(cooking[0]!)} ${main}`;
 
   // "Egg, Hard-Boiled, Dried" → keep main first with everything after
   if (quals.length === 0) return `${main}, ${cooking.map(toTitleCase).join(", ")}`;
 
   // Body part cuts stay AFTER the main animal word
   // "Chicken, Breast, Braised" → "Chicken Breast, Braised"
-  if (quals.length >= 1 && BODY_PART_CUTS.has(quals[0].toLowerCase())) {
+  if (quals.length >= 1 && BODY_PART_CUTS.has(quals[0]!.toLowerCase())) {
     const [cut, ...extraQuals] = quals;
     const trailer = [...extraQuals, ...cooking].map(toTitleCase).join(", ");
-    return `${main} ${toTitleCase(cut)}${trailer ? `, ${trailer}` : ""}`;
+    return `${main} ${toTitleCase(cut!)}${trailer ? `, ${trailer}` : ""}`;
   }
 
   // "Butter, Salted" → "Salted Butter"
-  if (quals.length === 1 && cooking.length === 0) return `${toTitleCase(quals[0])} ${main}`;
+  if (quals.length === 1 && cooking.length === 0) return `${toTitleCase(quals[0]!)} ${main}`;
 
   // "Rice, White, Cooked" → "White Rice, Cooked"
   if (quals.length === 1 && cooking.length > 0)
-    return `${toTitleCase(quals[0])} ${main}, ${cooking.map(toTitleCase).join(", ")}`;
+    return `${toTitleCase(quals[0]!)} ${main}, ${cooking.map(toTitleCase).join(", ")}`;
 
   // "Beef, Ground, Extra Lean, Raw" → "Ground Beef, Extra Lean, Raw"
-  const [firstQual, ...remainingQuals] = quals;
+  const [firstQual, ...remainingQuals] = quals as [string, ...string[]];
 
   // If the qualifier is a compound phrase starting with a cooking verb (e.g. "Fried with Noodles"),
   // keep main first to avoid "Fried with Noodles Rice" → "Rice, Fried with Noodles"
@@ -303,8 +303,8 @@ for (const item of raw) {
   const key = cleanName.toLowerCase().trim();
   if (seenNames.has(key)) {
     const idx = seenNames.get(key)!;
-    if (item.protein_per_100g > kept[idx].protein_per_100g) {
-      dropped.push({ ...kept[idx], drop_reason: "duplicate (replaced by better data)" });
+    if (item.protein_per_100g > kept[idx]!.protein_per_100g) {
+      dropped.push({ ...kept[idx]!, drop_reason: "duplicate (replaced by better data)" });
       kept[idx] = { ...item, name: cleanName, ingredient_type: cleanType };
     } else {
       dropped.push({ ...item, drop_reason: "duplicate" });

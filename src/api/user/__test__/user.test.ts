@@ -126,9 +126,9 @@ describe("GET /users/me/settings", () => {
 
     expect(status).toBe(StatusCodes.OK);
     expect(body.success).toBeTrue();
-    expect(typeof body.data.breakfast_reminder).toBe("boolean");
-    expect(typeof body.data.lunch_reminder).toBe("boolean");
-    expect(typeof body.data.dinner_reminder).toBe("boolean");
+    expect(typeof body.data.notifications_enabled).toBe("boolean");
+    expect(typeof body.data.meal_reminders_enabled).toBe("boolean");
+    expect(typeof body.data.water_reminder_enabled).toBe("boolean");
     expect(body.data.breakfast_time).toBeString();
     expect(body.data.lunch_time).toBeString();
     expect(body.data.dinner_time).toBeString();
@@ -147,12 +147,26 @@ describe("PATCH /users/me/settings", () => {
     const { status, body } = await request(app)
       .patch(`${BASE}/me/settings`)
       .set(authHeader(user_token))
-      .send({ breakfast_reminder: false, dinner_reminder: true });
+      .send({
+        meal_reminders_enabled: false,
+        notifications_enabled: true,
+        water_reminder_enabled: true,
+      });
 
     expect(status).toBe(StatusCodes.OK);
     expect(body.success).toBeTrue();
-    expect(body.data.settings.breakfast_reminder).toBe(false);
-    expect(body.data.settings.dinner_reminder).toBe(true);
+    expect(body.data.settings.meal_reminders_enabled).toBe(false);
+    expect(body.data.settings.notifications_enabled).toBe(true);
+    expect(body.data.settings.water_reminder_enabled).toBe(true);
+  });
+
+  it("400: rejects non-boolean meal_reminders_enabled", async () => {
+    const { status } = await request(app)
+      .patch(`${BASE}/me/settings`)
+      .set(authHeader(user_token))
+      .send({ meal_reminders_enabled: "yes" });
+
+    expect(status).toBe(StatusCodes.BAD_REQUEST);
   });
 
   it("200: updates meal times in valid HH:MM format", async () => {

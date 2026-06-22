@@ -88,11 +88,18 @@ export interface IMealPlanRepository {
   // Suggestion helpers
   findDislikedIngredients(user_id: string): Promise<string[]>;
 
-  findDailyCalorieTarget(user_id: string): Promise<number | null>;
+  findUserAllergyIngredientIds(user_id: string): Promise<string[]>;
+
+  findUserGoalContext(user_id: string): Promise<{
+    daily_calorie_target: number | null;
+    dietary_type: string | null;
+    cooking_skill: string | null;
+  } | null>;
 
   findCandidateMeals(
     meal_type: MealType,
     user_id: string,
     excluded_ingredient_ids: string[],
+    max_prep_minutes: number | null,
   ): Promise<CandidateMeal[]>;
 }

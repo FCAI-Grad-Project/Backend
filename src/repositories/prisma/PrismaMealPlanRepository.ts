@@ -190,23 +190,97 @@ export class PrismaMealPlanRepository implements IMealPlanRepository {
     return prefs.map((p) => p.ingredient_id);
   }
 
-  async findDailyCalorieTarget(user_id: string): Promise<number | null> {
-    const goals = await this.db.userGoals.findUnique({
+  async findUserAllergyIngredientIds(user_id: string): Promise<string[]> {
+    const userAllergies = await this.db.userAllergy.findMany({
       where: { user_id },
-      select: { daily_calorie_target: true },
+      select: { allergy: { select: { name: true } } },
     });
-    return goals?.daily_calorie_target ?? null;
+
+    if (!userAllergies.length) return [];
+
+    const allergenNames = userAllergies.map((a) => a.allergy.name);
+
+    // Map allergen names → Prisma OR conditions on Ingredient
+    const conditions: object[] = [];
+    for (const name of allergenNames) {
+      switch (name) {
+        case "Dairy":
+          conditions.push({ ingredient_type: { name: "Dairy" } });
+          break;
+        case "Gluten":
+          conditions.push({ ingredient_type: { name: "Grain" } });
+          break;
+        case "Eggs":
+          conditions.push({ name: { contains: "egg", mode: "insensitive" } });
+          break;
+        case "Peanuts":
+          conditions.push({ name: { contains: "peanut", mode: "insensitive" } });
+          break;
+        case "Nuts":
+          for (const kw of ["almond","walnut","cashew","pecan","hazelnut","pistachio","macadamia","brazil nut","pine nut"]) {
+            conditions.push({ name: { contains: kw, mode: "insensitive" } });
+          }
+          break;
+        case "Fish":
+          for (const kw of ["salmon","tuna","cod","tilapia","mackerel","sardine","anchovy","trout","herring","halibut"]) {
+            conditions.push({ name: { contains: kw, mode: "insensitive" } });
+          }
+          break;
+        case "Shellfish":
+          for (const kw of ["shrimp","prawn","crab","lobster","mussel","clam","scallop","oyster"]) {
+            conditions.push({ name: { contains: kw, mode: "insensitive" } });
+          }
+          break;
+        case "Soy":
+          for (const kw of ["soy","tofu","tempeh","edamame","miso"]) {
+            conditions.push({ name: { contains: kw, mode: "insensitive" } });
+          }
+          break;
+      }
+    }
+
+    if (!conditions.length) return [];
+
+    const ingredients = await this.db.ingredient.findMany({
+      where: { OR: conditions as any },
+      select: { id: true },
+    });
+
+    return ingredients.map((i) => i.id);
+  }
+
+  async findUserGoalContext(user_id: string) {
+    const [goals, profile] = await Promise.all([
+      this.db.userGoals.findUnique({
+        where: { user_id },
+        select: { daily_calorie_target: true, dietary_type: true },
+      }),
+      this.db.userProfile.findUnique({
+        where: { user_id },
+        select: { cooking_skill: true },
+      }),
+    ]);
+
+    return {
+      daily_calorie_target: goals?.daily_calorie_target ?? null,
+      dietary_type: goals?.dietary_type ?? null,
+      cooking_skill: profile?.cooking_skill ?? null,
+    };
   }
 
   findCandidateMeals(
     meal_type: MealType,
     user_id: string,
     excluded_ingredient_ids: string[],
+    max_prep_minutes: number | null,
   ): Promise<CandidateMeal[]> {
     return this.db.meal.findMany({
       where: {
         type: meal_type,
         OR: [{ visibility: { is_public: true } }, { created_by: user_id }],
+        ...(max_prep_minutes !== null && {
+          estimated_time_to_prepare_min: { lte: max_prep_minutes },
+        }),
         ...(excluded_ingredient_ids.length > 0 && {
           NOT: {
             ingredients: {

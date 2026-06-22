@@ -21,6 +21,10 @@ async function getChannel(): Promise<amqplib.Channel> {
   return ch;
 }
 
+export async function initFoodDetectionPublisher(): Promise<void> {
+  await getChannel();
+}
+
 export async function publishDetectionRequest(payload : MLDetectionRequest ): Promise<void> {
   const ch = await getChannel();
   const ok = ch.sendToQueue(INPUT_QUEUE, Buffer.from(JSON.stringify(payload)), {

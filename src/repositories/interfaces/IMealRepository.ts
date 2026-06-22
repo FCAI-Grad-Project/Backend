@@ -129,6 +129,12 @@ export interface IMealRepository {
   findById(meal_id: string): Promise<MealWithDetails | null>;
   findMany(params: MealQueryParams): Promise<MealListItem[]>;
   count(params: Omit<MealQueryParams, "skip" | "take">): Promise<number>;
+  findByCreator(
+    user_id: string,
+    skip: number,
+    take: number,
+  ): Promise<MealListItem[]>;
+  countByCreator(user_id: string): Promise<number>;
   searchByIngredients(
     patterns: string[],
     skip: number,

@@ -42,6 +42,12 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 
 src/SR-Leg_ASC
 data/fetchEgyptianProducts.ts
+data/ingredients.json
+data/ingredients_dropped.json
+data/.ingredients_clean_progress.json
+data/fatsecret_foods.json
+data/fatsecret_failures.log
+data/restaurant_nutrition.json
 prisma/convertToJson.ts
 .claude/settings.local.json
 secrets/
@@ -49,3 +55,7 @@ secrets/
 firebase-admin.json
 test-notifications
 /test-oauth
+
+scripts/fetchFatsecretFoods.ts
+scripts/merge_fatsecret.ts
+/ADMIN_API.md

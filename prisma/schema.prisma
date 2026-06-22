@@ -234,17 +234,21 @@ model BodyMeasurement {
 }
 
 model UserSettings {
-  user_id            String   @id
-  user               User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  breakfast_reminder Boolean  @default(false)
-  breakfast_time     String   @default("08:00")
-  lunch_reminder     Boolean  @default(false)
-  lunch_time         String   @default("12:00")
-  dinner_reminder    Boolean  @default(false)
-  dinner_time        String   @default("19:00")
-  water_goal_ml      Float    @default(2000)
-  water_cup_size_ml  Float    @default(250)
-  updated_at         DateTime @updatedAt
+  user_id               String   @id
+  user                  User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  notifications_enabled  Boolean  @default(true)   // master switch
+
+  meal_reminders_enabled Boolean  @default(false)
+  breakfast_time         String   @default("08:00")
+  lunch_time             String   @default("12:00")
+  dinner_time            String   @default("19:00")
+
+  water_reminder_enabled Boolean  @default(false)
+  water_goal_ml          Float    @default(2000)
+  water_cup_size_ml      Float    @default(250)
+
+  updated_at             DateTime @updatedAt
 }
 
 model UserGoals {

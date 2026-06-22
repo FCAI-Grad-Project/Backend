@@ -8,12 +8,6 @@ const connection = { host: env.redis.host, port: env.redis.port };
 const reminderPrefQueue = new Queue("reminder-preferences", { connection });
 const notificationQueue = new Queue("notification-send", { connection });
 
-const MEAL_FIELDS = {
-  breakfast: { reminder: "breakfast_reminder" as const, time: "breakfast_time" as const },
-  lunch: { reminder: "lunch_reminder" as const, time: "lunch_time" as const },
-  dinner: { reminder: "dinner_reminder" as const, time: "dinner_time" as const },
-};
-
 export class ReminderNotificationService implements INotificationService {
   constructor(private userRepo: IUserRepository) {}
 
@@ -23,9 +17,18 @@ export class ReminderNotificationService implements INotificationService {
     if (!profile?.user.settings) return;
 
     const settings = profile.user.settings;
-    const meals = (["breakfast", "lunch", "dinner"] as const)
-      .filter((meal) => settings[MEAL_FIELDS[meal].reminder])
-      .map((meal) => ({ meal, time: settings[MEAL_FIELDS[meal].time] }));
+
+    if (!settings.notifications_enabled || !settings.meal_reminders_enabled) {
+      const payload = { user_id, time_zone: profile.time_zone, meals: [] };
+      await reminderPrefQueue.add("preferences", payload);
+      logger.info(`Cleared meal reminders for user ${user_id}`);
+      return;
+    }
+
+    const meals = (["breakfast", "lunch", "dinner"] as const).map((meal) => ({
+      meal,
+      time: settings[`${meal}_time` as const],
+    }));
 
     const payload = { user_id, time_zone: profile.time_zone, meals };
     await reminderPrefQueue.add("preferences", payload);

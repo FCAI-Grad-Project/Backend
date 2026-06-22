@@ -1,4 +1,4 @@
-import type { PrismaClient, FoodDetection, FoodDetectionStatus, Prisma } from "@prisma/client";
+import { Prisma, type PrismaClient, type FoodDetection, type FoodDetectionStatus } from "@prisma/client";
 import type { JsonValue } from "@prisma/client/runtime/client";
 import type { food_detection } from "../interfaces/IDetectionRepository";
 
@@ -47,14 +47,21 @@ export class PrismaDetectionRepository implements food_detection {
     status: FoodDetectionStatus,
     ml_response?: JsonValue,
     error_msg?: string}
-  ): Promise<FoodDetection> {
-    return this.db.foodDetection.update({
-        where : {id : data.id}, 
-        data: { status : data.status ,
-             ...(data.ml_response !== undefined && { ml_response: data.ml_response as Prisma.InputJsonValue }),
-      ...(data.error_msg   !== undefined && { error_msg: data.error_msg }),
-      ...(data.status !== "pending"      && { completed_at: new Date() })
-             },
-    });
+  ): Promise<FoodDetection | null> {
+    try {
+      return await this.db.foodDetection.update({
+          where : {id : data.id},
+          data: { status : data.status ,
+               ...(data.ml_response !== undefined && { ml_response: data.ml_response as Prisma.InputJsonValue }),
+        ...(data.error_msg   !== undefined && { error_msg: data.error_msg }),
+        ...(data.status !== "pending"      && { completed_at: new Date() })
+               },
+      });
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2025") {
+        return null;
+      }
+      throw err;
+    }
   }
 }

@@ -123,12 +123,12 @@ export class PrismaUserRepository implements IUserRepository {
           select: {
             settings: {
               select: {
-                breakfast_reminder: true,
+                notifications_enabled: true,
+                meal_reminders_enabled: true,
                 breakfast_time: true,
-                lunch_reminder: true,
                 lunch_time: true,
-                dinner_reminder: true,
                 dinner_time: true,
+                water_reminder_enabled: true,
               },
             },
           },

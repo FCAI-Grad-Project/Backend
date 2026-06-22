@@ -153,6 +153,25 @@ export class PrismaMealRepository implements IMealRepository {
   `;
   }
 
+  findByCreator(user_id: string, skip: number, take: number) {
+    return this.db.meal.findMany({
+      where: { created_by: user_id },
+      skip,
+      take,
+      orderBy: { created_at: "desc" },
+      include: {
+        tags: { include: { tag: true } },
+        ingredients: { include: { ingredient: true } },
+        visibility: true,
+        _count: { select: { favorites: true } },
+      },
+    });
+  }
+
+  countByCreator(user_id: string): Promise<number> {
+    return this.db.meal.count({ where: { created_by: user_id } });
+  }
+
   findManyByIds(ids: string[]) {
     return this.db.meal.findMany({
       where: { id: { in: ids } },

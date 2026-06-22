@@ -324,9 +324,8 @@ export const UpdateSettingsRequest = registry.register(
 export const WaterSettingsRequest = registry.register(
   "WaterSettingsRequest",
   z.object({
-    daily_water_goal_ml: z.number().positive().optional().openapi({ example: 2000 }),
-    reminder_enabled: z.boolean().optional(),
-    reminder_interval_minutes: z.number().int().positive().optional(),
+    goal_ml: z.number().positive().optional().openapi({ example: 2000 }),
+    cup_size_ml: z.number().positive().optional().openapi({ example: 250 }),
   }).openapi("WaterSettingsRequest"),
 );
 

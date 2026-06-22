@@ -1,6 +1,7 @@
 import { MealType } from "@prisma/client";
 import { StatusCodes } from "http-status-codes";
 import { AppError, NotFoundError } from "../../errors/app.error";
+import { MACRO_RATIOS_PUBLIC } from "../goals/goal.helper";
 import type { IMealPlanRepository } from "../../repositories/interfaces/IMealPlanRepository";
 import type {
   AddMealToPlanInput,
@@ -8,6 +9,12 @@ import type {
   UpdateMealPlanInput,
   UpdatePlanMealInput,
 } from "../../models/DTOs/mealplan.types";
+
+const PREP_TIME_CAP: Record<string, number | null> = {
+  BEGINNER:     30,
+  INTERMEDIATE: 60,
+  ADVANCED:     null,
+};
 
 export class MealPlanService {
   constructor(private repo: IMealPlanRepository) {}
@@ -157,13 +164,29 @@ export class MealPlanService {
     if (!plan || plan.user_id !== user_id)
       throw new NotFoundError("Meal plan not found");
 
-    const [disliked_ids, daily_calorie_target] = await Promise.all([
+    const [disliked_ids, allergen_ids, goal_ctx] = await Promise.all([
       this.repo.findDislikedIngredients(user_id),
-      this.repo.findDailyCalorieTarget(user_id),
+      this.repo.findUserAllergyIngredientIds(user_id),
+      this.repo.findUserGoalContext(user_id),
     ]);
 
-    const daily_calories = daily_calorie_target ?? 2000;
+    const daily_calories  = goal_ctx?.daily_calorie_target ?? 2000;
+    const dietary_type    = goal_ctx?.dietary_type ?? "BALANCED";
+    const cooking_skill   = goal_ctx?.cooking_skill ?? "INTERMEDIATE";
+    const max_prep        = PREP_TIME_CAP[cooking_skill] ?? null;
 
+    // Merge exclusion lists (allergen IDs take priority, dedup via Set)
+    const excluded_ids = [...new Set([...disliked_ids, ...allergen_ids])];
+
+    // Macro targets per slot based on dietary type
+    const ratios       = MACRO_RATIOS_PUBLIC[dietary_type as keyof typeof MACRO_RATIOS_PUBLIC]
+                         ?? MACRO_RATIOS_PUBLIC["BALANCED"];
+    const slot_cal     = daily_calories / 4;
+    const slot_protein = (slot_cal * ratios.protein) / 100 / 4;
+    const slot_carbs   = (slot_cal * ratios.carbs)   / 100 / 4;
+    const slot_fat     = (slot_cal * ratios.fat)     / 100 / 9;
+
+    // Build filled-slot set and day list
     const filled = new Set(
       plan.meals.map(
         (m) => `${m.planned_date.toISOString().slice(0, 10)}|${m.meal_type}`,
@@ -172,15 +195,15 @@ export class MealPlanService {
 
     const days: string[] = [];
     const cursor = new Date(plan.start_date);
-    const end = new Date(plan.end_date);
+    const end    = new Date(plan.end_date);
     while (cursor <= end) {
       days.push(cursor.toISOString().slice(0, 10));
       cursor.setDate(cursor.getDate() + 1);
     }
 
     const all_types: MealType[] = ["BREAKFAST", "LUNCH", "DINNER", "SNACK"];
-    const calories_per_slot = daily_calories / all_types.length;
 
+    // Determine which meal types have any empty slot
     const empty_types = new Set<MealType>();
     for (const day of days) {
       for (const mt of all_types) {
@@ -188,35 +211,54 @@ export class MealPlanService {
       }
     }
 
-    const suggestions_by_type: Record<string, any[]> = {};
+    // Score and rank candidates per meal type
+    // Keep enough candidates so each day can show a different set of 3
+    const pool_size = Math.min(3 * days.length, 50);
+
+    const pool_by_type: Record<string, any[]> = {};
     for (const meal_type of empty_types) {
       const candidates = await this.repo.findCandidateMeals(
         meal_type,
         user_id,
-        disliked_ids,
+        excluded_ids,
+        max_prep,
       );
-      suggestions_by_type[meal_type] = candidates
+
+      pool_by_type[meal_type] = candidates
         .map((m) => {
           const cal = m.protein_grams * 4 + m.carb_grams * 4 + m.fat_grams * 9;
-          return {
-            ...m,
-            calories: Math.round(cal),
-            _score: Math.abs(cal - calories_per_slot),
-          };
+          // Normalised distance for each macro (avoid div-by-zero with || 1)
+          const cal_score     = Math.abs(cal - slot_cal)                   / (slot_cal     || 1);
+          const protein_score = Math.abs(m.protein_grams - slot_protein)   / (slot_protein || 1);
+          const carbs_score   = Math.abs(m.carb_grams    - slot_carbs)     / (slot_carbs   || 1);
+          const fat_score     = Math.abs(m.fat_grams     - slot_fat)       / (slot_fat     || 1);
+          const score = 0.4 * cal_score + 0.3 * protein_score + 0.2 * carbs_score + 0.1 * fat_score;
+          return { ...m, calories: Math.round(cal), _score: score };
         })
         .sort((a, b) => a._score - b._score)
-        .slice(0, 3)
+        .slice(0, pool_size)
         .map(({ _score, ...m }) => m);
     }
 
+    // Build per-day suggestions, rotating through the pool so each day differs
     const result: Record<string, Record<string, any[]>> = {};
-    for (const day of days) {
+    for (const [di, day] of days.entries()) {
       const day_slots: Record<string, any[]> = {};
+
       for (const mt of all_types) {
-        if (!filled.has(`${day}|${mt}`) && suggestions_by_type[mt]) {
-          day_slots[mt] = suggestions_by_type[mt];
+        if (filled.has(`${day}|${mt}`)) continue;
+        const pool = pool_by_type[mt];
+        if (!pool?.length) continue;
+
+        // Rotate start index by day so adjacent days show different meals
+        const start = (di * 3) % pool.length;
+        const picks: any[] = [];
+        for (let k = 0; k < 3; k++) {
+          picks.push(pool[(start + k) % pool.length]);
         }
+        day_slots[mt] = picks;
       }
+
       if (Object.keys(day_slots).length > 0) result[day] = day_slots;
     }
 

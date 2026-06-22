@@ -48,8 +48,8 @@ meal_router.get(
   optional_auth_middleware,
   validateRequest(MealSearchQuerySchema, "query"),
   async (req: Request, res) => {
-    const { page, limit, search, type, tag, ingredients, min_coverage } =
-      req.parsed.query as MealSearchQueryType;
+    const { page, limit, search, type, tag, ingredients, min_coverage } = req
+      .parsed.query as MealSearchQueryType;
 
     if (ingredients !== undefined) {
       if (ingredients.length === 0) {
@@ -99,6 +99,27 @@ meal_router.post(
   },
 );
 
+meal_router.get(
+  "/mine",
+  auth_middleware,
+  validateRequest(PaginationSchema, "query"),
+  async (req: Request, res) => {
+    const user_id = req.user!.id;
+    const { page, limit } = req.parsed.query as PaginationType;
+
+    const meals = await meal_service.get_users_custom_meals(
+      user_id,
+      page,
+      limit,
+    );
+    return sendSuccess({
+      res,
+      data: meals,
+      statusCode: StatusCodes.OK,
+    });
+  },
+);
+
 meal_router.get("/favorites", auth_middleware, async (req: Request, res) => {
   const user_id = req.user!.id;
 
@@ -118,7 +139,11 @@ meal_router.get(
     const user_id = req.user!.id;
     const { page, limit } = req.parsed.query as PaginationType;
 
-    const meals = await meal_service.get_users_history_meals(user_id, page, limit);
+    const meals = await meal_service.get_users_history_meals(
+      user_id,
+      page,
+      limit,
+    );
     return sendSuccess({
       res,
       statusCode: StatusCodes.OK,
@@ -127,18 +152,22 @@ meal_router.get(
   },
 );
 
-meal_router.get("/tag", validateRequest(PaginationSchema, "query"), async (req, res) => {
-  const { page, limit } = req.parsed.query as PaginationType;
-  const { search } = req.query as Record<string, string>;
+meal_router.get(
+  "/tag",
+  validateRequest(PaginationSchema, "query"),
+  async (req, res) => {
+    const { page, limit } = req.parsed.query as PaginationType;
+    const { search } = req.query as Record<string, string>;
 
-  const tags_page = await meal_service.get_tags(page, limit, search);
+    const tags_page = await meal_service.get_tags(page, limit, search);
 
-  return sendSuccess({
-    res,
-    statusCode: StatusCodes.OK,
-    data: tags_page,
-  });
-});
+    return sendSuccess({
+      res,
+      statusCode: StatusCodes.OK,
+      data: tags_page,
+    });
+  },
+);
 meal_router.get("/tag/:tag_id", async (req, res) => {
   const tag_id = req.params.tag_id as string;
 

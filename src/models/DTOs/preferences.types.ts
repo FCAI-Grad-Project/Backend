@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 // ---------------------------------------------
 // PREFERENCES DTOs
 // ---------------------------------------------
@@ -32,3 +34,12 @@ export type UpdatePreferenceResponse = {
 export type RemovePreferenceResponse = {
   message: string;
 };
+
+// ---------------------------------------------
+// ZOD VALIDATION SCHEMAS
+// ---------------------------------------------
+
+export const updatePreferenceSchema = z.object({
+  ingredient_id: z.string().min(1),
+  is_disliked: z.boolean(),
+});

@@ -177,6 +177,21 @@ export class MealService {
     };
   }
 
+  async get_users_custom_meals(user_id: string, page = 1, limit = 10) {
+    const user = await this.repo.findUserById(user_id);
+    if (!user) throw new NotFoundError("User not found");
+
+    const skip = (page - 1) * limit;
+    const [meals, total] = await Promise.all([
+      this.repo.findByCreator(user_id, skip, limit),
+      this.repo.countByCreator(user_id),
+    ]);
+    return {
+      meals: await this.transformMeals(meals),
+      meta: buildMeta(page, limit, total),
+    };
+  }
+
   async create_meal(meal: CreateMealInput, user_id: string) {
     const user = await this.repo.findUserById(user_id);
     if (!user) throw new NotFoundError("User not found");

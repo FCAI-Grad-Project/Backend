@@ -90,6 +90,24 @@ registry.registerPath({
 
 registry.registerPath({
   method: "get",
+  path: "/api/meals/mine",
+  tags: mealsTag,
+  summary: "Get meals created by the authenticated user",
+  security: bearer,
+  request: {
+    query: z.object({
+      page: z.string().optional().openapi({ example: "1" }),
+      limit: z.string().optional().openapi({ example: "10" }),
+    }),
+  },
+  responses: {
+    200: successResponse("Paginated list of the user's own meals", mealListExample),
+    401: errorResponse("Not authenticated"),
+  },
+});
+
+registry.registerPath({
+  method: "get",
   path: "/api/meals/{meal_id}",
   tags: mealsTag,
   summary: "Get a single meal by ID",
@@ -108,7 +126,7 @@ registry.registerPath({
   security: bearer,
   request: { params: mealIdParam, ...body(UpdateMealRequest) },
   responses: {
-    200: successResponse("Meal updated", mealExample),
+    202: successResponse("Meal updated", mealExample, 202),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Not meal owner or admin"),
@@ -124,7 +142,7 @@ registry.registerPath({
   security: bearer,
   request: { params: mealIdParam },
   responses: {
-    200: successResponse("Meal deleted", null),
+    202: successResponse("Meal deleted", null, 202),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Not meal owner or admin"),
     404: errorResponse("Meal not found"),
@@ -139,11 +157,7 @@ registry.registerPath({
   security: bearer,
   request: { params: mealIdParam },
   responses: {
-    200: successResponse("Approval request submitted", {
-      meal_id: "clmeal0001grilledchx",
-      status: "PENDING_AUTO",
-      requested_at: "2025-06-15T10:00:00.000Z",
-    }),
+    200: successResponse("Approval request submitted", mealExample),
     401: errorResponse("Not authenticated"),
     404: errorResponse("Meal not found"),
   },
@@ -173,7 +187,7 @@ registry.registerPath({
   security: bearer,
   request: { params: mealIdParam },
   responses: {
-    200: successResponse("Removed from favorites", null),
+    202: successResponse("Removed from favorites", null, 202),
     401: errorResponse("Not authenticated"),
     404: errorResponse("Meal not found"),
   },
@@ -203,7 +217,7 @@ registry.registerPath({
   security: bearer,
   request: { params: mealIdParam, ...body(MealNoteRequest) },
   responses: {
-    200: successResponse("Note saved", mealNoteExample),
+    202: successResponse("Note saved", mealNoteExample, 202),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
     404: errorResponse("Meal not found"),
@@ -245,7 +259,7 @@ registry.registerPath({
     },
   },
   responses: {
-    200: successResponse("Photo uploaded", { image_key: "meals/clmeal0001.jpg" }),
+    201: successResponse("Photo uploaded", { image_key: "meals/clmeal0001.jpg" }, 201),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Not meal owner or admin"),
     404: errorResponse("Meal not found"),
@@ -260,7 +274,7 @@ registry.registerPath({
   security: bearer,
   request: { params: mealIdParam },
   responses: {
-    200: successResponse("Photo deleted", null),
+    202: successResponse("Photo deleted", null, 202),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Not meal owner or admin"),
     404: errorResponse("Meal not found"),
@@ -314,7 +328,7 @@ registry.registerPath({
   security: bearer,
   request: { params: tagIdParam, ...body(UpdateTagRequest) },
   responses: {
-    200: successResponse("Tag updated", tagExample),
+    202: successResponse("Tag updated", tagExample, 202),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
     404: errorResponse("Tag not found"),
@@ -329,7 +343,7 @@ registry.registerPath({
   security: bearer,
   request: { params: tagIdParam },
   responses: {
-    200: successResponse("Tag deleted", null),
+    202: successResponse("Tag deleted", null, 202),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
     404: errorResponse("Tag not found"),

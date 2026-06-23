@@ -112,7 +112,7 @@ registry.registerPath({
   security: bearer,
   request: { params: ingredientIdParam, ...body(UpdateIngredientRequest) },
   responses: {
-    200: successResponse("Ingredient updated", ingredientExample),
+    202: successResponse("Ingredient updated", ingredientExample, 202),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Not ingredient owner or admin"),
@@ -128,7 +128,7 @@ registry.registerPath({
   security: bearer,
   request: { params: ingredientIdParam },
   responses: {
-    200: successResponse("Ingredient deleted", null),
+    202: successResponse("Ingredient deleted", null, 202),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Not ingredient owner or admin"),
     404: errorResponse("Ingredient not found"),
@@ -154,7 +154,7 @@ registry.registerPath({
     },
   },
   responses: {
-    200: successResponse("Photo uploaded", { image_key: "ingredients/cling0010.jpg" }),
+    201: successResponse("Photo uploaded", { image_key: "ingredients/cling0010.jpg" }, 201),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Not ingredient owner or admin"),
     404: errorResponse("Ingredient not found"),
@@ -169,7 +169,7 @@ registry.registerPath({
   security: bearer,
   request: { params: ingredientIdParam },
   responses: {
-    200: successResponse("Photo deleted", null),
+    202: successResponse("Photo deleted", null, 202),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Not ingredient owner or admin"),
     404: errorResponse("Ingredient not found"),
@@ -196,7 +196,7 @@ registry.registerPath({
   security: bearer,
   request: { params: ingredientIdParam, ...body(AddAlternativesRequest) },
   responses: {
-    200: successResponse("Alternatives added", alternativesExample),
+    201: successResponse("Alternatives added", alternativesExample, 201),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
@@ -214,7 +214,7 @@ registry.registerPath({
     params: z.object({ ingredient_id: z.string(), alt_ing_id: z.string() }),
   },
   responses: {
-    200: successResponse("Alternative removed", null),
+    202: successResponse("Alternative removed", null, 202),
     401: errorResponse("Not authenticated"),
     403: errorResponse("Admin only"),
     404: errorResponse("Not found"),
@@ -309,7 +309,7 @@ registry.registerPath({
   security: bearer,
   request: { params: ingredientIdParam },
   responses: {
-    200: successResponse("Removed from favorites", null),
+    202: successResponse("Removed from favorites", null, 202),
     401: errorResponse("Not authenticated"),
     404: errorResponse("Ingredient not found"),
   },

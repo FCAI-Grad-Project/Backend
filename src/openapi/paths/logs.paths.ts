@@ -94,7 +94,7 @@ registry.registerPath({
   security: bearer,
   request: { params: dateParam, ...body(AddMealEntryRequest) },
   responses: {
-    201: successResponse("Meal entry added", mealEntryExample, 201),
+    202: successResponse("Meal entry added", mealEntryExample, 202),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
     404: errorResponse("Meal not found"),
@@ -109,7 +109,7 @@ registry.registerPath({
   security: bearer,
   request: { params: dateEntryParam, ...body(UpdateMealEntryRequest) },
   responses: {
-    200: successResponse("Meal entry updated", mealEntryExample),
+    202: successResponse("Meal entry updated", mealEntryExample, 202),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
     404: errorResponse("Entry not found"),
@@ -124,7 +124,7 @@ registry.registerPath({
   security: bearer,
   request: { params: dateEntryParam },
   responses: {
-    200: successResponse("Meal entry deleted", null),
+    202: successResponse("Meal entry deleted", null, 202),
     401: errorResponse("Not authenticated"),
     404: errorResponse("Entry not found"),
   },
@@ -140,7 +140,7 @@ registry.registerPath({
   security: bearer,
   request: { params: dateParam, ...body(AddIngredientEntryRequest) },
   responses: {
-    201: successResponse("Ingredient entry added", ingredientEntryExample, 201),
+    202: successResponse("Ingredient entry added", ingredientEntryExample, 202),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
     404: errorResponse("Ingredient not found"),
@@ -155,7 +155,7 @@ registry.registerPath({
   security: bearer,
   request: { params: dateEntryParam, ...body(UpdateIngredientEntryRequest) },
   responses: {
-    200: successResponse("Ingredient entry updated", ingredientEntryExample),
+    202: successResponse("Ingredient entry updated", ingredientEntryExample, 202),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
     404: errorResponse("Entry not found"),
@@ -170,7 +170,7 @@ registry.registerPath({
   security: bearer,
   request: { params: dateEntryParam },
   responses: {
-    200: successResponse("Ingredient entry deleted", null),
+    202: successResponse("Ingredient entry deleted", null, 202),
     401: errorResponse("Not authenticated"),
     404: errorResponse("Entry not found"),
   },
@@ -186,7 +186,7 @@ registry.registerPath({
   security: bearer,
   request: { params: dateParam, ...body(BodyMeasurementsRequest) },
   responses: {
-    201: successResponse("Body measurements logged", bodyMeasurementExample, 201),
+    202: successResponse("Body measurements logged", bodyMeasurementExample, 202),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
   },
@@ -244,7 +244,7 @@ registry.registerPath({
   security: bearer,
   request: { params: dateParam, ...body(WaterRequest) },
   responses: {
-    201: successResponse("Water intake logged", waterExample, 201),
+    200: successResponse("Water intake logged", waterExample),
     400: errorResponse("Validation error"),
     401: errorResponse("Not authenticated"),
   },

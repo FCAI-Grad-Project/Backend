@@ -13,6 +13,7 @@ export const ApiSuccessSchema = registry.register(
     statusCode: z.number().int(),
     message: z.string().optional(),
     data: z.unknown().optional(),
+    timestamp: z.string().openapi({ example: "2025-06-15T10:00:00.000Z" }),
   }).openapi("ApiSuccess"),
 );
 
@@ -23,6 +24,7 @@ export const ApiErrorSchema = registry.register(
     statusCode: z.number().int(),
     message: z.string().optional(),
     errors: z.array(ValidationErrorSchema).optional(),
+    timestamp: z.string().openapi({ example: "2025-06-15T10:00:00.000Z" }),
   }).openapi("ApiError"),
 );
 
@@ -46,6 +48,7 @@ export const successResponse = (
           statusCode,
           message: description,
           data,
+          timestamp: "2025-06-15T10:00:00.000Z",
         },
       }),
     },

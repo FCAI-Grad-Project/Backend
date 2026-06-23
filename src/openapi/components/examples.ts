@@ -540,3 +540,37 @@ export const topReportedMealsExample = [
 ];
 
 export const broadcastResultExample = { sent: 1102 };
+
+// --- Food Detection -------------------------------------------------------
+
+export const detectionPendingExample = {
+  id: "cldetect0001abcdef",
+  user_id: "cluser0001janedoe",
+  image_key: "logs/cluser0001/2025-06-15-plate.jpg",
+  status: "pending",
+  error_msg: null,
+  ml_response: null,
+  created_at: "2025-06-15T10:00:00.000Z",
+  completed_at: null,
+};
+
+export const detectionCompletedExample = {
+  id: "cldetect0001abcdef",
+  user_id: "cluser0001janedoe",
+  image_key: "logs/cluser0001/2025-06-15-plate.jpg",
+  status: "completed",
+  error_msg: null,
+  ml_response: {
+    items: [
+      { label: "grilled chicken", confidence: 0.94 },
+      { label: "white rice", confidence: 0.88 },
+    ],
+  },
+  created_at: "2025-06-15T10:00:00.000Z",
+  completed_at: "2025-06-15T10:00:08.000Z",
+};
+
+export const detectionHistoryExample = {
+  detections: [detectionCompletedExample, detectionPendingExample],
+  meta: metaExample,
+};

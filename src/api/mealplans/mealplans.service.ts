@@ -36,6 +36,17 @@ export class MealPlanService {
   // --- Plan CRUD -----------------------------------------------------------
 
   async create_plan(user_id: string, data: CreateMealPlanInput) {
+    const overlap = await this.repo.findOverlapping(
+      user_id,
+      new Date(data.start_date),
+      new Date(data.end_date),
+    );
+    if (overlap) {
+      throw new AppError(
+        `Date range overlaps with an existing plan (${overlap.start_date.toISOString().slice(0, 10)} – ${overlap.end_date.toISOString().slice(0, 10)})`,
+        StatusCodes.CONFLICT,
+      );
+    }
     return this.repo.create(user_id, data);
   }
 
@@ -83,6 +94,14 @@ export class MealPlanService {
       throw new AppError(
         "Cannot shrink date range: some planned meals fall outside the new range",
         StatusCodes.BAD_REQUEST,
+      );
+    }
+
+    const overlap = await this.repo.findOverlapping(user_id, new_start, new_end, plan_id);
+    if (overlap) {
+      throw new AppError(
+        `Date range overlaps with an existing plan (${overlap.start_date.toISOString().slice(0, 10)} – ${overlap.end_date.toISOString().slice(0, 10)})`,
+        StatusCodes.CONFLICT,
       );
     }
 
@@ -254,23 +273,17 @@ export class MealPlanService {
         .map(({ _score, ...m }) => m);
     }
 
-    // Build per-day suggestions, rotating through the pool so each day differs
-    const result: Record<string, Record<string, any[]>> = {};
+    // Build per-day suggestions, rotating through the pool so adjacent days differ
+    const result: Record<string, Record<string, any>> = {};
     for (const [di, day] of days.entries()) {
-      const day_slots: Record<string, any[]> = {};
+      const day_slots: Record<string, any> = {};
 
       for (const mt of all_types) {
         if (filled.has(`${day}|${mt}`)) continue;
         const pool = pool_by_type[mt];
         if (!pool?.length) continue;
 
-        // Rotate start index by day so adjacent days show different meals
-        const start = (di * 3) % pool.length;
-        const picks: any[] = [];
-        for (let k = 0; k < 3; k++) {
-          picks.push(pool[(start + k) % pool.length]);
-        }
-        day_slots[mt] = picks;
+        day_slots[mt] = pool[(di * 3) % pool.length];
       }
 
       if (Object.keys(day_slots).length > 0) result[day] = day_slots;

@@ -33,6 +33,7 @@ const MEAL_ENTRY_SELECT = {
 
 const PLAN_SELECT = {
   id: true,
+  name: true,
   description: true,
   start_date: true,
   end_date: true,
@@ -48,6 +49,7 @@ export class PrismaMealPlanRepository implements IMealPlanRepository {
     return this.db.mealPlan.create({
       data: {
         user_id,
+        name: data.name,
         description: data.description,
         start_date: new Date(data.start_date),
         end_date: new Date(data.end_date),
@@ -104,6 +106,7 @@ export class PrismaMealPlanRepository implements IMealPlanRepository {
     return this.db.mealPlan.update({
       where: { id: plan_id },
       data: {
+        name: data.name,
         description: data.description,
         start_date: data.start_date ? new Date(data.start_date) : current_start,
         end_date: data.end_date ? new Date(data.end_date) : current_end,
@@ -127,6 +130,18 @@ export class PrismaMealPlanRepository implements IMealPlanRepository {
 
   async delete(plan_id: string): Promise<void> {
     await this.db.mealPlan.delete({ where: { id: plan_id } });
+  }
+
+  findOverlapping(user_id: string, start: Date, end: Date, exclude_plan_id?: string) {
+    return this.db.mealPlan.findFirst({
+      where: {
+        user_id,
+        ...(exclude_plan_id && { id: { not: exclude_plan_id } }),
+        start_date: { lte: end },
+        end_date:   { gte: start },
+      },
+      select: { id: true, description: true, start_date: true, end_date: true },
+    });
   }
 
   // --- Meal entries ----------------------------------------------------------

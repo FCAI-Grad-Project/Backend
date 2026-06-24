@@ -71,6 +71,13 @@ export interface IMealPlanRepository {
 
   delete(plan_id: string): Promise<void>;
 
+  findOverlapping(
+    user_id: string,
+    start: Date,
+    end: Date,
+    exclude_plan_id?: string,
+  ): Promise<{ id: string; description: string | null; start_date: Date; end_date: Date } | null>;
+
   // Meal entries
   addMeal(plan_id: string, data: AddMealToPlanInput): Promise<MealEntryResp>;
 

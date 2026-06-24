@@ -32,6 +32,7 @@ export type MealPlanListQueryType = z.infer<typeof MealPlanListQuery>;
 
 // Request bodies
 const MealPlanBaseSchema = z.object({
+  name: z.string().max(100).optional(),
   description: z.string().max(500).optional(),
   start_date: DateString,
   end_date: DateString,
@@ -109,6 +110,7 @@ export interface MealEntryResp {
 
 export interface MealPlanResp {
   id: string;
+  name: string | null;
   description: string | null;
   start_date: Date;
   end_date: Date;

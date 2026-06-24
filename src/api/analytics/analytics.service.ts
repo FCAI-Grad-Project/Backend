@@ -10,14 +10,7 @@ export class AnalyticsService {
     const end = to ? new Date(to) : new Date();
     end.setHours(23, 59, 59, 999);
 
-    const start = from
-      ? new Date(from)
-      : (() => {
-          const d = new Date(end);
-          d.setDate(d.getDate() - 29);
-          d.setHours(0, 0, 0, 0);
-          return d;
-        })();
+    const start = from ? new Date(from) : new Date("2000-01-01");
 
     const [logs, goals, weights] = await Promise.all([
       this.repo.getDailyLogs(user_id, start, end),

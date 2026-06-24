@@ -230,10 +230,12 @@ export class GoalService {
   }
 
   async getGoalsStatus(user_id: string) {
-    const goals = await this.repo.findGoals(user_id);
+    const [goals, recent_logs, current_weight] = await Promise.all([
+      this.repo.findGoals(user_id),
+      this.repo.getRecentLogs(user_id, 30),
+      this.repo.findLatestWeight(user_id),
+    ]);
     if (!goals) throw new NotFoundError("User goals not found");
-
-    const recent_logs = await this.repo.getRecentLogs(user_id, 30);
 
     let streak = 0;
     const today = new Date();
@@ -251,13 +253,46 @@ export class GoalService {
       streak++;
     }
 
+    const plateau_detected = goals.plateau_detected_at != null;
+    const goal_type = (goals.goal_type as string | null) ?? null;
+    const target_weight = goals.target_weight ?? null;
+    const start_weight  = goals.start_weight  ?? null;
+
+    let goal_progress_pct: number | null = null;
+    if (
+      goal_type !== "MAINTAIN" &&
+      start_weight !== null &&
+      target_weight !== null &&
+      current_weight !== null &&
+      start_weight !== target_weight
+    ) {
+      const raw = ((start_weight - current_weight) / (start_weight - target_weight)) * 100;
+      goal_progress_pct = Math.min(100, Math.max(0, Math.round(raw)));
+    }
+
+    let status_label: string | null = null;
+    if (goal_type === "MAINTAIN") {
+      status_label = "Maintaining well!";
+    } else if (goal_progress_pct !== null) {
+      if (plateau_detected)         status_label = "Plateau detected";
+      else if (goal_progress_pct >= 80) status_label = "Almost there!";
+      else if (goal_progress_pct >= 50) status_label = "You're on track!";
+      else if (goal_progress_pct >= 20) status_label = "Good progress!";
+      else                              status_label = "Keep going!";
+    }
+
     return {
+      goal_type,
+      current_weight,
+      target_weight,
+      goal_progress_pct,
+      status_label,
       tdee_estimate:              goals.tdee_estimate    ?? null,
       daily_calorie_target:       goals.daily_calorie_target ?? null,
       adaptation_confidence:      goals.adaptation_confidence,
       last_adapted_at:            goals.last_adapted_at  ?? null,
       adaptation_offset:          goals.adaptation_offset ?? null,
-      plateau_detected:           goals.plateau_detected_at != null,
+      plateau_detected,
       streak_days:                streak,
       days_until_next_adaptation: days_until_next_adaptation(goals.last_adapted_at ?? null),
     };

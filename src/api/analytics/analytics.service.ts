@@ -113,6 +113,14 @@ export class AnalyticsService {
       goal_adherence,
       weight_trend,
       daily_trend,
+      targets: goals
+        ? {
+            daily_calorie_target: goals.daily_calorie_target ?? null,
+            daily_protein_target: goals.daily_protein_target,
+            daily_carb_target:    goals.daily_carb_target,
+            daily_fat_target:     goals.daily_fat_target,
+          }
+        : null,
     };
   }
 }

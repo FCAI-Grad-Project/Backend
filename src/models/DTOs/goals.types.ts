@@ -81,3 +81,21 @@ export const updateUserGoalsResponseSchema = z.object({
 });
 
 export const recalculateGoalsResponseSchema = updateUserGoalsResponseSchema;
+
+// -- Goals Status (GET /users/me/goals/status) --
+
+export interface GoalsStatusResponse {
+  goal_type:                  GoalType | null;
+  current_weight:             number | null;
+  target_weight:              number | null;
+  goal_progress_pct:          number | null;
+  status_label:               string | null;
+  tdee_estimate:              number | null;
+  daily_calorie_target:       number | null;
+  adaptation_confidence:      number;
+  last_adapted_at:            Date | null;
+  adaptation_offset:          number | null;
+  plateau_detected:           boolean;
+  streak_days:                number;
+  days_until_next_adaptation: number | null;
+}

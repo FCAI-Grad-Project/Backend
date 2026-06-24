@@ -87,4 +87,18 @@ export class PrismaGoalRepository implements IGoalRepository {
       select: { date: true, total_calories: true, measurement_id: true },
     });
   }
+
+  async findLatestWeight(user_id: string): Promise<number | null> {
+    const m = await this.db.bodyMeasurement.findFirst({
+      where: { user_id },
+      orderBy: { recorded_at: "desc" },
+      select: { weight_kg: true },
+    });
+    if (m) return m.weight_kg;
+    const p = await this.db.userProfile.findUnique({
+      where: { user_id },
+      select: { weight: true },
+    });
+    return p?.weight ?? null;
+  }
 }

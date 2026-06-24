@@ -36,4 +36,5 @@ export interface IGoalRepository {
     total_calories: number;
     measurement_id: string | null;
   }>>;
+  findLatestWeight(user_id: string): Promise<number | null>;
 }

@@ -59,6 +59,7 @@ function makeMockRepo(): IGoalRepository {
     updateGoals:         mock(async () => makeGoals()),
     findProfileAndGoals: mock(async () => ({ profile: makeProfile(), goals: makeGoals() })),
     getRecentLogs:       mock(async () => []),
+    findLatestWeight:    mock(async () => null),
   };
 }
 

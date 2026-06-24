@@ -6,9 +6,23 @@ import type { IMealPlanRepository } from "../../repositories/interfaces/IMealPla
 import type {
   AddMealToPlanInput,
   CreateMealPlanInput,
+  MealEntryResp,
+  MealPlanDayResp,
   UpdateMealPlanInput,
   UpdatePlanMealInput,
 } from "../../models/DTOs/mealplan.types";
+
+function groupMealsByDate(meals: MealEntryResp[]): MealPlanDayResp[] {
+  const map = new Map<string, MealEntryResp[]>();
+  for (const entry of meals) {
+    const key = entry.planned_date.toISOString().slice(0, 10);
+    if (!map.has(key)) map.set(key, []);
+    map.get(key)!.push(entry);
+  }
+  return [...map.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, meals]) => ({ date, meals }));
+}
 
 const PREP_TIME_CAP: Record<string, number | null> = {
   BEGINNER:     30,
@@ -42,8 +56,8 @@ export class MealPlanService {
     const plan = await this.repo.findById(plan_id);
     if (!plan || plan.user_id !== user_id)
       throw new NotFoundError("Meal plan not found");
-    const { user_id: _, ...rest } = plan;
-    return rest;
+    const { user_id: _, meals, ...planData } = plan;
+    return { ...planData, days: groupMealsByDate(meals) };
   }
 
   async update_plan(

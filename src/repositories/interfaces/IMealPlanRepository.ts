@@ -3,9 +3,9 @@ import type {
   AddMealToPlanInput,
   CreateMealPlanInput,
   MealEntryResp,
-  MealPlanDetailResp,
   MealPlanListItem,
   MealPlanResp,
+  MealPlanWithMealsResp,
   UpdateMealPlanInput,
   UpdatePlanMealInput,
 } from "../../models/DTOs/mealplan.types";
@@ -47,7 +47,7 @@ export interface IMealPlanRepository {
 
   findById(
     plan_id: string,
-  ): Promise<(MealPlanDetailResp & { user_id: string }) | null>;
+  ): Promise<(MealPlanWithMealsResp & { user_id: string }) | null>;
 
   findRaw(plan_id: string): Promise<{
     id: string;

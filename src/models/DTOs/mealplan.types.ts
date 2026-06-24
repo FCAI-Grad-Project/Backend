@@ -10,6 +10,8 @@ const DateString = z
 
 const MealTypeEnum = z.enum(["BREAKFAST", "LUNCH", "DINNER", "SNACK"]);
 
+export const MAX_PLAN_DAYS = 30;
+
 // Route params
 
 export const MealPlanIdParam = z.object({
@@ -35,19 +37,38 @@ const MealPlanBaseSchema = z.object({
   end_date: DateString,
 });
 
-export const CreateMealPlanSchema = MealPlanBaseSchema.refine(
-  (d) => d.start_date <= d.end_date,
-  { message: "end_date must be on or after start_date", path: ["end_date"] },
-);
+export const CreateMealPlanSchema = MealPlanBaseSchema
+  .refine(
+    (d) => d.start_date <= d.end_date,
+    { message: "end_date must be on or after start_date", path: ["end_date"] },
+  )
+  .refine(
+    (d) => {
+      const diff = (new Date(d.end_date).getTime() - new Date(d.start_date).getTime())
+                   / (1000 * 60 * 60 * 24);
+      return diff <= MAX_PLAN_DAYS;
+    },
+    { message: `Meal plan cannot exceed ${MAX_PLAN_DAYS} days`, path: ["end_date"] },
+  );
 export type CreateMealPlanInput = z.infer<typeof CreateMealPlanSchema>;
 
-export const UpdateMealPlanSchema = MealPlanBaseSchema.partial().refine(
-  (d) => {
-    if (d.start_date && d.end_date) return d.start_date <= d.end_date;
-    return true;
-  },
-  { message: "end_date must be on or after start_date", path: ["end_date"] },
-);
+export const UpdateMealPlanSchema = MealPlanBaseSchema.partial()
+  .refine(
+    (d) => {
+      if (d.start_date && d.end_date) return d.start_date <= d.end_date;
+      return true;
+    },
+    { message: "end_date must be on or after start_date", path: ["end_date"] },
+  )
+  .refine(
+    (d) => {
+      if (!d.start_date || !d.end_date) return true;
+      const diff = (new Date(d.end_date).getTime() - new Date(d.start_date).getTime())
+                   / (1000 * 60 * 60 * 24);
+      return diff <= MAX_PLAN_DAYS;
+    },
+    { message: `Meal plan cannot exceed ${MAX_PLAN_DAYS} days`, path: ["end_date"] },
+  );
 export type UpdateMealPlanInput = z.infer<typeof UpdateMealPlanSchema>;
 
 export const AddMealToPlanSchema = z.object({
@@ -98,6 +119,15 @@ export interface MealPlanListItem extends MealPlanResp {
   meal_count: number;
 }
 
-export interface MealPlanDetailResp extends MealPlanResp {
+export interface MealPlanWithMealsResp extends MealPlanResp {
   meals: MealEntryResp[];
+}
+
+export interface MealPlanDayResp {
+  date: string;
+  meals: MealEntryResp[];
+}
+
+export interface MealPlanDetailResp extends MealPlanResp {
+  days: MealPlanDayResp[];
 }

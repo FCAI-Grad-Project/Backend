@@ -17,6 +17,7 @@ import {
   DailyLogIngredientEntryParam,
   DailyLogListQuery,
   DailyLogMealEntryParam,
+  UpdateCoverImageBody,
   UpdateIngredientEntryBody,
   UpdateMealEntryBody,
   WaterSchema,
@@ -228,6 +229,20 @@ daily_log.delete(
       statusCode: StatusCodes.ACCEPTED,
       data: result,
     });
+  },
+);
+
+daily_log.patch(
+  "/:date/cover",
+  auth_middleware,
+  validateRequest(DailyLogDateParam, "params"),
+  validateRequest(UpdateCoverImageBody, "body"),
+  async (req: Request, res) => {
+    const user_id = req.user!.id;
+    const { date } = req.parsed.params as DateParamType;
+    const { meal_type, image_key } = req.body;
+    await log_service.set_cover_image(user_id, date, meal_type, image_key);
+    return sendSuccess({ res, statusCode: StatusCodes.OK });
   },
 );
 

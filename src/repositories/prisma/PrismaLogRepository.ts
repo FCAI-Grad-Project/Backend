@@ -13,7 +13,19 @@ const LOG_SELECTS = {
       meal_id: true,
       meal_type: true,
       portion_multiplier: true,
+      image_key: true,
       created_at: true,
+      meal: {
+        select: {
+          name: true,
+          image_key: true,
+          protein_grams: true,
+          carb_grams: true,
+          fat_grams: true,
+          serving_size: true,
+          serving_unit: true,
+        },
+      },
     },
   },
   ingredients: {
@@ -23,7 +35,18 @@ const LOG_SELECTS = {
       type: true,
       quantity: true,
       unit: true,
+      image_key: true,
       created_at: true,
+      ingredient: {
+        select: {
+          name: true,
+          image_key: true,
+          calories_per_100g: true,
+          protein_per_100g: true,
+          carbs_per_100g: true,
+          fat_per_100g: true,
+        },
+      },
     },
   },
   images: {
@@ -156,7 +179,7 @@ export class PrismaLogRepository implements ILogRepository {
     user_id: string,
     date: Date,
     id: string,
-    updates: { meal_type?: string; portion_multiplier?: number },
+    updates: { meal_type?: string; portion_multiplier?: number; image_key?: string | null },
     delta: MacroDelta,
   ) {
     const [, updated] = await this.db.$transaction([
@@ -176,6 +199,7 @@ export class PrismaLogRepository implements ILogRepository {
           ...(updates.portion_multiplier && {
             portion_multiplier: updates.portion_multiplier,
           }),
+          ...(updates.image_key !== undefined && { image_key: updates.image_key }),
         },
         select: LOG_SELECTS.meals.select,
       }),
@@ -277,7 +301,7 @@ export class PrismaLogRepository implements ILogRepository {
     user_id: string,
     date: Date,
     id: string,
-    updates: { quantity?: number; unit?: string; type?: string },
+    updates: { quantity?: number; unit?: string; type?: string; image_key?: string | null },
     delta: MacroDelta,
   ) {
     const [, updated] = await this.db.$transaction([
@@ -296,6 +320,7 @@ export class PrismaLogRepository implements ILogRepository {
           ...(updates.quantity !== undefined && { quantity: updates.quantity }),
           ...(updates.unit !== undefined && { unit: updates.unit as any }),
           ...(updates.type !== undefined && { type: updates.type as any }),
+          ...(updates.image_key !== undefined && { image_key: updates.image_key }),
         },
         select: LOG_SELECTS.ingredients.select,
       }),
@@ -507,6 +532,20 @@ export class PrismaLogRepository implements ILogRepository {
     return this.db.bodyMeasurement.findFirst({
       where: { user_id, NOT: { id: exclude_id } },
       orderBy: { recorded_at: "desc" },
+    });
+  }
+
+  async setCoverImage(user_id: string, date: Date, meal_type: string, image_key: string | null) {
+    const field = `${meal_type.toLowerCase()}_image_key` as
+      | "breakfast_image_key"
+      | "lunch_image_key"
+      | "dinner_image_key"
+      | "snack_image_key";
+
+    await this.db.dailyLog.upsert({
+      where: { user_id_date: { user_id, date } },
+      create: { user_id, date, [field]: image_key },
+      update: { [field]: image_key },
     });
   }
 }

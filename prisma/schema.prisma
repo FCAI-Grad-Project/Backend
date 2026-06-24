@@ -294,6 +294,12 @@ model DailyLog {
   // Health section — logged by user each day
   water_ml Float @default(0)
 
+  // Cover images per meal type (user-uploaded, one per slot per day)
+  breakfast_image_key String?
+  lunch_image_key     String?
+  dinner_image_key    String?
+  snack_image_key     String?
+
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
@@ -314,6 +320,7 @@ model DailyLogMeal {
   meal_id            String?
   meal_type          MealType
   portion_multiplier Float    @default(1.0)
+  image_key          String?
 
   daily_log  DailyLog @relation(fields: [daily_log_id], references: [id], onDelete: Cascade)
   // SetNull so the log entry is preserved even if the meal is deleted
@@ -327,8 +334,9 @@ model DailyLogIngredient {
   ingredient_id String?
   type          MealType
 
-  quantity Float
-  unit     String
+  quantity  Float
+  unit      String
+  image_key String?
 
   daily_log  DailyLog    @relation(fields: [daily_log_id], references: [id], onDelete: Cascade)
   // SetNull so the log entry is preserved even if the ingredient is deleted

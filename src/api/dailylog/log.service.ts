@@ -116,6 +116,7 @@ export class LogService {
       {
         meal_type: meal_entry.meal_type,
         portion_multiplier: meal_entry.portion_multiplier,
+        image_key: meal_entry.image_key,
       },
       delta,
     );
@@ -216,7 +217,7 @@ export class LogService {
       user_id,
       new Date(date),
       ingredient_log_id,
-      { quantity: new_quantity, unit: new_unit, type: new_type },
+      { quantity: new_quantity, unit: new_unit, type: new_type, image_key: ingredient_entry.image_key },
       delta,
     );
   }
@@ -401,5 +402,9 @@ export class LogService {
     if (!log) return { water_ml: 0 };
     const new_water = Math.max(0, (log.water_ml ?? 0) - cup_size_ml);
     return this.repo.updateWater(user_id, new Date(date), new_water);
+  }
+
+  async set_cover_image(user_id: string, date: string, meal_type: string, image_key: string | null) {
+    await this.repo.setCoverImage(user_id, new Date(date), meal_type, image_key);
   }
 }

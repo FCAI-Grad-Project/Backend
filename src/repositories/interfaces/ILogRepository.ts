@@ -164,6 +164,7 @@ export interface ILogRepository {
     quantity?: number;
     unit?: string;
     type?: string;
+    image_key?: string | null;
   }, delta: { total_calories: number; total_protein: number; total_carbs: number; total_fat: number }): Promise<IngredientLogEntry>;
   deleteIngredientLogEntry(user_id: string, date: Date, id: string, delta: {
     total_calories: number;
@@ -200,4 +201,7 @@ export interface ILogRepository {
     user_id: string;
   }): Promise<BodyMeasurementEntry>;
   deleteMeasurement(user_id: string, id: string, roll_back_to?: BodyMeasurementEntry | null): Promise<void>;
+
+  // Cover images
+  setCoverImage(user_id: string, date: Date, meal_type: string, image_key: string | null): Promise<void>;
 }

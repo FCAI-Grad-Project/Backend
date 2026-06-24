@@ -101,6 +101,7 @@ export const UpdateMealEntryBody = z
       .positive("Portion multiplier must be greater than 0")
       .max(10, "Portion multiplier cannot exceed 10")
       .optional(),
+    image_key: z.string().nullable().optional(),
   })
   .refine((data) => Object.values(data).some((v) => v !== undefined), {
     message: "At least one field must be provided",
@@ -145,6 +146,7 @@ export const UpdateIngredientEntryBody = z
       .max(10_000, "Quantity seems too large")
       .optional(),
     unit: IngredientUnit.optional(),
+    image_key: z.string().nullable().optional(),
   })
   .refine((data) => Object.values(data).some((v) => v !== undefined), {
     message: "At least one field must be provided",
@@ -261,6 +263,11 @@ export const BodyMeasurementsSchema = z.object({
 
 export const WaterSchema = z.object({
   water_ml: z.number().positive("water amount must be a positive number"),
+});
+
+export const UpdateCoverImageBody = z.object({
+  meal_type: MealType,
+  image_key: z.string().nullable(),
 });
 
 export const UpdateBodyMeasurementsScema = BodyMeasurementsSchema.partial();

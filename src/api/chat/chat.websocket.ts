@@ -2,6 +2,7 @@ import { WebSocketServer, type WebSocket } from "ws";
 import type { IncomingMessage } from "http";
 import type { Server } from "http";
 import jwt from "jsonwebtoken";
+import OpenAI from "openai";
 import { env } from "../../config/env";
 import { ChatService } from "./chat.service";
 import { NotFoundError } from "../../errors/app.error";
@@ -154,7 +155,16 @@ export function attach_chat_websocket(server: Server, chat_service: ChatService)
         send(ws, { type: "done", interaction_id: result.interaction_id, session_id: result.session_id });
       } catch (err: unknown) {
         logger.error(err, "Chat WS processing error");
-        send(ws, { type: "error", message: "Failed to process message" });
+        if (err instanceof OpenAI.APIError) {
+          send(ws, {
+            type: "error",
+            message:
+              "The AI service is temporarily unavailable. Please try again in a moment.",
+            code: "LLM_UNAVAILABLE",
+          });
+        } else {
+          send(ws, { type: "error", message: "Failed to process message" });
+        }
       } finally {
         is_processing = false;
       }

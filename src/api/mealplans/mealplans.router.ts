@@ -85,3 +85,10 @@ mealplans_router.get(
   validateRequest(MealPlanIdParam, "params"),
   ctrl.suggestMeals,
 );
+
+mealplans_router.post(
+  "/:planId/autofill",
+  auth_middleware,
+  validateRequest(MealPlanIdParam, "params"),
+  ctrl.autofillPlan,
+);

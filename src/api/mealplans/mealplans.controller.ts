@@ -84,6 +84,12 @@ export function makeMealPlanController(service: MealPlanService) {
     return sendSuccess({ res, statusCode: StatusCodes.OK, data: suggestions });
   };
 
+  const autofillPlan = async (req: Request, res: Response) => {
+    const { planId } = req.parsed.params as MealPlanIdParamType;
+    const plan = await service.autofill_plan(req.user!.id, planId);
+    return sendSuccess({ res, statusCode: StatusCodes.OK, data: { plan } });
+  };
+
   return {
     createPlan,
     getPlans,
@@ -94,5 +100,6 @@ export function makeMealPlanController(service: MealPlanService) {
     updateMeal,
     removeMeal,
     suggestMeals,
+    autofillPlan,
   };
 }

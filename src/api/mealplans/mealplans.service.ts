@@ -68,7 +68,7 @@ export class MealPlanService {
     if (!plan || plan.user_id !== user_id)
       throw new NotFoundError("Meal plan not found");
     const { user_id: _, meals, ...planData } = plan;
-    return { ...planData, days: groupMealsByDate(meals) };
+    return { ...planData, meals, days: groupMealsByDate(meals) };
   }
 
   async update_plan(
@@ -290,5 +290,26 @@ export class MealPlanService {
     }
 
     return result;
+  }
+
+  async autofill_plan(user_id: string, plan_id: string) {
+    const suggestions = await this.suggest_meals_for_plan(user_id, plan_id);
+
+    await Promise.all(
+      Object.entries(suggestions).flatMap(([date, slots]) =>
+        Object.entries(slots).map(([meal_type, meal]) =>
+          this.repo.addMeal(plan_id, {
+            meal_id: meal.id,
+            planned_date: date,
+            meal_type: meal_type as MealType,
+          }),
+        ),
+      ),
+    );
+
+    const updated = await this.repo.findById(plan_id);
+    if (!updated) throw new NotFoundError("Meal plan not found");
+    const { meals, ...planData } = updated;
+    return { ...planData, meals, days: groupMealsByDate(meals) };
   }
 }

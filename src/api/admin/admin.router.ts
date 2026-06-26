@@ -49,10 +49,9 @@ import {
 import { StatusCodes } from "http-status-codes";
 import { AdminService } from "./admin.service";
 import { PrismaAdminRepository } from "../../repositories/prisma/PrismaAdminRepository";
-import { ReminderNotificationService } from "../../lib/notification.adapter";
 import { PrismaUserRepository } from "../../repositories/prisma/PrismaUserRepository";
 import { S3StorageService } from "../../lib/s3.adapter";
-import { sendEmail } from "../../queues/email.publisher";
+import { emailSender, makeNotificationService } from "../../queues";
 import { db } from "../../lib/db";
 import { increment_token_version } from "../../lib/redis";
 
@@ -60,8 +59,8 @@ export const admin_router: Router = express.Router();
 
 const admin_service = new AdminService(
   new PrismaAdminRepository(db),
-  sendEmail,
-  new ReminderNotificationService(new PrismaUserRepository(db)),
+  emailSender,
+  makeNotificationService(new PrismaUserRepository(db)),
   increment_token_version,
   new S3StorageService(),
 );

@@ -6,12 +6,14 @@ import { PrismaDetectionRepository } from "../../repositories/prisma/PrismaDetec
 import { S3StorageService } from "../../lib/s3.adapter";
 import { db } from "../../lib/db";
 import { upload } from "../../middleware/upload.handler";
+import { detectionPublisher } from "../../queues";
 
 export const detectionRouter: Router = express.Router();
 
 const detection_service = new DetectionService(
   new PrismaDetectionRepository(db),
   new S3StorageService(),
+  detectionPublisher,
 );
 const controller = makeDetectionController(detection_service);
 

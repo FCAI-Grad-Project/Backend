@@ -26,7 +26,7 @@ import {
 import { MealService } from "./meal.service";
 import { PrismaMealRepository } from "../../repositories/prisma/PrismaMealRepository";
 import { S3StorageService } from "../../lib/s3.adapter";
-import { publishMealForApproval } from "../../queues/mealApprovalPublisher";
+import { mealApprovalPublisher } from "../../queues";
 import { upload } from "../../middleware/upload.handler";
 import logger from "../../utils/logger";
 import { adminOrCreator } from "../../middleware/authorization.middleware";
@@ -37,7 +37,7 @@ const meal_repo = new PrismaMealRepository(db);
 const meal_service = new MealService(
   meal_repo,
   new S3StorageService(),
-  publishMealForApproval,
+  mealApprovalPublisher,
 );
 export const meal_router: Router = express.Router();
 

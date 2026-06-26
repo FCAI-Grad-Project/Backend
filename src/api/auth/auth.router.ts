@@ -3,7 +3,7 @@ import { auth_middleware } from "../../middleware/auth.middleware";
 import { auth_limiter } from "../../middleware/rateLimiter";
 import { AuthController } from "./auth.controller";
 import { PrismaAuthRepository } from "../../repositories/prisma/PrismaAuthRepository";
-import { sendEmail } from "../../queues/email.publisher";
+import { emailSender } from "../../queues";
 import { db } from "../../lib/db";
 import { env } from "../../config/env";
 import { OAuth2Client } from "google-auth-library";
@@ -34,7 +34,7 @@ const googleClient = env.google
 
 const controller = new AuthController(
   new PrismaAuthRepository(db),
-  sendEmail,
+  emailSender,
   googleClient as any,
   get_token_version,
 );

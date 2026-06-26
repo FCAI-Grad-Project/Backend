@@ -1,6 +1,6 @@
 import type { food_detection } from "../../repositories/interfaces/IDetectionRepository";
 import type { IStorageService } from "../../interfaces/IStorageService";
-import { publishDetectionRequest } from "../../queues/foodDetectionPublisher";
+import type { DetectionPublisher } from "../../queues";
 import { LOG_BUCKET } from "../../lib/s3";
 import { buildMeta } from "../../utils/paginate";
 
@@ -8,6 +8,7 @@ export class DetectionService {
   constructor(
     private repo: food_detection,
     private storage: IStorageService,
+    private publish: DetectionPublisher,
   ) {}
 
   async submit(user_id: string, file: Express.Multer.File) {
@@ -19,7 +20,7 @@ export class DetectionService {
 
     const record = await this.repo.create(user_id, key)
     // 3. publish to queue
-    await publishDetectionRequest({
+    await this.publish({
       detection_id : record.id,
       user_id : record.user_id,
       image_key : record.image_key,

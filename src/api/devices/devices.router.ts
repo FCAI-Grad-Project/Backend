@@ -5,16 +5,15 @@ import { StatusCodes } from "http-status-codes";
 import { env } from "../../config/env";
 import { DeviceService } from "./device.service";
 import { PrismaDeviceRepository } from "../../repositories/prisma/PrismaDeviceRepository";
-import { ReminderNotificationService } from "../../lib/notification.adapter";
 import { PrismaUserRepository } from "../../repositories/prisma/PrismaUserRepository";
-import { sendEmail } from "../../queues/email.publisher";
+import { emailSender, makeNotificationService } from "../../queues";
 import { db } from "../../lib/db";
 import { AppError } from "../../errors/app.error";
 
 const device_service = new DeviceService(
   new PrismaDeviceRepository(db),
-  new ReminderNotificationService(new PrismaUserRepository(db)),
-  sendEmail,
+  makeNotificationService(new PrismaUserRepository(db)),
+  emailSender,
 );
 
 export const devices_router: Router = express.Router();

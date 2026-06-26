@@ -19,6 +19,7 @@ import { devices_router } from "./api/devices/devices.router.ts";
 import { chat_router } from "./api/chat/chat.router.ts";
 import { mealplans_router } from "./api/mealplans/mealplans.router.ts";
 import { detectionRouter } from "./api/detection/detection.router.ts";
+import { recipes_router } from "./api/recipes/recipes.router";
 
 const app: Express = express();
 
@@ -47,6 +48,7 @@ app.use("/api/analytics", api_limiter, analytics_router);
 app.use("/api/devices", api_limiter, devices_router);
 app.use("/api/chat", api_limiter, chat_router);
 app.use("/api/detection", api_limiter, detectionRouter);
+app.use("/api/recipes", api_limiter, recipes_router);
 
 // OpenAPI docs (non-production only)
 if (env.server.env_type !== "production") {

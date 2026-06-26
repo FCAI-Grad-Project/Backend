@@ -1,7 +1,7 @@
 import express, { type Request, Router } from "express";
 import { StatusCodes } from "http-status-codes";
 import { auth_middleware } from "../../middleware/auth.middleware";
-import { sendSuccess, sendError } from "../../utils/send_response";
+import { sendSuccess } from "../../utils/send_response";
 import { ChatService } from "./chat.service";
 import { db } from "../../lib/db";
 import { llm } from "../../lib/llm";
@@ -31,6 +31,14 @@ const ReportSchema = z.object({
   details: z.string().max(1000).optional(),
 });
 
+const CreateSessionSchema = z.object({
+  title: z.string().min(1).max(255).optional(),
+});
+
+const RenameSessionSchema = z.object({
+  title: z.string().trim().min(1).max(255),
+});
+
 // --- Sessions ---
 
 chat_router.get(
@@ -45,27 +53,26 @@ chat_router.get(
   },
 );
 
-chat_router.post("/sessions", auth_middleware, async (req: Request, res) => {
-  const user_id = req.user!.id;
-  const { title } = req.body;
-  const session = await chat_service.create_session(user_id, title);
-  return sendSuccess({ res, statusCode: StatusCodes.CREATED, data: session });
-});
+chat_router.post(
+  "/sessions",
+  auth_middleware,
+  validateRequest(CreateSessionSchema),
+  async (req: Request, res) => {
+    const user_id = req.user!.id;
+    const { title } = req.body;
+    const session = await chat_service.create_session(user_id, title);
+    return sendSuccess({ res, statusCode: StatusCodes.CREATED, data: session });
+  },
+);
 
 chat_router.patch(
   "/sessions/:session_id",
   auth_middleware,
+  validateRequest(RenameSessionSchema),
   async (req: Request, res) => {
     const user_id = req.user!.id;
     const session_id = req.params.session_id as string;
     const { title } = req.body;
-    if (!title?.trim()) {
-      return sendError({
-        res,
-        statusCode: StatusCodes.BAD_REQUEST,
-        message: "title is required",
-      });
-    }
     const session = await chat_service.rename_session(
       user_id,
       session_id,
@@ -110,24 +117,17 @@ chat_router.get(
 chat_router.post(
   "/interactions/:interaction_id/report",
   auth_middleware,
+  validateRequest(ReportSchema),
   async (req: Request, res) => {
     const user_id = req.user!.id;
     const interaction_id = req.params.interaction_id as string;
-
-    const parsed = ReportSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return sendError({
-        res,
-        statusCode: StatusCodes.BAD_REQUEST,
-        message: parsed.error.issues[0]?.message ?? "Invalid report data",
-      });
-    }
+    const { reason, details } = req.body as z.infer<typeof ReportSchema>;
 
     await chat_service.report_interaction(
       user_id,
       interaction_id,
-      parsed.data.reason as AIReportReason,
-      parsed.data.details,
+      reason as AIReportReason,
+      details,
     );
     return sendSuccess({
       res,

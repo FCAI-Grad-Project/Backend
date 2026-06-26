@@ -1,5 +1,6 @@
 import { MealPublicRequestStatus, MealType } from "../enums";
 import z from "zod";
+import { PaginationSchema } from "./shared.types";
 
 const MealTypeEnum = z.enum(["BREAKFAST", "LUNCH", "DINNER", "SNACK"]);
 
@@ -127,6 +128,11 @@ export const MealSearchQuerySchema = z.object({
     .pipe(z.number().min(0).max(1)),
 });
 export type MealSearchQueryType = z.infer<typeof MealSearchQuerySchema>;
+
+export const TagSearchQuerySchema = PaginationSchema.extend({
+  search: z.string().optional(),
+});
+export type TagSearchQueryType = z.infer<typeof TagSearchQuerySchema>;
 
 export const MealNoteSchema = z.object({ note: z.string().min(1) });
 export type MealNoteInput = z.infer<typeof MealNoteSchema>;

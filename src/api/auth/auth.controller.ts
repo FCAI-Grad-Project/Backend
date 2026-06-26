@@ -445,7 +445,7 @@ export class AuthController {
         statusCode: StatusCodes.SERVICE_UNAVAILABLE,
         message: "Google OAuth is not configured",
       });
-    const { code } = req.query as { code?: string };
+    const { code } = req.parsed.query as { code?: string };
     if (!code)
       return sendError({
         res,

@@ -9,6 +9,11 @@ import { PrismaUserRepository } from "../../repositories/prisma/PrismaUserReposi
 import { emailSender, makeNotificationService } from "../../queues";
 import { db } from "../../lib/db";
 import { AppError } from "../../errors/app.error";
+import { validateRequest } from "../../middleware/validateRequest";
+import {
+  RegisterTokenSchema,
+  RemoveTokenSchema,
+} from "../../models/DTOs/device.types";
 
 const device_service = new DeviceService(
   new PrismaDeviceRepository(db),
@@ -18,7 +23,7 @@ const device_service = new DeviceService(
 
 export const devices_router: Router = express.Router();
 
-devices_router.post("/token", auth_middleware, async (req: Request, res) => {
+devices_router.post("/token", auth_middleware, validateRequest(RegisterTokenSchema), async (req: Request, res) => {
   const { token, platform } = req.body;
   try {
     await device_service.registerToken(req.user!.id, token, platform);
@@ -49,7 +54,7 @@ if (env.server.env_type !== "production") {
   });
 }
 
-devices_router.delete("/token", auth_middleware, async (req: Request, res) => {
+devices_router.delete("/token", auth_middleware, validateRequest(RemoveTokenSchema), async (req: Request, res) => {
   const { token } = req.body;
   try {
     await device_service.removeToken(req.user!.id, token);

@@ -12,6 +12,43 @@ export const AdminUsersQuerySchema = PaginationSchema.extend({
 });
 export type AdminUsersQueryType = z.infer<typeof AdminUsersQuerySchema>;
 
+// Query "true"/"false" string -> boolean | undefined.
+const optionalQueryBool = z
+  .enum(["true", "false"])
+  .optional()
+  .transform((v) => (v === undefined ? undefined : v === "true"));
+
+export const AdminMealsQuerySchema = PaginationSchema.extend({
+  search: z.string().optional(),
+  type: z.string().optional(),
+  is_approved: optionalQueryBool,
+  is_public: optionalQueryBool,
+  is_public_requested: optionalQueryBool,
+});
+export type AdminMealsQueryType = z.infer<typeof AdminMealsQuerySchema>;
+
+export const IngredientTypesQuerySchema = PaginationSchema.extend({
+  search: z.string().optional(),
+});
+export type IngredientTypesQueryType = z.infer<
+  typeof IngredientTypesQuerySchema
+>;
+
+export const AllergiesQuerySchema = PaginationSchema.extend({
+  search: z.string().optional(),
+});
+export type AllergiesQueryType = z.infer<typeof AllergiesQuerySchema>;
+
+export const ReportsQuerySchema = PaginationSchema.extend({
+  meal_id: z.string().optional(),
+});
+export type ReportsQueryType = z.infer<typeof ReportsQuerySchema>;
+
+export const AiInteractionsQuerySchema = PaginationSchema.extend({
+  user_id: z.string().optional(),
+});
+export type AiInteractionsQueryType = z.infer<typeof AiInteractionsQuerySchema>;
+
 export const UpdateUserStatusSchema = z.object({
   status: z.nativeEnum(AccountStatus),
 });

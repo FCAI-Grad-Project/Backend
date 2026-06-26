@@ -3,6 +3,7 @@ import { sendError, sendSuccess } from "../../utils/send_response";
 import { StatusCodes } from "http-status-codes";
 import { AppError, BadRequestError } from "../../errors/app.error";
 import type { DetectionService } from "./detection.service";
+import type { PaginationType } from "../../models/DTOs/shared.types";
 
 export function makeDetectionController(service: DetectionService) {
   const submit = async (req: Request, res: Response) => {
@@ -39,8 +40,7 @@ export function makeDetectionController(service: DetectionService) {
 
   const get_history = async (req: Request, res: Response) => {
     try {
-      const page  = Number(req.query.page)  || 1;
-      const limit = Number(req.query.limit) || 10;
+      const { page, limit } = req.parsed.query as PaginationType;
       const data  = await service.get_history(req.user!.id, page, limit);
       return sendSuccess({ res, statusCode: StatusCodes.OK, data });
     } catch (err) {

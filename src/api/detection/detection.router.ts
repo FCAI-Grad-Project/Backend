@@ -7,6 +7,8 @@ import { S3StorageService } from "../../lib/s3.adapter";
 import { db } from "../../lib/db";
 import { upload } from "../../middleware/upload.handler";
 import { detectionPublisher } from "../../queues";
+import { validateRequest } from "../../middleware/validateRequest";
+import { PaginationSchema } from "../../models/DTOs/shared.types";
 
 export const detectionRouter: Router = express.Router();
 
@@ -18,5 +20,5 @@ const detection_service = new DetectionService(
 const controller = makeDetectionController(detection_service);
 
 detectionRouter.post("/",     auth_middleware, upload.single("file"), controller.submit);
-detectionRouter.get("/",      auth_middleware, controller.get_history);
+detectionRouter.get("/",      auth_middleware, validateRequest(PaginationSchema, "query"), controller.get_history);
 detectionRouter.get("/:id",   auth_middleware, controller.get_result);

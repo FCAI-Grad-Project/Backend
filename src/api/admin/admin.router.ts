@@ -9,6 +9,9 @@ import {
 } from "../../models/DTOs/shared.types";
 import {
   AdminUsersQuerySchema,
+  AdminMealsQuerySchema,
+  AiInteractionsQuerySchema,
+  AllergiesQuerySchema,
   ApproveMealSchema,
   AnalyticsDaysQuerySchema,
   AnalyticsLimitQuerySchema,
@@ -18,7 +21,9 @@ import {
   CreateAllergySchema,
   CreateIngredientTypeSchema,
   CreateUserSchema,
+  IngredientTypesQuerySchema,
   RejectMealSchema,
+  ReportsQuerySchema,
   ResolveReportSchema,
   SendEmailSchema,
   SendNotificationSchema,
@@ -28,6 +33,9 @@ import {
   UpdateUserStatusSchema,
   UserGrowthQuerySchema,
   type AdminUsersQueryType,
+  type AdminMealsQueryType,
+  type AiInteractionsQueryType,
+  type AllergiesQueryType,
   type ApproveMealType,
   type AnalyticsDaysQueryType,
   type AnalyticsLimitQueryType,
@@ -37,7 +45,9 @@ import {
   type CreateAllergyType,
   type CreateIngredientTypeType,
   type CreateUserType,
+  type IngredientTypesQueryType,
   type RejectMealType,
+  type ReportsQueryType,
   type SendEmailType,
   type SendNotificationType,
   type UpdateAllergyType,
@@ -199,22 +209,26 @@ admin_router.delete("/users/:user_id/sessions", async (req, res) => {
 
 admin_router.get(
   "/meals",
-  validateRequest(PaginationSchema, "query"),
+  validateRequest(AdminMealsQuerySchema, "query"),
   async (req, res) => {
-    const { page, limit } = req.parsed.query as PaginationType;
-    const { search, type, is_approved, is_public, is_public_requested } =
-      req.query as Record<string, string>;
+    const {
+      page,
+      limit,
+      search,
+      type,
+      is_approved,
+      is_public,
+      is_public_requested,
+    } = req.parsed.query as AdminMealsQueryType;
 
     const result = await admin_service.get_all_meals(
       page,
       limit,
       search,
       type,
-      is_approved !== undefined ? is_approved === "true" : undefined,
-      is_public !== undefined ? is_public === "true" : undefined,
-      is_public_requested !== undefined
-        ? is_public_requested === "true"
-        : undefined,
+      is_approved,
+      is_public,
+      is_public_requested,
     );
 
     return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
@@ -301,10 +315,10 @@ admin_router.delete("/meals/:meal_id", async (req: Request, res) => {
 
 admin_router.get(
   "/ingredient-types",
-  validateRequest(PaginationSchema, "query"),
+  validateRequest(IngredientTypesQuerySchema, "query"),
   async (req, res) => {
-    const { page, limit } = req.parsed.query as PaginationType;
-    const { search } = req.query as Record<string, string>;
+    const { page, limit, search } = req.parsed
+      .query as IngredientTypesQueryType;
 
     const result = await admin_service.get_ingredient_types(
       page,
@@ -356,10 +370,9 @@ admin_router.delete("/ingredient-types/:id", async (req, res) => {
 
 admin_router.get(
   "/allergies",
-  validateRequest(PaginationSchema, "query"),
+  validateRequest(AllergiesQuerySchema, "query"),
   async (req, res) => {
-    const { page, limit } = req.parsed.query as PaginationType;
-    const { search } = req.query as Record<string, string>;
+    const { page, limit, search } = req.parsed.query as AllergiesQueryType;
 
     const result = await admin_service.get_allergies(page, limit, search);
     return sendSuccess({ res, statusCode: StatusCodes.OK, data: result });
@@ -403,10 +416,9 @@ admin_router.delete("/allergies/:id", async (req, res) => {
 
 admin_router.get(
   "/reports",
-  validateRequest(PaginationSchema, "query"),
+  validateRequest(ReportsQuerySchema, "query"),
   async (req, res) => {
-    const { page, limit } = req.parsed.query as PaginationType;
-    const { meal_id } = req.query as Record<string, string>;
+    const { page, limit, meal_id } = req.parsed.query as ReportsQueryType;
 
     const result = await admin_service.get_meal_reports(page, limit, meal_id);
 
@@ -444,10 +456,10 @@ admin_router.patch(
 
 admin_router.get(
   "/ai-interactions",
-  validateRequest(PaginationSchema, "query"),
+  validateRequest(AiInteractionsQuerySchema, "query"),
   async (req, res) => {
-    const { page, limit } = req.parsed.query as PaginationType;
-    const { user_id } = req.query as Record<string, string>;
+    const { page, limit, user_id } = req.parsed
+      .query as AiInteractionsQueryType;
 
     const result = await admin_service.get_ai_interactions(
       page,

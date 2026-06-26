@@ -14,7 +14,9 @@ import {
   CreatePortionSchema,
   UpdateIngredientSchema,
   UpdatePortionSchema,
+  IngredientSearchQuerySchema,
   type CreateIngredientInput,
+  type IngredientSearchQueryType,
   type UpdateIngredientInput,
 } from "../../models/DTOs/ingredient.types";
 import {
@@ -32,10 +34,10 @@ export const ingredients_router: Router = express.Router();
 
 ingredients_router.get(
   "/",
-  validateRequest(PaginationSchema, "query"),
+  validateRequest(IngredientSearchQuerySchema, "query"),
   async (req, res) => {
-    const { page, limit } = req.parsed.query as PaginationType;
-    const { search, type } = req.query as Record<string, string>;
+    const { page, limit, search, type } = req.parsed
+      .query as IngredientSearchQueryType;
 
     const ingredients = await ing_service.get_ingredients(
       page,

@@ -1,5 +1,14 @@
 import z from "zod";
 import { PORTION_UNITS } from "../../utils/nutrition";
+import { PaginationSchema } from "./shared.types";
+
+export const IngredientSearchQuerySchema = PaginationSchema.extend({
+  search: z.string().optional(),
+  type: z.string().optional(),
+});
+export type IngredientSearchQueryType = z.infer<
+  typeof IngredientSearchQuerySchema
+>;
 
 export interface IngredientTypeResp {
   id: string;

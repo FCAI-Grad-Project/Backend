@@ -20,6 +20,7 @@ import {
   VerifyEmailSchema,
   ChangePasswordSchema,
   GoogleTokenSchema,
+  GoogleCallbackQuerySchema,
 } from "../../models/DTOs";
 
 export const auth_router: Router = express.Router();
@@ -114,6 +115,10 @@ auth_router.post(
 auth_router.get("/google", async (req, res) => {
   await controller.google_redirect(req, res);
 });
-auth_router.get("/google/callback", async (req, res) => {
-  await controller.google_callback(req, res);
-});
+auth_router.get(
+  "/google/callback",
+  validateRequest(GoogleCallbackQuerySchema, "query"),
+  async (req, res) => {
+    await controller.google_callback(req, res);
+  },
+);

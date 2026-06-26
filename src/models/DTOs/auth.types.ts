@@ -53,3 +53,14 @@ export const GoogleTokenSchema = z.object({
   id_token: z.string().min(1),
 });
 export type GoogleTokenInput = z.infer<typeof GoogleTokenSchema>;
+
+// Lenient: OAuth provider may redirect with `code` or with `error`/`state`
+// instead. The controller still enforces that `code` is present.
+export const GoogleCallbackQuerySchema = z
+  .object({
+    code: z.string().optional(),
+    state: z.string().optional(),
+    error: z.string().optional(),
+  })
+  .passthrough();
+export type GoogleCallbackQueryType = z.infer<typeof GoogleCallbackQuerySchema>;

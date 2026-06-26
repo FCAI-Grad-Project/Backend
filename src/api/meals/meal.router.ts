@@ -14,7 +14,9 @@ import {
   UpdateTagSchema,
   MealSearchQuerySchema,
   MealNoteSchema,
+  TagSearchQuerySchema,
   type MealSearchQueryType,
+  type TagSearchQueryType,
   type CreateTagInput,
   type UpdateMealInput,
   type UpdateTagInput,
@@ -175,10 +177,9 @@ meal_router.get(
 
 meal_router.get(
   "/tag",
-  validateRequest(PaginationSchema, "query"),
+  validateRequest(TagSearchQuerySchema, "query"),
   async (req, res) => {
-    const { page, limit } = req.parsed.query as PaginationType;
-    const { search } = req.query as Record<string, string>;
+    const { page, limit, search } = req.parsed.query as TagSearchQueryType;
 
     const tags_page = await meal_service.get_tags(page, limit, search);
 

@@ -47,6 +47,13 @@ export class PrismaUserRepository implements IUserRepository {
     });
   }
 
+  getAllAllergies() {
+    return this.db.allergy.findMany({
+      select: { id: true, name: true, description: true },
+      orderBy: { name: "asc" },
+    });
+  }
+
   getAllergies(user_id: string) {
     return this.db.userAllergy.findMany({
       where: { user_id },

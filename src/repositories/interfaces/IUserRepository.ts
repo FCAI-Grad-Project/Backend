@@ -27,6 +27,7 @@ export interface IUserRepository {
   updateAvatarKey(user_id: string, key: string | null): Promise<void>;
   getSettings(user_id: string): Promise<any | null>;
   updateSettings(user_id: string, data: any): Promise<any>;
+  getAllAllergies(): Promise<{ id: string; name: string; description: string | null }[]>;
   getAllergies(user_id: string): Promise<any[]>;
   addAllergy(user_id: string, allergy_id: string, severity?: string): Promise<any>;
   removeAllergy(user_id: string, allergy_id: string): Promise<void>;

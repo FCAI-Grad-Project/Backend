@@ -33,6 +33,7 @@ userRouter.get("/me/settings", auth_middleware, ctrl.getSettings);
 userRouter.patch("/me/settings", auth_middleware, validateRequest(updateSettingsSchema), ctrl.updateSettings);
 userRouter.get("/me/water-settings", auth_middleware, ctrl.getWaterSettings);
 userRouter.put("/me/water-settings", auth_middleware, validateRequest(updateWaterSettingsSchema), ctrl.updateWaterSettings);
+userRouter.get("/allergies", auth_middleware, ctrl.getAllAllergyOptions);
 userRouter.get("/me/allergies", auth_middleware, ctrl.getAllergies);
 userRouter.post("/me/allergies", auth_middleware, validateRequest(addAllergySchema), ctrl.addAllergies);
 userRouter.delete(

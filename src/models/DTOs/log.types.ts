@@ -270,6 +270,10 @@ export const UpdateCoverImageBody = z.object({
   image_key: z.string().nullable(),
 });
 
+export const LogFromPlanBody = z.object({
+  portion_multiplier: z.number().positive().max(10).optional(),
+});
+
 export const UpdateBodyMeasurementsScema = BodyMeasurementsSchema.partial();
 
 export type WaterType = z.infer<typeof WaterSchema>;

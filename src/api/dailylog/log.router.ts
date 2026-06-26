@@ -17,6 +17,7 @@ import {
   DailyLogIngredientEntryParam,
   DailyLogListQuery,
   DailyLogMealEntryParam,
+  LogFromPlanBody,
   UpdateCoverImageBody,
   UpdateIngredientEntryBody,
   UpdateMealEntryBody,
@@ -28,6 +29,8 @@ import {
   type WaterType,
 } from "../../models/DTOs/log.types";
 import { validateRequest } from "../../middleware/validateRequest";
+import { PrismaMealPlanRepository } from "../../repositories/prisma/PrismaMealPlanRepository";
+import { NotFoundError } from "../../errors/app.error";
 
 const adaptationService = new AdaptationService(
   new PrismaAdaptationRepository(db),
@@ -35,6 +38,7 @@ const adaptationService = new AdaptationService(
 const log_service = new LogService(new PrismaLogRepository(db), (user_id) =>
   adaptationService.maybe_adapt(user_id),
 );
+const mealplan_repo = new PrismaMealPlanRepository(db);
 export const daily_log: Router = express.Router();
 
 daily_log.get(
@@ -79,6 +83,30 @@ daily_log.get(
       statusCode: StatusCodes.OK,
       data: measurements,
     });
+  },
+);
+
+daily_log.post(
+  "/from-plan/:entryId",
+  auth_middleware,
+  validateRequest(LogFromPlanBody),
+  async (req: Request, res) => {
+    const user_id = req.user!.id;
+    const { entryId } = req.params;
+    const portion_multiplier = req.body?.portion_multiplier ?? 1.0;
+
+    const entry = await mealplan_repo.findEntry(entryId);
+    if (!entry || entry.meal_plan.user_id !== user_id)
+      throw new NotFoundError("Plan entry not found");
+
+    const date = entry.planned_date.toISOString().slice(0, 10);
+    const result = await log_service.add_meal_to_log(user_id, date, {
+      meal_id: entry.meal_id,
+      meal_type: entry.meal_type,
+      portion_multiplier,
+    });
+
+    return sendSuccess({ res, statusCode: StatusCodes.CREATED, data: result });
   },
 );
 

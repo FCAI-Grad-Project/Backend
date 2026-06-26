@@ -157,7 +157,7 @@ export class GoalService {
             : GoalType.MAINTAIN
         : null;
 
-    const resolvedGoalType = derivedGoalType ?? (payload.goal_type as GoalType | undefined) ?? (existing.goal_type as GoalType);
+    const resolvedGoalType = (payload.goal_type as GoalType | undefined) ?? derivedGoalType ?? (existing.goal_type as GoalType);
     const goal_or_diet_changed =
       resolvedGoalType !== existing.goal_type || payload.dietary_type !== undefined;
 

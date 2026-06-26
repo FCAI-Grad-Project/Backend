@@ -219,6 +219,16 @@ export class UserController {
     });
   };
 
+  getAllAllergyOptions = async (_req: Request, res: Response) => {
+    const allergies = await this.userRepo.getAllAllergies();
+    return sendSuccess({
+      res,
+      data: { allergies },
+      statusCode: StatusCodes.OK,
+      message: "Allergy catalog fetched successfully.",
+    });
+  };
+
   getAllergies = async (req: Request, res: Response) => {
 
       const allergies = await this.userRepo.getAllergies(req.user!.id);

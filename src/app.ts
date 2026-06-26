@@ -51,6 +51,7 @@ app.use("/api/chat", api_limiter, chat_router);
 app.use("/api/detection", api_limiter, detectionRouter);
 app.use("/api/recipes", api_limiter, recipes_router);
 app.use("/api/internal/devices", internal_devices_router);
+app.use("/api/recipes", api_limiter, recipes_router);
 
 // OpenAPI docs (non-production only)
 if (env.server.env_type !== "production") {

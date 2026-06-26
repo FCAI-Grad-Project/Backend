@@ -92,7 +92,7 @@ daily_log.post(
   validateRequest(LogFromPlanBody),
   async (req: Request, res) => {
     const user_id = req.user!.id;
-    const { entryId } = req.params;
+    const entryId = req.params.entryId as string;
     const portion_multiplier = req.body?.portion_multiplier ?? 1.0;
 
     const entry = await mealplan_repo.findEntry(entryId);

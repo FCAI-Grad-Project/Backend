@@ -19,4 +19,19 @@ export class PrismaDeviceRepository implements IDeviceRepository {
   async deleteToken(user_id: string, token: string): Promise<void> {
     await this.db.deviceToken.deleteMany({ where: { token, user_id } });
   }
+
+  async getTokensByUserId(user_id: string): Promise<string[]> {
+    const rows = await this.db.deviceToken.findMany({
+      where: { user_id },
+      select: { token: true },
+    });
+    return rows.map((r) => r.token);
+  }
+
+  async deleteTokensForUser(user_id: string, tokens: string[]): Promise<void> {
+    if (tokens.length === 0) return;
+    await this.db.deviceToken.deleteMany({
+      where: { user_id, token: { in: tokens } },
+    });
+  }
 }

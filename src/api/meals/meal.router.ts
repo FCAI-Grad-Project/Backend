@@ -32,6 +32,7 @@ import logger from "../../utils/logger";
 import { adminOrCreator } from "../../middleware/authorization.middleware";
 import { db } from "../../lib/db";
 import { Role } from "../../models/enums";
+import { env } from "../../config/env";
 
 const meal_repo = new PrismaMealRepository(db);
 const meal_service = new MealService(
@@ -42,6 +43,26 @@ const meal_service = new MealService(
 export const meal_router: Router = express.Router();
 
 // NOTE: static routes FIRST
+
+if (env.server.env_type !== "production") {
+  meal_router.post(
+    "/debug/request-approval/:meal_id",
+    auth_middleware,
+    async (req: Request, res) => {
+      const meal_id = req.params.meal_id as string;
+      const request = await meal_service.debug_request_public(
+        meal_id,
+        req.user!.id,
+      );
+      return sendSuccess({
+        res,
+        statusCode: StatusCodes.OK,
+        message: "Meal published to approval queue (PENDING_AUTO)",
+        data: request,
+      });
+    },
+  );
+}
 
 meal_router.get(
   "/",

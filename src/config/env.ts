@@ -69,6 +69,9 @@ interface Config {
     password_reset_token_expires_in: number;
     token_resend_cooldown: number;
   };
+  internal: {
+    api_key: string | undefined;
+  };
 }
 
 const envSchema = z.object({
@@ -98,6 +101,12 @@ const envSchema = z.object({
     .transform(Number)
     .default(3600000), // 1 hour
   TOKEN_RESEND_COOLDOWN: z.string().transform(Number).default(60000), // 60 seconds
+
+  // Internal service-to-service API key (required in production)
+  INTERNAL_API_KEY: z
+    .string()
+    .min(32, "INTERNAL_API_KEY must be at least 32 characters")
+    .optional(),
 
   // RateLimite
   AUTH_RATE_LIMIT_WINDOW_MS: z.string().transform(Number).default(900000),
@@ -178,6 +187,12 @@ function loadConfig(): Config {
             code: z.ZodIssueCode.custom,
             message: "GOOGLE_REDIRECT_URI is required in production",
             path: ["GOOGLE_REDIRECT_URI"],
+          });
+        if (!data.INTERNAL_API_KEY)
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "INTERNAL_API_KEY is required in production",
+            path: ["INTERNAL_API_KEY"],
           });
       }
     })
@@ -261,6 +276,9 @@ function loadConfig(): Config {
       email_verify_token_expires_in: parsed.EMAIL_VERIFY_TOKEN_EXPIRES_IN,
       password_reset_token_expires_in: parsed.PASSWORD_RESET_TOKEN_EXPIRES_IN,
       token_resend_cooldown: parsed.TOKEN_RESEND_COOLDOWN,
+    },
+    internal: {
+      api_key: parsed.INTERNAL_API_KEY,
     },
   };
 

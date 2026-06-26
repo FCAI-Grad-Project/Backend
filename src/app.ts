@@ -16,6 +16,7 @@ import { daily_log } from "./api/dailylog/log.router.ts";
 import { admin_router } from "./api/admin/admin.router.ts";
 import { analytics_router } from "./api/analytics/analytics.router.ts";
 import { devices_router } from "./api/devices/devices.router.ts";
+import { internal_devices_router } from "./api/devices/internalDevices.router.ts";
 import { chat_router } from "./api/chat/chat.router.ts";
 import { mealplans_router } from "./api/mealplans/mealplans.router.ts";
 import { detectionRouter } from "./api/detection/detection.router.ts";
@@ -49,6 +50,7 @@ app.use("/api/devices", api_limiter, devices_router);
 app.use("/api/chat", api_limiter, chat_router);
 app.use("/api/detection", api_limiter, detectionRouter);
 app.use("/api/recipes", api_limiter, recipes_router);
+app.use("/api/internal/devices", internal_devices_router);
 
 // OpenAPI docs (non-production only)
 if (env.server.env_type !== "production") {

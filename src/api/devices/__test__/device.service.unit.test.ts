@@ -13,6 +13,8 @@ function makeMockRepo(): IDeviceRepository {
   return {
     upsertToken: mock(async () => undefined),
     deleteToken: mock(async () => undefined),
+    getTokensByUserId: mock(async () => [] as string[]),
+    deleteTokensForUser: mock(async () => undefined),
   };
 }
 
@@ -96,6 +98,62 @@ describe("DeviceService.removeToken", () => {
   it("does not throw on successful removal", async () => {
     const { service } = makeService();
     await expect(service.removeToken("user-1", "valid-token")).resolves.toBeUndefined();
+  });
+});
+
+// ---------------------------------------------
+// getUserTokens
+// ---------------------------------------------
+
+describe("DeviceService.getUserTokens", () => {
+  it("throws 400 when user_id is empty string", async () => {
+    const { service } = makeService();
+    await expect(service.getUserTokens("")).rejects.toMatchObject({ statusCode: 400 });
+  });
+
+  it("returns the tokens from the repository", async () => {
+    const tokens = ["tok-a", "tok-b"];
+    const { service, repo } = makeService({
+      getTokensByUserId: mock(async () => tokens),
+    });
+    await expect(service.getUserTokens("user-7")).resolves.toEqual(tokens);
+    expect(repo.getTokensByUserId).toHaveBeenCalledWith("user-7");
+  });
+});
+
+// ---------------------------------------------
+// removeStaleTokens
+// ---------------------------------------------
+
+describe("DeviceService.removeStaleTokens", () => {
+  it("throws 400 when user_id is empty string", async () => {
+    const { service } = makeService();
+    await expect(service.removeStaleTokens("", ["tok"])).rejects.toMatchObject({ statusCode: 400 });
+  });
+
+  it("throws 400 when tokens is an empty array", async () => {
+    const { service } = makeService();
+    await expect(service.removeStaleTokens("user-1", [])).rejects.toMatchObject({ statusCode: 400 });
+  });
+
+  it("throws 400 when tokens is not an array", async () => {
+    const { service } = makeService();
+    await expect(
+      service.removeStaleTokens("user-1", "not-an-array" as unknown as string[]),
+    ).rejects.toMatchObject({ statusCode: 400 });
+  });
+
+  it("throws 400 when tokens contains a non-string entry", async () => {
+    const { service } = makeService();
+    await expect(
+      service.removeStaleTokens("user-1", ["ok", 5 as unknown as string]),
+    ).rejects.toMatchObject({ statusCode: 400 });
+  });
+
+  it("delegates to deleteTokensForUser with user_id and tokens", async () => {
+    const { service, repo } = makeService();
+    await service.removeStaleTokens("user-9", ["stale-1", "stale-2"]);
+    expect(repo.deleteTokensForUser).toHaveBeenCalledWith("user-9", ["stale-1", "stale-2"]);
   });
 });
 

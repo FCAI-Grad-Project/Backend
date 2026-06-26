@@ -37,4 +37,20 @@ export class DeviceService {
     if (!token) throw new BadRequestError("token is required");
     await this.repo.deleteToken(user_id, token);
   }
+
+  async getUserTokens(user_id: string): Promise<string[]> {
+    if (!user_id) throw new BadRequestError("user_id is required");
+    return this.repo.getTokensByUserId(user_id);
+  }
+
+  async removeStaleTokens(user_id: string, tokens: string[]): Promise<void> {
+    if (!user_id) throw new BadRequestError("user_id is required");
+    if (!Array.isArray(tokens) || tokens.length === 0) {
+      throw new BadRequestError("tokens must be a non-empty array");
+    }
+    if (!tokens.every((t) => typeof t === "string" && t.length > 0)) {
+      throw new BadRequestError("tokens must be a non-empty array of strings");
+    }
+    await this.repo.deleteTokensForUser(user_id, tokens);
+  }
 }

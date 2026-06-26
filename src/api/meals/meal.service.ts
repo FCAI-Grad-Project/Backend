@@ -92,17 +92,30 @@ export class MealService {
         );
     }
 
-    const status =
-      env.server.env_type === "production"
-        ? MealPublicRequestStatus.PENDING_AUTO
-        : MealPublicRequestStatus.PENDING_ADMIN;
+    if (env.server.env_type === "production") {
+      return this.createAutoRequestAndPublish(meal_id, user_id);
+    }
 
+    return this.repo.createPublicRequest(
+      meal_id,
+      user_id,
+      MealPublicRequestStatus.PENDING_ADMIN,
+    );
+  }
+
+  // Creates a PENDING_AUTO request and publishes the meal to the approval queue.
+  // Single source of truth for the production approval-publish path.
+  private async createAutoRequestAndPublish(meal_id: string, user_id: string) {
     const [request, mealData] = await Promise.all([
-      this.repo.createPublicRequest(meal_id, user_id, status),
+      this.repo.createPublicRequest(
+        meal_id,
+        user_id,
+        MealPublicRequestStatus.PENDING_AUTO,
+      ),
       this.repo.getMealForApprovalPublish(meal_id),
     ]);
 
-    if (env.server.env_type === "production" && mealData) {
+    if (mealData) {
       const { image_key, ...mealWithoutKey } = mealData as any;
       const image_url = image_key
         ? await this.storage.getPresignedUrl(image_key, MEAL_BUCKET)
@@ -116,6 +129,15 @@ export class MealService {
     }
 
     return request;
+  }
+
+  // Debug-only: force a meal into the production approval pipeline regardless
+  // of env (creates a PENDING_AUTO request and publishes to the input queue).
+  // Skips ownership/active-request checks so it's easy to re-run in dev.
+  async debug_request_public(meal_id: string, user_id: string) {
+    const meal = await this.repo.findById(meal_id);
+    if (!meal) throw new NotFoundError("Meal not found");
+    return this.createAutoRequestAndPublish(meal_id, user_id);
   }
 
   async get_meals(

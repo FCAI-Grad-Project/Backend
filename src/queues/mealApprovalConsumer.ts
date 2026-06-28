@@ -4,6 +4,7 @@ import type { PrismaMealApprovalRepository } from "../repositories/prisma/Prisma
 
 const INPUT_QUEUE = "meal.public_approval.input";
 const OUTPUT_QUEUE = "meal.public_approval.output";
+const RETRY_QUEUE = "meal.public_approval.retry";
 const FAILED_QUEUE = "meal.public_approval.failed";
 
 export interface ApprovalResult {
@@ -78,7 +79,13 @@ export async function startMealApprovalConsumer(
   const ch = await get_amqp_channel();
 
   await Promise.all([
-    ch.assertQueue(INPUT_QUEUE, { durable: true }),
+    ch.assertQueue(INPUT_QUEUE, {
+      durable: true,
+      arguments: {
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": RETRY_QUEUE,
+      },
+    }),
     ch.assertQueue(OUTPUT_QUEUE, { durable: true }),
     ch.assertQueue(FAILED_QUEUE, { durable: true }),
   ]);

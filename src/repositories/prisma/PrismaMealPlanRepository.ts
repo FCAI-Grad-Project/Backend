@@ -22,6 +22,7 @@ const MEAL_ENTRY_SELECT = {
       id: true,
       name: true,
       type: true,
+      image_key: true,
       protein_grams: true,
       carb_grams: true,
       fat_grams: true,

@@ -116,15 +116,9 @@ export class MealService {
     ]);
 
     if (mealData) {
-      const { image_key, ...mealWithoutKey } = mealData as any;
-      const image_url = image_key
-        ? await this.storage.getPresignedUrl(image_key, MEAL_BUCKET)
-        : null;
-      this.publishMealApproval({ ...mealWithoutKey, image_url } as Record<
-        string,
-        unknown
-      >).catch((err) =>
-        logger.error({ err, meal_id }, "Failed to publish meal for approval"),
+      this.publishMealApproval({ mealData } as Record<string, unknown>).catch(
+        (err) =>
+          logger.error({ err, meal_id }, "Failed to publish meal for approval"),
       );
     }
 

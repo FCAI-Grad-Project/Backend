@@ -136,6 +136,7 @@ services:
     command: server /data --console-address ":${MINIO_WEB_INTERFACE_PORT}"
     
     networks:
+      - project
       - internal
 
     volumes:

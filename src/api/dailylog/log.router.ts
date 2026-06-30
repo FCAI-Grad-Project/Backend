@@ -5,6 +5,7 @@ import { StatusCodes } from "http-status-codes";
 import { LogService } from "./log.service";
 import { db } from "../../lib/db";
 import { PrismaLogRepository } from "../../repositories/prisma/PrismaLogRepository";
+import { S3StorageService } from "../../lib/s3.adapter";
 import { AdaptationService } from "../goals/adaptation.service";
 import { PrismaAdaptationRepository } from "../../repositories/prisma/PrismaAdaptationRepository";
 import {
@@ -35,8 +36,10 @@ import { NotFoundError } from "../../errors/app.error";
 const adaptationService = new AdaptationService(
   new PrismaAdaptationRepository(db),
 );
-const log_service = new LogService(new PrismaLogRepository(db), (user_id) =>
-  adaptationService.maybe_adapt(user_id),
+const log_service = new LogService(
+  new PrismaLogRepository(db),
+  new S3StorageService(),
+  (user_id) => adaptationService.maybe_adapt(user_id),
 );
 const mealplan_repo = new PrismaMealPlanRepository(db);
 export const daily_log: Router = express.Router();

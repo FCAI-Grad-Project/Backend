@@ -14,14 +14,36 @@ import {
 } from "../../utils/equations";
 import type { ILogRepository, DateRangeFilter } from "../../repositories/interfaces/ILogRepository";
 import type { IGoalAdaptationFn } from "../../repositories/interfaces/IAdaptationRepository";
+import type { IStorageService } from "../../interfaces/IStorageService";
+import { MEAL_BUCKET } from "../../lib/s3";
 import { buildMeta } from "../../utils/paginate";
 import { resolveGrams, macrosForGrams } from "../../utils/nutrition";
 
 export class LogService {
   constructor(
     private repo: ILogRepository,
+    private storage: IStorageService,
     private adaptGoals: IGoalAdaptationFn,
   ) {}
+
+  // Replace each logged ingredient's `image_key`/`emoji` with a single
+  // ready-to-render `image_url`: presigned URL when an image exists, else the
+  // emoji string (or null).
+  private async transformLog<T extends { ingredients?: any[] }>(
+    log: T,
+  ): Promise<T> {
+    if (!log?.ingredients) return log;
+    const ingredients = await Promise.all(
+      log.ingredients.map(async (entry) => {
+        const { image_key, emoji, ...rest } = entry.ingredient ?? {};
+        const image_url = image_key
+          ? await this.storage.getPresignedUrl(image_key, MEAL_BUCKET)
+          : (emoji ?? null);
+        return { ...entry, ingredient: { ...rest, image_url } };
+      }),
+    );
+    return { ...log, ingredients };
+  }
 
   async get_log_from_to(
     user_id: string,
@@ -39,7 +61,7 @@ export class LogService {
       this.repo.countLogs(user_id, filter),
     ]);
     return {
-      data: logs,
+      data: await Promise.all(logs.map((l) => this.transformLog(l))),
       meta: buildMeta(page, limit, total),
     };
   }
@@ -48,7 +70,7 @@ export class LogService {
     const log = await this.repo.findLog(user_id, new Date(date));
     if (!log)
       throw new NotFoundError(`no log for user ${user_id} with date ${date}`);
-    return log;
+    return this.transformLog(log);
   }
 
   async add_meal_to_log(

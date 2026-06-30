@@ -41,6 +41,7 @@ const LOG_SELECTS = {
         select: {
           name: true,
           image_key: true,
+          emoji: true,
           calories_per_100g: true,
           protein_per_100g: true,
           carbs_per_100g: true,

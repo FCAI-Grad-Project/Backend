@@ -116,9 +116,8 @@ export class MealService {
     ]);
 
     if (mealData) {
-      this.publishMealApproval({ mealData } as Record<string, unknown>).catch(
-        (err) =>
-          logger.error({ err, meal_id }, "Failed to publish meal for approval"),
+      this.publishMealApproval(mealData).catch((err) =>
+        logger.error({ err, meal_id }, "Failed to publish meal for approval"),
       );
     }
 

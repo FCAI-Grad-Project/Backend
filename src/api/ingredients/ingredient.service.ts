@@ -16,6 +16,25 @@ import { StatusCodes } from "http-status-codes";
 import { MEAL_BUCKET } from "../../lib/s3";
 import { buildMeta } from "../../utils/paginate";
 
+const MASS_OPTIONS = [
+  { unit: "g",  label: "Grams (g)",      gram_weight: 1       },
+  { unit: "kg", label: "Kilograms (kg)", gram_weight: 1000    },
+  { unit: "oz", label: "Ounces (oz)",    gram_weight: 28.3495 },
+  { unit: "lb", label: "Pounds (lb)",    gram_weight: 453.592 },
+];
+
+function buildServingOptions(portions: { id: string; unit: string; gram_weight: number }[]) {
+  return [
+    ...MASS_OPTIONS,
+    ...portions.map((p) => ({
+      id:          p.id,
+      unit:        p.unit,
+      label:       `${p.unit} (${Math.round(p.gram_weight)} g)`,
+      gram_weight: p.gram_weight,
+    })),
+  ];
+}
+
 export class IngredientService {
   constructor(
     private repo: IIngredientRepository,
@@ -27,7 +46,9 @@ export class IngredientService {
     if (!ingredient) {
       throw new NotFoundError(`ingredient with id: ${id} were not found`);
     }
-    return this.storage.addImageURL(ingredient, MEAL_BUCKET);
+    const { portions, ...rest } = ingredient as typeof ingredient & { portions?: { id: string; unit: string; gram_weight: number }[] };
+    const withImage = await this.storage.addImageURL(rest as any, MEAL_BUCKET);
+    return { ...withImage, serving_options: buildServingOptions(portions ?? []) };
   }
 
   async get_ingredient_by_barcode(barcode: string) {
@@ -35,7 +56,9 @@ export class IngredientService {
     if (!ingredient) {
       throw new NotFoundError(`no product found for barcode: ${barcode}`);
     }
-    return this.storage.addImageURL(ingredient, MEAL_BUCKET);
+    const { portions, ...rest } = ingredient as typeof ingredient & { portions?: { id: string; unit: string; gram_weight: number }[] };
+    const withImage = await this.storage.addImageURL(rest as any, MEAL_BUCKET);
+    return { ...withImage, serving_options: buildServingOptions(portions ?? []) };
   }
 
   async get_ingredients(

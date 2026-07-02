@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { MASS_UNIT_TO_GRAMS, PORTION_UNITS } from "../../utils/nutrition";
 
 /** YYYY-MM-DD date string, validated and coerced */
 const DateParam = z
@@ -112,27 +111,23 @@ export const UpdateMealEntryBody = z
 // ---------------------------------------------
 
 /**
- * Supported units for ingredient logging: universal mass units (converted by a
- * fixed factor) plus ingredient-dependent portion units (require a portion).
- */
-const IngredientUnit = z.enum([
-  ...(Object.keys(MASS_UNIT_TO_GRAMS) as [string, ...string[]]),
-  ...PORTION_UNITS,
-]);
-
-/**
  * POST /daily-logs/:date/ingredients
- * Log a raw ingredient by quantity and unit.
+ * Log a raw ingredient by quantity and unit string, or by portion_id.
  */
-export const AddIngredientEntryBody = z.object({
-  ingredient_id: Cuid,
-  type: MealType,
-  quantity: z
-    .number({ error: "Quantity must be a number" })
-    .positive("Quantity must be greater than 0")
-    .max(10_000, "Quantity seems too large"),
-  unit: IngredientUnit,
-});
+export const AddIngredientEntryBody = z
+  .object({
+    ingredient_id: Cuid,
+    type: MealType,
+    quantity: z
+      .number({ error: "Quantity must be a number" })
+      .positive("Quantity must be greater than 0")
+      .max(10_000, "Quantity seems too large"),
+    unit: z.string().min(1).max(100).optional(),
+    portion_id: Cuid.optional(),
+  })
+  .refine((d) => d.unit || d.portion_id, {
+    message: "Provide either unit or portion_id",
+  });
 
 /**
  * PATCH /daily-logs/:date/ingredients/:entryId
@@ -145,7 +140,8 @@ export const UpdateIngredientEntryBody = z
       .positive("Quantity must be greater than 0")
       .max(10_000, "Quantity seems too large")
       .optional(),
-    unit: IngredientUnit.optional(),
+    unit: z.string().min(1).max(100).optional(),
+    portion_id: Cuid.optional(),
     image_key: z.string().nullable().optional(),
   })
   .refine((data) => Object.values(data).some((v) => v !== undefined), {

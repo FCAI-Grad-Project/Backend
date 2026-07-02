@@ -66,6 +66,15 @@ interface ProductEntry extends IngredientEntry {
   brand: string | null;
 }
 
+interface EgyptianDishEntry extends IngredientEntry {
+  base_unit_weight?: number;
+}
+
+interface FNDDSEntry extends IngredientEntry {
+  base_unit_weight?: number;
+  portions?: { unit: string; gram_weight: number }[];
+}
+
 const BATCH = 500;
 
 async function insertInBatches<T extends object>(
@@ -410,6 +419,110 @@ async function main() {
     fiber_per_100g: item.fiber_per_100g,
     created_by: admin.id,
   }));
+
+  // ----------------------------------------------------------------
+  // 7. EGYPTIAN DISHES
+  // ----------------------------------------------------------------
+  const egyptianDishesRaw: EgyptianDishEntry[] = JSON.parse(
+    fs.readFileSync(path.resolve("data", "egyptian_dishes.json"), "utf-8"),
+  );
+  await insertInBatches("egyptian_dishes.json", egyptianDishesRaw, (item) => ({
+    name: item.name,
+    emoji: item.emoji ?? null,
+    ingredient_type_id: typeMap[item.ingredient_type] ?? typeMap["Grain"],
+    calories_per_100g: item.calories_per_100g,
+    protein_per_100g: item.protein_per_100g,
+    fat_per_100g: item.fat_per_100g,
+    carbs_per_100g: item.carbs_per_100g,
+    fiber_per_100g: item.fiber_per_100g,
+    created_by: admin.id,
+  }));
+
+  // ----------------------------------------------------------------
+  // 7b. FNDDS SURVEY FOODS + PORTIONS (from cleaned file)
+  // ----------------------------------------------------------------
+  const fnddsPath = path.resolve("data", "CleanSurveyDownload.json");
+  if (fs.existsSync(fnddsPath)) {
+    const fnddsEntries: FNDDSEntry[] = JSON.parse(
+      fs.readFileSync(fnddsPath, "utf-8"),
+    );
+
+    await insertInBatches("CleanSurveyDownload.json", fnddsEntries, (item) => ({
+      name: item.name,
+      emoji: null,
+      ingredient_type_id: typeMap[item.ingredient_type] ?? typeMap["Grain"],
+      calories_per_100g: item.calories_per_100g,
+      protein_per_100g: item.protein_per_100g,
+      fat_per_100g: item.fat_per_100g,
+      carbs_per_100g: item.carbs_per_100g,
+      fiber_per_100g: item.fiber_per_100g,
+      created_by: admin.id,
+    }));
+
+    // Seed portions into IngredientPortion table
+    console.log("🌱 Seeding ingredient portions...");
+    const allIngs = await prisma.ingredient.findMany({ select: { id: true, name: true } });
+    const nameToIngId = new Map(allIngs.map((i) => [i.name, i.id]));
+
+    const portionData: { ingredient_id: string; unit: string; gram_weight: number }[] = [];
+    for (const item of fnddsEntries) {
+      if (!item.portions?.length) continue;
+      const ingredient_id = nameToIngId.get(item.name);
+      if (!ingredient_id) continue;
+      for (const p of item.portions) {
+        portionData.push({ ingredient_id, unit: p.unit, gram_weight: p.gram_weight });
+      }
+    }
+
+    let portionsInserted = 0;
+    for (let i = 0; i < portionData.length; i += BATCH) {
+      const chunk = portionData.slice(i, i + BATCH);
+      const result = await prisma.ingredientPortion.createMany({ data: chunk, skipDuplicates: true });
+      portionsInserted += result.count;
+      process.stdout.write(`  portions: ${i + chunk.length}/${portionData.length}\r`);
+    }
+    console.log(`✅ ${portionsInserted} portions inserted         `);
+  }
+
+  // ----------------------------------------------------------------
+  // 7c. TYPE-BASED DEFAULT PORTIONS for ingredients without any portions
+  // ----------------------------------------------------------------
+  const TYPE_DEFAULT_PORTIONS: Record<string, { unit: string; gram_weight: number }[]> = {
+    "Dairy":        [{ unit: "1 Teaspoon",    gram_weight: 5    },
+                     { unit: "1 Tablespoon",   gram_weight: 15   },
+                     { unit: "1 Cup",          gram_weight: 240  }],
+    "Fat & Oil":    [{ unit: "1 Teaspoon",    gram_weight: 4.5  },
+                     { unit: "1 Tablespoon",   gram_weight: 13.5 }],
+    "Spice & Herb": [{ unit: "1 Teaspoon",    gram_weight: 2.5  },
+                     { unit: "1 Tablespoon",   gram_weight: 7    }],
+    "Condiment":    [{ unit: "1 Tablespoon",  gram_weight: 15   }],
+    "Beverage":     [{ unit: "1 Cup",         gram_weight: 240  },
+                     { unit: "1 Fluid Ounce", gram_weight: 29.5 }],
+    "Grain":        [{ unit: "1 Cup",         gram_weight: 130  },
+                     { unit: "1 Slice",       gram_weight: 30   }],
+    "Fruit":        [{ unit: "each",          gram_weight: 150  },
+                     { unit: "1 Cup",         gram_weight: 150  }],
+    "Vegetable":    [{ unit: "1 Cup",         gram_weight: 100  }],
+  };
+
+  console.log("🌱 Seeding type-based default portions...");
+  const uncoveredIngs = (await prisma.ingredient.findMany({
+    where: { portions: { none: {} } },
+    select: { id: true, type: { select: { name: true } } },
+  })) as { id: string; type: { name: string } }[];
+
+  const defaultPortionData = uncoveredIngs.flatMap((ing) => {
+    const defaults = TYPE_DEFAULT_PORTIONS[ing.type.name] ?? [];
+    return defaults.map((p) => ({ ingredient_id: ing.id, unit: p.unit, gram_weight: p.gram_weight }));
+  });
+
+  let defaultPortionsInserted = 0;
+  for (let i = 0; i < defaultPortionData.length; i += BATCH) {
+    const chunk = defaultPortionData.slice(i, i + BATCH);
+    const result = await prisma.ingredientPortion.createMany({ data: chunk, skipDuplicates: true });
+    defaultPortionsInserted += result.count;
+  }
+  console.log(`✅ ${defaultPortionsInserted} default portions seeded for ${uncoveredIngs.length} uncovered ingredients`);
 
   // ----------------------------------------------------------------
   // 8. MEAL RECIPES (from JSON file)

@@ -108,6 +108,18 @@
     "base_unit_weight": 100
   },
   {
+    "barcode": "6223000350157",
+    "name": "Bekhero full cream milk",
+    "brand": "Juhayna",
+    "ingredient_type": "Dairy",
+    "calories_per_100g": 57,
+    "protein_per_100g": 3,
+    "fat_per_100g": 3,
+    "carbs_per_100g": 4.5,
+    "fiber_per_100g": 0,
+    "base_unit_weight": 100
+  },
+  {
     "barcode": "6223000083758",
     "name": "BIRELL",
     "brand": "Birell",

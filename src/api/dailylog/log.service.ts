@@ -17,7 +17,7 @@ import type { IGoalAdaptationFn } from "../../repositories/interfaces/IAdaptatio
 import type { IStorageService } from "../../interfaces/IStorageService";
 import { MEAL_BUCKET } from "../../lib/s3";
 import { buildMeta } from "../../utils/paginate";
-import { resolveGrams, macrosForGrams } from "../../utils/nutrition";
+import { resolveGrams, resolveGramsById, macrosForGrams } from "../../utils/nutrition";
 
 export class LogService {
   constructor(
@@ -178,11 +178,20 @@ export class LogService {
     );
     if (!ingredient) throw new NotFoundError("Ingredient not found");
 
-    const grams = resolveGrams(
-      ingredient_entry.quantity,
-      ingredient_entry.unit,
-      ingredient,
-    );
+    let grams: number;
+    let unit: string;
+    if (ingredient_entry.portion_id) {
+      const resolved = resolveGramsById(
+        ingredient_entry.quantity,
+        ingredient_entry.portion_id,
+        ingredient,
+      );
+      grams = resolved.grams;
+      unit = resolved.unit;
+    } else {
+      unit = ingredient_entry.unit!;
+      grams = resolveGrams(ingredient_entry.quantity, unit, ingredient);
+    }
 
     const macros = macrosForGrams(ingredient, grams);
     const delta = {
@@ -199,7 +208,7 @@ export class LogService {
         ingredient_id: ingredient_entry.ingredient_id,
         type: ingredient_entry.type,
         quantity: ingredient_entry.quantity,
-        unit: ingredient_entry.unit,
+        unit,
       },
       delta,
     );
@@ -222,9 +231,18 @@ export class LogService {
     const ing = existing.ingredient!;
     const old_grams = resolveGrams(existing.quantity, existing.unit, ing);
     const new_quantity = ingredient_entry.quantity ?? existing.quantity;
-    const new_unit = ingredient_entry.unit ?? existing.unit;
     const new_type = ingredient_entry.type ?? existing.type;
-    const new_grams = resolveGrams(new_quantity, new_unit, ing);
+
+    let new_unit: string;
+    let new_grams: number;
+    if (ingredient_entry.portion_id) {
+      const resolved = resolveGramsById(new_quantity, ingredient_entry.portion_id, ing);
+      new_unit = resolved.unit;
+      new_grams = resolved.grams;
+    } else {
+      new_unit = ingredient_entry.unit ?? existing.unit;
+      new_grams = resolveGrams(new_quantity, new_unit, ing);
+    }
 
     const oldMacros = macrosForGrams(ing, old_grams);
     const newMacros = macrosForGrams(ing, new_grams);

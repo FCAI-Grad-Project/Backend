@@ -33,6 +33,7 @@ export const PORTION_UNITS = [
 export type PortionUnit = (typeof PORTION_UNITS)[number];
 
 export interface PortionLike {
+  id?: string;
   unit: string;
   gram_weight: number;
 }
@@ -61,9 +62,23 @@ export function resolveGrams(
   const portion = ingredient.portions?.find((p) => p.unit === unit);
   if (portion) return quantity * portion.gram_weight;
 
+  const VOLUME_DEFAULTS: Record<string, number> = { ml: 1, l: 1000 };
+  const volFactor = VOLUME_DEFAULTS[unit];
+  if (volFactor !== undefined) return quantity * volFactor;
+
   throw new BadRequestError(
     `No "${unit}" portion is defined for this ingredient`,
   );
+}
+
+export function resolveGramsById(
+  quantity: number,
+  portion_id: string,
+  ingredient: IngredientWeightInfo,
+): { grams: number; unit: string } {
+  const p = ingredient.portions?.find((port) => port.id === portion_id);
+  if (!p) throw new BadRequestError("Portion not found for this ingredient");
+  return { grams: quantity * p.gram_weight, unit: p.unit };
 }
 
 export interface Macros100g {

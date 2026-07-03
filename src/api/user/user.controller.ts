@@ -209,6 +209,15 @@ export class UserController {
       ...(goal_ml !== undefined && { water_goal_ml: goal_ml }),
       ...(cup_size_ml !== undefined && { water_cup_size_ml: cup_size_ml }),
     });
+
+    this.notifications
+      .publish_reminder_preferences(userId)
+      .catch((err) =>
+        logger.error(
+          `Failed to publish reminder preferences for ${userId}: ${err}`,
+        ),
+      );
+
     return sendSuccess<settingsDto.WaterSettingsResponse>({
       res,
       statusCode: StatusCodes.OK,

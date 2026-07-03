@@ -136,6 +136,8 @@ export class PrismaUserRepository implements IUserRepository {
                 lunch_time: true,
                 dinner_time: true,
                 water_reminder_enabled: true,
+                water_goal_ml: true,
+                water_cup_size_ml: true,
               },
             },
           },

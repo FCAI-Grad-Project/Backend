@@ -297,6 +297,17 @@ describe("POST /users/me/allergies", () => {
       .send({ allergy_id: gluten_id });
     expect(status).toBe(StatusCodes.UNAUTHORIZED);
   });
+
+  it("404: non-existent allergy_id returns not found, not a raw FK error", async () => {
+    const { status, body } = await request(app)
+      .post(`${BASE}/me/allergies`)
+      .set(authHeader(user_token))
+      .send({ allergy_id: "clnonexistentallergyid" });
+
+    expect(status).toBe(StatusCodes.NOT_FOUND);
+    expect(body.success).toBeFalse();
+    expect(body.message).toContain("clnonexistentallergyid");
+  });
 });
 
 // --- DELETE /me/allergies/:allergy_id -----------------------------------------

@@ -61,6 +61,10 @@ export class PrismaUserRepository implements IUserRepository {
     });
   }
 
+  findAllergyById(allergy_id: string) {
+    return this.db.allergy.findUnique({ where: { id: allergy_id } });
+  }
+
   async addAllergy(user_id: string, allergy_id: string, severity?: string) {
     return this.db.userAllergy.create({
       data: {

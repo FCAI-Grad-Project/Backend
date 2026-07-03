@@ -252,6 +252,16 @@ export class UserController {
 
   addAllergies = async (req: Request, res: Response) => {
       const payload: allergiesDto.AddAllergyRequest = req.body;
+      const existingAllergy = await this.userRepo.findAllergyById(
+        payload.allergy_id,
+      );
+      if (!existingAllergy) {
+        return sendError({
+          res,
+          statusCode: StatusCodes.NOT_FOUND,
+          message: `Allergy with id ${payload.allergy_id} was not found`,
+        });
+      }
       const allergy = await this.userRepo.addAllergy(
         req.user!.id,
         payload.allergy_id,

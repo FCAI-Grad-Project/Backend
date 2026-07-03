@@ -13,7 +13,10 @@ export function handlePrismaError(
     case "P2025":
       return new AppError("Record not found", 404);
     case "P2003":
-      return new AppError("Foreign key constraint failed", 400);
+      return new AppError(
+        `Foreign key constraint failed on field: ${error.meta?.field_name}`,
+        400,
+      );
     case "P2014":
       return new AppError("Invalid relation", 400);
     default:

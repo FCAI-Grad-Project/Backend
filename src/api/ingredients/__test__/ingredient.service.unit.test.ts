@@ -37,6 +37,7 @@ function makeMockRepo(): IIngredientRepository {
     deleteFavorite: mock(async () => undefined),
     getHistory: mock(async () => []),
     countHistory: mock(async () => 0),
+    getRecentDistinct: mock(async () => []),
     getOwnerId: mock(async () => null),
     findPortions: mock(async () => []),
     findPortionById: mock(async () => null),

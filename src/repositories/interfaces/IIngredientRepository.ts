@@ -54,6 +54,7 @@ export interface IIngredientRepository {
   deleteFavorite(user_id: string, ingredient_id: string): Promise<void>;
   getHistory(user_id: string, skip: number, take: number): Promise<IngredientHistoryEntry[]>;
   countHistory(user_id: string): Promise<number>;
+  getRecentDistinct(user_id: string, limit: number): Promise<Array<IngredientWithType & { last_used: Date }>>;
   getOwnerId(id: string): Promise<string | null | undefined>;
 
   // Portions (measurable units per ingredient)

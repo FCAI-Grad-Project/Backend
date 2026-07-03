@@ -5,7 +5,7 @@ import type {
   CreatePortionInput,
   UpdatePortionInput,
 } from "../../models/DTOs/ingredient.types";
-import type { IIngredientRepository } from "../interfaces/IIngredientRepository";
+import type { IIngredientRepository, IngredientWithType } from "../interfaces/IIngredientRepository";
 
 export class PrismaIngredientRepository implements IIngredientRepository {
   constructor(private db: PrismaClient) {}
@@ -29,11 +29,40 @@ export class PrismaIngredientRepository implements IIngredientRepository {
     take: number;
     search?: string;
     type?: string;
-  }) {
+  }): Promise<IngredientWithType[]> {
+    if (params.search) {
+      const THRESHOLD = 0.15;
+      if (params.type) {
+        const typePattern = `%${params.type}%`;
+        return this.db.$queryRaw<IngredientWithType[]>`
+          SELECT i.*,
+            row_to_json(it.*) AS type,
+            COALESCE(json_agg(ip.*) FILTER (WHERE ip.id IS NOT NULL), '[]') AS portions
+          FROM "Ingredient" i
+          JOIN "IngredientType" it ON i.ingredient_type_id = it.id
+          LEFT JOIN "IngredientPortion" ip ON ip.ingredient_id = i.id
+          WHERE word_similarity(${params.search}, i.name) > ${THRESHOLD}
+            AND it.name ILIKE ${typePattern}
+          GROUP BY i.id, it.id
+          ORDER BY word_similarity(${params.search}, i.name) DESC
+          LIMIT ${params.take} OFFSET ${params.skip}
+        `;
+      }
+      return this.db.$queryRaw<IngredientWithType[]>`
+        SELECT i.*,
+          row_to_json(it.*) AS type,
+          COALESCE(json_agg(ip.*) FILTER (WHERE ip.id IS NOT NULL), '[]') AS portions
+        FROM "Ingredient" i
+        JOIN "IngredientType" it ON i.ingredient_type_id = it.id
+        LEFT JOIN "IngredientPortion" ip ON ip.ingredient_id = i.id
+        WHERE word_similarity(${params.search}, i.name) > ${THRESHOLD}
+        GROUP BY i.id, it.id
+        ORDER BY word_similarity(${params.search}, i.name) DESC
+        LIMIT ${params.take} OFFSET ${params.skip}
+      `;
+    }
+
     const where: Prisma.IngredientWhereInput = {
-      ...(params.search && {
-        name: { contains: params.search, mode: "insensitive" },
-      }),
       ...(params.type && {
         type: { name: { contains: params.type, mode: "insensitive" } },
       }),
@@ -46,11 +75,29 @@ export class PrismaIngredientRepository implements IIngredientRepository {
     });
   }
 
-  count(params: { search?: string; type?: string }): Promise<number> {
+  async count(params: { search?: string; type?: string }): Promise<number> {
+    if (params.search) {
+      const THRESHOLD = 0.15;
+      if (params.type) {
+        const typePattern = `%${params.type}%`;
+        const result = await this.db.$queryRaw<[{ count: bigint }]>`
+          SELECT COUNT(*) AS count
+          FROM "Ingredient" i
+          JOIN "IngredientType" it ON i.ingredient_type_id = it.id
+          WHERE word_similarity(${params.search}, i.name) > ${THRESHOLD}
+            AND it.name ILIKE ${typePattern}
+        `;
+        return Number(result[0].count);
+      }
+      const result = await this.db.$queryRaw<[{ count: bigint }]>`
+        SELECT COUNT(*) AS count
+        FROM "Ingredient" i
+        WHERE word_similarity(${params.search}, i.name) > ${THRESHOLD}
+      `;
+      return Number(result[0].count);
+    }
+
     const where: Prisma.IngredientWhereInput = {
-      ...(params.search && {
-        name: { contains: params.search, mode: "insensitive" },
-      }),
       ...(params.type && {
         type: { name: { contains: params.type, mode: "insensitive" } },
       }),
@@ -175,6 +222,32 @@ export class PrismaIngredientRepository implements IIngredientRepository {
     await this.db.favoriteIngredient.delete({
       where: { user_id_ingredient_id: { user_id, ingredient_id } },
     });
+  }
+
+  getRecentDistinct(user_id: string, limit: number): Promise<Array<IngredientWithType & { last_used: Date }>> {
+    return this.db.$queryRaw<Array<IngredientWithType & { last_used: Date }>>`
+      WITH latest_logs AS (
+        SELECT DISTINCT ON (dli.ingredient_id)
+          dli.ingredient_id,
+          dl.date AS last_used
+        FROM "DailyLogIngredient" dli
+        JOIN "DailyLog" dl ON dli.daily_log_id = dl.id
+        WHERE dl.user_id = ${user_id}
+        ORDER BY dli.ingredient_id, dl.date DESC
+      )
+      SELECT
+        i.*,
+        row_to_json(it.*) AS type,
+        COALESCE(json_agg(ip.*) FILTER (WHERE ip.id IS NOT NULL), '[]') AS portions,
+        ll.last_used
+      FROM latest_logs ll
+      JOIN "Ingredient" i ON i.id = ll.ingredient_id
+      JOIN "IngredientType" it ON i.ingredient_type_id = it.id
+      LEFT JOIN "IngredientPortion" ip ON ip.ingredient_id = i.id
+      GROUP BY i.id, it.id, ll.last_used
+      ORDER BY ll.last_used DESC
+      LIMIT ${limit}
+    `;
   }
 
   getHistory(user_id: string, skip: number, take: number) {

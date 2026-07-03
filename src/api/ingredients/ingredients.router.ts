@@ -160,6 +160,17 @@ ingredients_router.delete(
   },
 );
 
+ingredients_router.get(
+  "/recent",
+  auth_middleware,
+  validateRequest(PaginationSchema, "query"),
+  async (req: Request, res) => {
+    const { limit } = req.parsed.query as PaginationType;
+    const data = await ing_service.get_recent_ingredients(req.user!.id, limit);
+    return sendSuccess({ res, statusCode: StatusCodes.OK, data });
+  },
+);
+
 ingredients_router.get("/barcode/:barcode", async (req, res) => {
   const barcode = req.params.barcode;
   const ingredient = await ing_service.get_ingredient_by_barcode(barcode);

@@ -224,6 +224,16 @@ export class IngredientService {
     await this.repo.deletePortion(portion_id);
   }
 
+  async get_recent_ingredients(user_id: string, limit: number = 10) {
+    const ingredients = await this.repo.getRecentDistinct(user_id, limit);
+    return Promise.all(
+      ingredients.map(async ({ last_used, ...ing }) => ({
+        ...(await this.storage.addImageURL(ing as any, MEAL_BUCKET)),
+        last_used,
+      })),
+    );
+  }
+
   async get_users_history(
     user_id: string,
     page: number = 1,

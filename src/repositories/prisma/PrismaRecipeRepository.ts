@@ -147,8 +147,8 @@ export class PrismaRecipeRepository implements IRecipeRepository {
 
     for (const name of allergenNames) {
       switch (name) {
-        case "Dairy":     conditions.push({ ingredient_type: { name: "Dairy" } }); break;
-        case "Gluten":    conditions.push({ ingredient_type: { name: "Grain" } }); break;
+        case "Dairy":     conditions.push({ type: { name: "Dairy" } }); break;
+        case "Gluten":    conditions.push({ type: { name: "Grain" } }); break;
         case "Eggs":      conditions.push({ name: { contains: "egg",    mode: "insensitive" } }); break;
         case "Peanuts":   conditions.push({ name: { contains: "peanut", mode: "insensitive" } }); break;
         case "Nuts":

@@ -221,10 +221,10 @@ export class PrismaMealPlanRepository implements IMealPlanRepository {
     for (const name of allergenNames) {
       switch (name) {
         case "Dairy":
-          conditions.push({ ingredient_type: { name: "Dairy" } });
+          conditions.push({ type: { name: "Dairy" } });
           break;
         case "Gluten":
-          conditions.push({ ingredient_type: { name: "Grain" } });
+          conditions.push({ type: { name: "Grain" } });
           break;
         case "Eggs":
           conditions.push({ name: { contains: "egg", mode: "insensitive" } });

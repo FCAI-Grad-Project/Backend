@@ -1273,7 +1273,14 @@
     "carbs_per_100g": 2,
     "fiber_per_100g": 0,
     "base_unit_weight": 60,
-    "emoji": "🥚"
+    "emoji": "🥚",
+    "portions": [
+      {
+        "unit": "pcs",
+        "label": "Egg Equivalent",
+        "gram_weight": 60
+      }
+    ]
   },
   {
     "name": "Powder Egg Substitute",
@@ -1295,7 +1302,14 @@
     "carbs_per_100g": 1.45,
     "fiber_per_100g": 0,
     "base_unit_weight": 70,
-    "emoji": "🦆"
+    "emoji": "🦆",
+    "portions": [
+      {
+        "unit": "pcs",
+        "label": "Egg",
+        "gram_weight": 70
+      }
+    ]
   },
   {
     "name": "Goose Egg, Raw",
@@ -1306,7 +1320,14 @@
     "carbs_per_100g": 1.35,
     "fiber_per_100g": 0,
     "base_unit_weight": 144,
-    "emoji": "🥚"
+    "emoji": "🥚",
+    "portions": [
+      {
+        "unit": "pcs",
+        "label": "Egg",
+        "gram_weight": 144
+      }
+    ]
   },
   {
     "name": "Quail Egg, Raw",
@@ -1317,7 +1338,14 @@
     "carbs_per_100g": 0.41,
     "fiber_per_100g": 0,
     "base_unit_weight": 9,
-    "emoji": "🐦"
+    "emoji": "🐦",
+    "portions": [
+      {
+        "unit": "pcs",
+        "label": "Egg",
+        "gram_weight": 9
+      }
+    ]
   },
   {
     "name": "Turkey Egg, Raw",
@@ -1328,7 +1356,14 @@
     "carbs_per_100g": 1.15,
     "fiber_per_100g": 0,
     "base_unit_weight": 79,
-    "emoji": "🦃"
+    "emoji": "🦃",
+    "portions": [
+      {
+        "unit": "pcs",
+        "label": "Egg",
+        "gram_weight": 79
+      }
+    ]
   },
   {
     "name": "White Egg, Dried",
@@ -1350,7 +1385,14 @@
     "carbs_per_100g": 0.73,
     "fiber_per_100g": 0,
     "base_unit_weight": 33,
-    "emoji": "🥚"
+    "emoji": "🥚",
+    "portions": [
+      {
+        "unit": "pcs",
+        "label": "Egg White",
+        "gram_weight": 33
+      }
+    ]
   },
   {
     "name": "Fried Egg",
@@ -1361,7 +1403,14 @@
     "carbs_per_100g": 0.83,
     "fiber_per_100g": 0,
     "base_unit_weight": 46,
-    "emoji": "🥚"
+    "emoji": "🥚",
+    "portions": [
+      {
+        "unit": "pcs",
+        "label": "Large Egg",
+        "gram_weight": 46
+      }
+    ]
   },
   {
     "name": "Hard-boiled Egg",
@@ -1372,7 +1421,14 @@
     "carbs_per_100g": 1.12,
     "fiber_per_100g": 0,
     "base_unit_weight": 136,
-    "emoji": "🥚"
+    "emoji": "🥚",
+    "portions": [
+      {
+        "unit": "pcs",
+        "label": "Large Egg",
+        "gram_weight": 50
+      }
+    ]
   },
   {
     "name": "Omelet Egg",
@@ -1383,7 +1439,14 @@
     "carbs_per_100g": 0.64,
     "fiber_per_100g": 0,
     "base_unit_weight": 15,
-    "emoji": "🥚"
+    "emoji": "🥚",
+    "portions": [
+      {
+        "unit": "pcs",
+        "label": "Large Egg",
+        "gram_weight": 50
+      }
+    ]
   },
   {
     "name": "Poached Egg",
@@ -1394,7 +1457,14 @@
     "carbs_per_100g": 0.71,
     "fiber_per_100g": 0,
     "base_unit_weight": 50,
-    "emoji": "🥚"
+    "emoji": "🥚",
+    "portions": [
+      {
+        "unit": "pcs",
+        "label": "Large Egg",
+        "gram_weight": 50
+      }
+    ]
   },
   {
     "name": "Scrambled Egg",
@@ -1405,7 +1475,14 @@
     "carbs_per_100g": 1.61,
     "fiber_per_100g": 0,
     "base_unit_weight": 61,
-    "emoji": "🥚"
+    "emoji": "🥚",
+    "portions": [
+      {
+        "unit": "pcs",
+        "label": "Large Egg",
+        "gram_weight": 61
+      }
+    ]
   },
   {
     "name": "Dried Egg",
@@ -1456,7 +1533,14 @@
     "carbs_per_100g": 3.59,
     "fiber_per_100g": 0,
     "base_unit_weight": 17,
-    "emoji": "🥚"
+    "emoji": "🥚",
+    "portions": [
+      {
+        "unit": "pcs",
+        "label": "Egg Yolk",
+        "gram_weight": 17
+      }
+    ]
   },
   {
     "name": "Eggnog",
@@ -1478,7 +1562,14 @@
     "carbs_per_100g": 7.5,
     "fiber_per_100g": 0,
     "base_unit_weight": 28.35,
-    "emoji": "🥚"
+    "emoji": "🥚",
+    "portions": [
+      {
+        "unit": "pcs",
+        "label": "Serving",
+        "gram_weight": 28.35
+      }
+    ]
   },
   {
     "name": "No Sugar Added Fat Free Ice Cream, Flavors Other Than Chocolate",

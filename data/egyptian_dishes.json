@@ -460,5 +460,90 @@
     "fiber_per_100g": 0.9,
     "base_unit_weight": 150,
     "emoji": "🫓"
+  },
+  {
+    "name": "Mahshi, Mixed (Stuffed Vegetables, Rice & Beef)",
+    "ingredient_type": "Vegetable",
+    "calories_per_100g": 100,
+    "protein_per_100g": 5.0,
+    "fat_per_100g": 4.0,
+    "carbs_per_100g": 12.0,
+    "fiber_per_100g": 1.3,
+    "base_unit_weight": 80,
+    "emoji": "🥬",
+    "portions": [
+      { "unit": "pcs", "label": "Piece", "gram_weight": 80 },
+      { "unit": "cup", "label": "Cup", "gram_weight": 150 }
+    ]
+  },
+  {
+    "name": "Saj Bread",
+    "ingredient_type": "Grain",
+    "calories_per_100g": 275,
+    "protein_per_100g": 9.0,
+    "fat_per_100g": 3.0,
+    "carbs_per_100g": 53.0,
+    "fiber_per_100g": 2.5,
+    "base_unit_weight": 150,
+    "emoji": "🫓",
+    "portions": [
+      { "unit": "pcs", "label": "Piece", "gram_weight": 150 }
+    ]
+  },
+  {
+    "name": "Zabady (Egyptian Yogurt)",
+    "ingredient_type": "Dairy",
+    "calories_per_100g": 61,
+    "protein_per_100g": 3.5,
+    "fat_per_100g": 3.3,
+    "carbs_per_100g": 4.7,
+    "fiber_per_100g": 0,
+    "base_unit_weight": 170,
+    "emoji": "🥣",
+    "portions": [
+      { "unit": "cup", "label": "Cup", "gram_weight": 170 }
+    ]
+  },
+  {
+    "name": "Ro2a3 (Thin Egyptian Flatbread)",
+    "ingredient_type": "Grain",
+    "calories_per_100g": 350,
+    "protein_per_100g": 10.0,
+    "fat_per_100g": 4.0,
+    "carbs_per_100g": 68.0,
+    "fiber_per_100g": 3.0,
+    "base_unit_weight": 25,
+    "emoji": "🫓",
+    "portions": [
+      { "unit": "pcs", "label": "Piece", "gram_weight": 25 }
+    ]
+  },
+  {
+    "name": "Qarakeesh (Egyptian Crisp Bread Rusk)",
+    "ingredient_type": "Grain",
+    "calories_per_100g": 400,
+    "protein_per_100g": 11.0,
+    "fat_per_100g": 6.0,
+    "carbs_per_100g": 75.0,
+    "fiber_per_100g": 3.0,
+    "base_unit_weight": 20,
+    "emoji": "🍞",
+    "portions": [
+      { "unit": "pcs", "label": "Piece", "gram_weight": 20 }
+    ]
+  },
+  {
+    "name": "Aljwain Paratha (Homemade)",
+    "ingredient_type": "Grain",
+    "calories_per_100g": 310,
+    "protein_per_100g": 7.0,
+    "fat_per_100g": 14.0,
+    "carbs_per_100g": 38.0,
+    "fiber_per_100g": 2.0,
+    "base_unit_weight": 70,
+    "emoji": "🫓",
+    "portions": [
+      { "unit": "pcs", "label": "Piece", "gram_weight": 70 }
+    ]
   }
 ]

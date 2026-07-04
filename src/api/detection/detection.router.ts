@@ -12,8 +12,9 @@ import { PaginationSchema } from "../../models/DTOs/shared.types";
 
 export const detectionRouter: Router = express.Router();
 
-const detection_service = new DetectionService(
-  new PrismaDetectionRepository(db),
+export const detection_repo = new PrismaDetectionRepository(db);
+export const detection_service = new DetectionService(
+  detection_repo,
   new S3StorageService(),
   detectionPublisher,
 );

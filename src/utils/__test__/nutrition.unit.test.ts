@@ -31,6 +31,22 @@ describe("resolveGrams", () => {
     );
     expect(() => resolveGrams(1, "pcs", { portions: null })).toThrow();
   });
+
+  it("matches units case-insensitively and trims whitespace", () => {
+    const apple = { portions: [{ unit: "cup", gram_weight: 125 }] };
+    expect(resolveGrams(1, " Cup ", apple)).toBe(125);
+    expect(resolveGrams(1, "CUP", apple)).toBe(125);
+    expect(resolveGrams(1, " KG ", { portions: [] })).toBe(1000);
+  });
+
+  it("throws for ml/l when no matching portion exists (no more density=1 fallback)", () => {
+    expect(() => resolveGrams(100, "ml", { portions: [] })).toThrow(
+      /no "ml" portion/i,
+    );
+    expect(() => resolveGrams(1, "l", { portions: null })).toThrow(
+      /no "l" portion/i,
+    );
+  });
 });
 
 describe("macrosForGrams", () => {

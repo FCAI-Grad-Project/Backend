@@ -1,6 +1,7 @@
 import { get_amqp_channel } from "../lib/rabbitmq";
 import logger from "../utils/logger";
 import type { PrismaDetectionRepository } from "../repositories/prisma/PrismaDetectionRepository";
+import type { DetectionService } from "../api/detection/detection.service";
 
 
 const OUTPUT_QUEUE = "food_detection.results"; // ML succeeded
@@ -8,7 +9,7 @@ const FAILED_QUEUE = "food_detection.failed";  // ML errored
 
 interface DetectionResult {
   detection_id: string;
-  ml_response: unknown; 
+  ml_response: unknown;
 }
 
 interface DetectionFailed {
@@ -17,15 +18,17 @@ interface DetectionFailed {
 }
 
 export async function handleDetectionResult(
-  repo: PrismaDetectionRepository,
+  service: DetectionService,
   result: DetectionResult,
 ): Promise<boolean> {
-  const record = await repo.update_result({
-    id: result.detection_id,
-    status: "completed",
-    ml_response: result.ml_response as any,
-  });
-  return record !== null;
+  const outcome = await service.process_ml_result(result.detection_id, result.ml_response);
+  if (outcome.status === "invalid_response") {
+    logger.warn(
+      { detection_id: result.detection_id, error: outcome.error },
+      "ML response failed validation — detection marked failed",
+    );
+  }
+  return outcome.status !== "not_found";
 }
 
 export async function handleDetectionFailed(
@@ -46,6 +49,7 @@ export async function handleDetectionFailed(
 
 export async function startFoodDetectionConsumer(
   repo: PrismaDetectionRepository,
+  service: DetectionService,
 ): Promise<void> {
   const ch = await get_amqp_channel();
 
@@ -61,7 +65,7 @@ ch.prefetch(1);
     try {
       const result: DetectionResult = JSON.parse(msg.content.toString());
       if (!result.detection_id) throw new Error("Missing detection_id in result");
-      const found = await handleDetectionResult(repo, result);
+      const found = await handleDetectionResult(service, result);
       if (!found) {
         logger.warn({ detection_id: result.detection_id }, "Food detection record not found — stale or mismatched message, discarding");
       } else {

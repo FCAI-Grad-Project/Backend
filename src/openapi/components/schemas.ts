@@ -191,6 +191,7 @@ export const CreatePortionRequest = registry.register(
   "CreatePortionRequest",
   z.object({
     unit: z.string().min(1).max(30).openapi({ example: "pcs" }),
+    label: z.string().min(1).max(60).optional().openapi({ example: "Slice" }),
     gram_weight: z.number().positive().openapi({ example: 50 }),
   }).openapi("CreatePortionRequest"),
 );
@@ -199,6 +200,7 @@ export const UpdatePortionRequest = registry.register(
   "UpdatePortionRequest",
   z.object({
     unit: z.string().min(1).max(30).optional(),
+    label: z.string().min(1).max(60).optional().nullable(),
     gram_weight: z.number().positive().optional(),
   }).openapi("UpdatePortionRequest"),
 );

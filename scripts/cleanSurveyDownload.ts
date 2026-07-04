@@ -5,6 +5,7 @@
  */
 import fs from "fs";
 import path from "path";
+import { mapRawPortion, dedupePortions, type PortionUnit } from "./portionUnitMapper";
 
 // WWEIA category → Fitbite ingredient_type
 const CATEGORY_MAP: Record<string, string> = {
@@ -194,6 +195,12 @@ const seenNames = new Set<string>();
 const output: object[] = [];
 let skipped = 0;
 
+let totalRawPortions = 0;
+let totalMappedPortions = 0;
+const unitCounts: Record<PortionUnit, number> = {
+  cup: 0, tbsp: 0, tsp: 0, fl_oz: 0, ml: 0, l: 0, pcs: 0,
+};
+
 for (const food of foods) {
   const category = food.wweiaFoodCategory?.wweiaFoodCategoryDescription ?? "";
   const ingredient_type = CATEGORY_MAP[category];
@@ -212,7 +219,7 @@ for (const food of foods) {
   if (seenNames.has(name)) { skipped++; continue; }
   seenNames.add(name);
 
-  const portions = (food.foodPortions ?? [])
+  const rawPortions = (food.foodPortions ?? [])
     .filter(
       (p) =>
         p.gramWeight > 0 &&
@@ -221,10 +228,27 @@ for (const food of foods) {
     )
     .map((p) => ({ unit: p.portionDescription, gram_weight: p.gramWeight }));
 
-  const eachGrams = findEachGrams(food.description, portions);
-  if (eachGrams && !portions.find((p) => p.unit === "each")) {
-    portions.push({ unit: "each", gram_weight: eachGrams });
+  totalRawPortions += rawPortions.length;
+
+  const mapped = rawPortions
+    .map((p) => mapRawPortion(p.unit, p.gram_weight))
+    .filter((p): p is NonNullable<typeof p> => p !== null);
+
+  const portions = dedupePortions(mapped);
+
+  // Last-resort count-based fallback: only used when the mapping/dedup pass
+  // produced no "pcs" entry at all for this ingredient.
+  const eachGrams = findEachGrams(food.description, rawPortions);
+  if (eachGrams && !portions.find((p) => p.unit === "pcs")) {
+    portions.push({
+      unit: "pcs",
+      label: (food.description.split(",")[0] ?? "Each").trim(),
+      gram_weight: eachGrams,
+    });
   }
+
+  totalMappedPortions += portions.length;
+  for (const p of portions) unitCounts[p.unit]++;
 
   output.push({
     name,
@@ -246,5 +270,10 @@ fs.writeFileSync(
 
 console.log(`✅ ${output.length} foods written to data/CleanSurveyDownload.json`);
 console.log(`⏭  ${skipped} skipped (baby food, unmapped categories, zero-calorie water, duplicates)`);
+console.log(
+  `\n🥄 Portions: ${totalMappedPortions}/${totalRawPortions} raw rows mapped to canonical units ` +
+    `(${totalRawPortions - totalMappedPortions} dropped as noise/brand/redundant-oz/duplicate)`,
+);
+console.log("   Canonical unit counts:", unitCounts);
 console.log(`\nSample names:`);
 (output as any[]).slice(0, 15).forEach((f) => console.log(`  - ${f.name}`));

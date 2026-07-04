@@ -56,18 +56,24 @@ export function resolveGrams(
   unit: string,
   ingredient: IngredientWeightInfo,
 ): number {
-  const massFactor = MASS_UNIT_TO_GRAMS[unit];
+  const normalizedUnit = unit.trim().toLowerCase();
+
+  const massFactor = MASS_UNIT_TO_GRAMS[normalizedUnit];
   if (massFactor !== undefined) return quantity * massFactor;
 
-  const portion = ingredient.portions?.find((p) => p.unit === unit);
+  const portion = ingredient.portions?.find(
+    (p) => p.unit.trim().toLowerCase() === normalizedUnit,
+  );
   if (portion) return quantity * portion.gram_weight;
 
-  const VOLUME_DEFAULTS: Record<string, number> = { ml: 1, l: 1000 };
-  const volFactor = VOLUME_DEFAULTS[unit];
-  if (volFactor !== undefined) return quantity * volFactor;
+  if (normalizedUnit === "ml" || normalizedUnit === "l") {
+    throw new BadRequestError(
+      `No "${normalizedUnit}" portion is defined for this ingredient. Density varies per ingredient, so volume can't be converted automatically - log by mass (g/kg/oz/lb) instead, or ask an admin to add a "${normalizedUnit}" portion.`,
+    );
+  }
 
   throw new BadRequestError(
-    `No "${unit}" portion is defined for this ingredient`,
+    `No "${normalizedUnit}" portion is defined for this ingredient`,
   );
 }
 

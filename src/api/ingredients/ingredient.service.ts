@@ -23,13 +23,13 @@ const MASS_OPTIONS = [
   { unit: "lb", label: "Pounds (lb)",    gram_weight: 453.592 },
 ];
 
-function buildServingOptions(portions: { id: string; unit: string; gram_weight: number }[]) {
+function buildServingOptions(portions: { id: string; unit: string; label: string | null; gram_weight: number }[]) {
   return [
     ...MASS_OPTIONS,
     ...portions.map((p) => ({
       id:          p.id,
       unit:        p.unit,
-      label:       `${p.unit} (${Math.round(p.gram_weight)} g)`,
+      label:       p.label ?? `${p.unit} (${Math.round(p.gram_weight)} g)`,
       gram_weight: p.gram_weight,
     })),
   ];
@@ -46,7 +46,7 @@ export class IngredientService {
     if (!ingredient) {
       throw new NotFoundError(`ingredient with id: ${id} were not found`);
     }
-    const { portions, ...rest } = ingredient as typeof ingredient & { portions?: { id: string; unit: string; gram_weight: number }[] };
+    const { portions, ...rest } = ingredient as typeof ingredient & { portions?: { id: string; unit: string; label: string | null; gram_weight: number }[] };
     const withImage = await this.storage.addImageURL(rest as any, MEAL_BUCKET);
     return { ...withImage, serving_options: buildServingOptions(portions ?? []) };
   }
@@ -56,7 +56,7 @@ export class IngredientService {
     if (!ingredient) {
       throw new NotFoundError(`no product found for barcode: ${barcode}`);
     }
-    const { portions, ...rest } = ingredient as typeof ingredient & { portions?: { id: string; unit: string; gram_weight: number }[] };
+    const { portions, ...rest } = ingredient as typeof ingredient & { portions?: { id: string; unit: string; label: string | null; gram_weight: number }[] };
     const withImage = await this.storage.addImageURL(rest as any, MEAL_BUCKET);
     return { ...withImage, serving_options: buildServingOptions(portions ?? []) };
   }

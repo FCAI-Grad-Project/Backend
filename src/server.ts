@@ -5,7 +5,7 @@ import { init_object_storage } from "./lib/s3";
 import { startMealApprovalConsumer } from "./queues/mealApprovalConsumer";
 import { initFoodDetectionPublisher } from "./queues/foodDetectionPublisher";
 import { startFoodDetectionConsumer } from "./queues/foodDetectionConsumer";
-import { PrismaDetectionRepository } from "./repositories/prisma/PrismaDetectionRepository";
+import { detection_repo, detection_service } from "./api/detection/detection.router";
 import { PrismaMealApprovalRepository } from "./repositories/prisma/PrismaMealApprovalRepository";
 import { attach_chat_websocket } from "./api/chat/chat.websocket";
 import { db } from "./lib/db";
@@ -32,7 +32,7 @@ initFoodDetectionPublisher().catch((err) => {
   if (env.server.env_type === "production") process.exit(1);
 });
 
-startFoodDetectionConsumer(new PrismaDetectionRepository(db)).catch((err) => {
+startFoodDetectionConsumer(detection_repo, detection_service).catch((err) => {
   logger.error(err, "Failed to start food detection consumer");
   if (env.server.env_type === "production") process.exit(1);
 });

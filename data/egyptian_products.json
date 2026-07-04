@@ -675,7 +675,7 @@
     "barcode": "6221024992513",
     "name": "Peanut Butter",
     "brand": "Hero",
-    "ingredient_type": "Dairy",
+    "ingredient_type": "Fat & Oil",
     "calories_per_100g": 190,
     "protein_per_100g": 7,
     "fat_per_100g": 15,
@@ -987,7 +987,7 @@
     "barcode": "6224008245261",
     "name": "peanut butter creamy",
     "brand": "Lino",
-    "ingredient_type": "Dairy",
+    "ingredient_type": "Fat & Oil",
     "calories_per_100g": 594,
     "protein_per_100g": 22,
     "fat_per_100g": 50,
@@ -1596,18 +1596,17 @@
     "base_unit_weight": 100
   },
   {
-  "barcode": "unknown",
-  "name": "Fava Beans Plain",
-  "brand": "Americana",
-  "ingredient_type": "Grain",
-  "calories_per_100g": 111,
-  "protein_per_100g": 8,
-  "fat_per_100g": 0,
-  "carbs_per_100g": 17,
-  "fiber_per_100g": 0,
-  "base_unit_weight": 100
-}
-,
+    "barcode": "unknown",
+    "name": "Fava Beans Plain",
+    "brand": "Americana",
+    "ingredient_type": "Grain",
+    "calories_per_100g": 111,
+    "protein_per_100g": 8,
+    "fat_per_100g": 0,
+    "carbs_per_100g": 17,
+    "fiber_per_100g": 0,
+    "base_unit_weight": 100
+  },
   {
     "barcode": "6335003120504",
     "name": "Oat Tortilla",
@@ -2320,7 +2319,7 @@
     "barcode": "6225000201927",
     "name": "Peanut butter",
     "brand": "Fitnuts",
-    "ingredient_type": "Dairy",
+    "ingredient_type": "Fat & Oil",
     "calories_per_100g": 621.9,
     "protein_per_100g": 21.9,
     "fat_per_100g": 46.9,
@@ -3316,7 +3315,7 @@
     "barcode": "6224008603764",
     "name": "Peanut butter (a.m.r)",
     "brand": null,
-    "ingredient_type": "Dairy",
+    "ingredient_type": "Fat & Oil",
     "calories_per_100g": 649.8,
     "protein_per_100g": 25.4,
     "fat_per_100g": 17,
@@ -3820,7 +3819,7 @@
     "barcode": "6223004763885",
     "name": "Almond butter",
     "brand": null,
-    "ingredient_type": "Dairy",
+    "ingredient_type": "Fat & Oil",
     "calories_per_100g": 632.1,
     "protein_per_100g": 14.3,
     "fat_per_100g": 60.7,
@@ -5296,7 +5295,7 @@
     "barcode": "6223000370308",
     "name": "Strawberry",
     "brand": "Basma",
-    "ingredient_type": "Grain",
+    "ingredient_type": "Fruit",
     "calories_per_100g": 37,
     "protein_per_100g": 0.8,
     "fat_per_100g": 0.5,
@@ -9791,5 +9790,48 @@
     "carbs_per_100g": 44.6,
     "fiber_per_100g": 23.1,
     "base_unit_weight": 100
+  },
+  {
+    "barcode": "6224000000001",
+    "name": "Nido",
+    "brand": "Nestle",
+    "ingredient_type": "Dairy",
+    "calories_per_100g": 500,
+    "protein_per_100g": 26,
+    "fat_per_100g": 26,
+    "carbs_per_100g": 36,
+    "fiber_per_100g": 0,
+    "base_unit_weight": 100,
+    "portions": [
+      {
+        "unit": "tbsp",
+        "label": "Tablespoon (scoop)",
+        "gram_weight": 8
+      },
+      {
+        "unit": "cup",
+        "label": "Cup",
+        "gram_weight": 128
+      }
+    ]
+  },
+  {
+    "barcode": "6224000000002",
+    "name": "Shea Dates",
+    "brand": "Palm Dandies",
+    "ingredient_type": "Fruit",
+    "calories_per_100g": 277,
+    "protein_per_100g": 1.8,
+    "fat_per_100g": 0.2,
+    "carbs_per_100g": 75,
+    "fiber_per_100g": 7,
+    "base_unit_weight": 24,
+    "portions": [
+      {
+        "unit": "pcs",
+        "label": "Piece",
+        "gram_weight": 24
+      }
+    ]
   }
 ]

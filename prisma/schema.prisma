@@ -398,6 +398,9 @@ model Meal {
   publicRequests   MealPublicRequest[]
   moderationResult MealModerationResult?
   ai_interactions  AIInteraction[]
+
+  detectionKeyMappings FoodDetectionKeyMapping[]
+  detectionItems       FoodDetectionItem[]
 }
 
 model MealVisibility {
@@ -454,16 +457,22 @@ model Ingredient {
   alternative_for     IngredientAlternative[]    @relation("AltIngredient")
   favoriteIngredients FavoriteIngredient[]
   portions            IngredientPortion[]
+
+  detectionKeyMappings FoodDetectionKeyMapping[]
+  detectionItems       FoodDetectionItem[]
 }
 
 // A measurable portion for an ingredient: maps a unit label to its weight in
 // grams. Nutrition is always stored per 100g; portions let users log/cook by
 // "piece", "cup", "slice", "ml" (gram_weight = density), etc.
 model IngredientPortion {
-  id            String @id @default(cuid())
+  id            String  @id @default(cuid())
   ingredient_id String
-  // Unit label, e.g. "piece", "medium", "cup", "tbsp", "slice", "ml"
+  // Canonical unit, always one of PORTION_UNITS: ml, l, cup, tbsp, tsp, pcs, fl_oz
   unit          String
+  // Optional human-friendly display text, e.g. "Slice", "Medium".
+  // Null falls back to a generated "<unit> (<gram_weight> g)" label at read time.
+  label         String?
   // Weight in grams of exactly 1 of this unit
   gram_weight   Float
 
@@ -766,12 +775,64 @@ model FoodDetection {
 
 
   image_key String // MINIO key
-  status FoodDetectionStatus @default(pending) 
+  status FoodDetectionStatus @default(pending)
   error_msg String?
 
 
   ml_response  Json?
+  items        FoodDetectionItem[]
 
   created_at DateTime @default(now())
   completed_at DateTime?
+}
+
+// Curated mapping from the ML service's fixed detection vocabulary
+// (Machine-Learning-Model/App/model.py PORTION_CONFIG keys) to a catalog
+// row. At most one of ingredient_id/meal_id is set by curation convention.
+model FoodDetectionKeyMapping {
+  id     String @id @default(cuid())
+  ml_key String @unique // exact lowercase PORTION_CONFIG key, e.g. "koshari"
+
+  ingredient_id String?
+  ingredient    Ingredient? @relation(fields: [ingredient_id], references: [id], onDelete: SetNull)
+  meal_id       String?
+  meal          Meal?       @relation(fields: [meal_id], references: [id], onDelete: SetNull)
+
+  notes      String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+// One row per food item resolved from a FoodDetection's ml_response,
+// carrying the ML's per-item portion/macro estimate plus the catalog
+// record it was matched to (if any).
+model FoodDetectionItem {
+  id           String        @id @default(cuid())
+  detection_id String
+  detection    FoodDetection @relation(fields: [detection_id], references: [id], onDelete: Cascade)
+
+  raw_name   String // verbatim ML vocabulary key
+  confidence Float
+  mode       String // "weight" | "count"
+  amount     Float
+  unit       String
+
+  calories  Float
+  grams     Float
+  protein_g Float
+  fat_g     Float
+  carbs_g   Float
+
+  area_pct          Float
+  count             Int
+  estimation_method String
+
+  ingredient_id String?
+  ingredient    Ingredient? @relation(fields: [ingredient_id], references: [id], onDelete: SetNull)
+  meal_id       String?
+  meal          Meal?       @relation(fields: [meal_id], references: [id], onDelete: SetNull)
+
+  created_at DateTime @default(now())
+
+  @@index([detection_id])
 }

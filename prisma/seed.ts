@@ -59,6 +59,7 @@ interface IngredientEntry {
   fat_per_100g: number;
   carbs_per_100g: number;
   fiber_per_100g: number;
+  portions?: { unit: string; label: string; gram_weight: number }[];
 }
 
 interface ProductEntry extends IngredientEntry {
@@ -72,7 +73,6 @@ interface EgyptianDishEntry extends IngredientEntry {
 
 interface FNDDSEntry extends IngredientEntry {
   base_unit_weight?: number;
-  portions?: { unit: string; gram_weight: number }[];
 }
 
 const BATCH = 500;
@@ -421,6 +421,63 @@ async function main() {
   }));
 
   // ----------------------------------------------------------------
+  // 6a. DATA CORRECTIONS - fixes for ingredient_type bugs inherited from
+  // the raw USDA source (eggs and butter were grouped under "Dairy and Egg
+  // Products" / matched a naive "butter" keyword, so real eggs and both
+  // dairy and plant-based butters ended up mistyped as Dairy).
+  // insertInBatches above uses createMany/skipDuplicates, which only
+  // inserts NEW rows by name - it never updates already-seeded rows, so
+  // this explicit correction is needed for databases seeded before this fix.
+  // ----------------------------------------------------------------
+  const EGG_DAIRY_FIX_NAMES = [
+    "Liquid or Frozen Egg Substitute, Fat Free", "Powder Egg Substitute",
+    "Duck Egg, Raw", "Goose Egg, Raw", "Quail Egg, Raw", "Turkey Egg, Raw",
+    "White Egg, Dried", "White Egg", "Fried Egg", "Hard-boiled Egg",
+    "Omelet Egg", "Poached Egg", "Scrambled Egg", "Dried Egg", "Egg",
+    "Yolk Egg, Dried", "Yolk Egg", "Frozen Mixture Eggs, Scrambled",
+  ];
+  const BUTTER_DAIRY_FIX_NAMES = [
+    "Clarified Butter (ghee)", "Salted Butter", "Whipped Butter", "Unsalted Butter",
+    "Unsalted Butter Stick", "Clarified Butter Ghee", "Peanut Butter", "Almond Butter",
+    "Unsalted Light Butter Stick", "English Muffin with Butter",
+    // egyptian_products.json branded peanut/almond butters, same bug
+    "peanut butter creamy", "Peanut butter", "Peanut butter (a.m.r)", "Almond butter",
+  ];
+
+  const { count: eggsFixed } = await prisma.ingredient.updateMany({
+    where: { name: { in: EGG_DAIRY_FIX_NAMES }, ingredient_type_id: typeMap["Dairy"] },
+    data: { ingredient_type_id: typeMap["Protein"] },
+  });
+  const { count: buttersFixed } = await prisma.ingredient.updateMany({
+    where: { name: { in: BUTTER_DAIRY_FIX_NAMES }, ingredient_type_id: typeMap["Dairy"] },
+    data: { ingredient_type_id: typeMap["Fat & Oil"] },
+  });
+  // One-off: "Strawberry" (Basma brand) was mistyped as Grain - macros match
+  // real strawberries, so this is a fruit product, not a data-entry typo
+  // shared with any other row (unlike the egg/butter bugs above).
+  await prisma.ingredient.updateMany({
+    where: { name: "Strawberry", ingredient_type_id: typeMap["Grain"] },
+    data: { ingredient_type_id: typeMap["Fruit"] },
+  });
+
+  // Rename bare "Egg" -> "Egg, Whole, Raw" for already-seeded rows. The old
+  // "Egg" row may have real references (meals/logs), so keep it and instead
+  // remove the freshly-inserted "Egg, Whole, Raw" duplicate (from the
+  // updated ingredients_clean.json, still reference-free at this point)
+  // before renaming the old row in place.
+  const bareEgg = await prisma.ingredient.findUnique({ where: { name: "Egg" } });
+  let eggRenamed = false;
+  if (bareEgg) {
+    const newEgg = await prisma.ingredient.findUnique({ where: { name: "Egg, Whole, Raw" } });
+    if (newEgg) {
+      await prisma.ingredient.delete({ where: { id: newEgg.id } });
+    }
+    await prisma.ingredient.update({ where: { id: bareEgg.id }, data: { name: "Egg, Whole, Raw" } });
+    eggRenamed = true;
+  }
+  console.log(`✅ Corrected ${eggsFixed} egg + ${buttersFixed} butter categories${eggRenamed ? ", resolved 'Egg' -> 'Egg, Whole, Raw'" : ""}`);
+
+  // ----------------------------------------------------------------
   // 7. EGYPTIAN DISHES
   // ----------------------------------------------------------------
   const egyptianDishesRaw: EgyptianDishEntry[] = JSON.parse(
@@ -439,13 +496,21 @@ async function main() {
   }));
 
   // ----------------------------------------------------------------
+  // 7a. Clear existing portions - always regenerated from source data.
+  // Confirmed no DailyLogIngredient/MealIngredient FK references
+  // IngredientPortion (they store unit/quantity as plain snapshotted
+  // values), so this is safe to wipe and rebuild on every seed run.
+  // ----------------------------------------------------------------
+  const { count: clearedPortions } = await prisma.ingredientPortion.deleteMany({});
+  console.log(`🧹 Cleared ${clearedPortions} existing portions`);
+
+  // ----------------------------------------------------------------
   // 7b. FNDDS SURVEY FOODS + PORTIONS (from cleaned file)
   // ----------------------------------------------------------------
   const fnddsPath = path.resolve("data", "CleanSurveyDownload.json");
+  let fnddsEntries: FNDDSEntry[] = [];
   if (fs.existsSync(fnddsPath)) {
-    const fnddsEntries: FNDDSEntry[] = JSON.parse(
-      fs.readFileSync(fnddsPath, "utf-8"),
-    );
+    fnddsEntries = JSON.parse(fs.readFileSync(fnddsPath, "utf-8"));
 
     await insertInBatches("CleanSurveyDownload.json", fnddsEntries, (item) => ({
       name: item.name,
@@ -458,51 +523,61 @@ async function main() {
       fiber_per_100g: item.fiber_per_100g,
       created_by: admin.id,
     }));
-
-    // Seed portions into IngredientPortion table
-    console.log("🌱 Seeding ingredient portions...");
-    const allIngs = await prisma.ingredient.findMany({ select: { id: true, name: true } });
-    const nameToIngId = new Map(allIngs.map((i) => [i.name, i.id]));
-
-    const portionData: { ingredient_id: string; unit: string; gram_weight: number }[] = [];
-    for (const item of fnddsEntries) {
-      if (!item.portions?.length) continue;
-      const ingredient_id = nameToIngId.get(item.name);
-      if (!ingredient_id) continue;
-      for (const p of item.portions) {
-        portionData.push({ ingredient_id, unit: p.unit, gram_weight: p.gram_weight });
-      }
-    }
-
-    let portionsInserted = 0;
-    for (let i = 0; i < portionData.length; i += BATCH) {
-      const chunk = portionData.slice(i, i + BATCH);
-      const result = await prisma.ingredientPortion.createMany({ data: chunk, skipDuplicates: true });
-      portionsInserted += result.count;
-      process.stdout.write(`  portions: ${i + chunk.length}/${portionData.length}\r`);
-    }
-    console.log(`✅ ${portionsInserted} portions inserted         `);
   }
+
+  // Seed portions from any source that carries a `portions` array
+  // (FNDDS entries, and any hand-curated ingredients_clean/egyptian_*
+  // entries that specify their own custom portions).
+  console.log("🌱 Seeding ingredient portions...");
+  const allIngs = await prisma.ingredient.findMany({ select: { id: true, name: true } });
+  const nameToIngId = new Map(allIngs.map((i) => [i.name, i.id]));
+
+  const portionData: { ingredient_id: string; unit: string; label: string | null; gram_weight: number }[] = [];
+  for (const item of [...ingredientsRaw, ...productsRaw, ...egyptianDishesRaw, ...fnddsEntries]) {
+    if (!item.portions?.length) continue;
+    const ingredient_id = nameToIngId.get(item.name);
+    if (!ingredient_id) continue;
+    for (const p of item.portions) {
+      portionData.push({ ingredient_id, unit: p.unit, label: p.label ?? null, gram_weight: p.gram_weight });
+    }
+  }
+
+  let portionsInserted = 0;
+  for (let i = 0; i < portionData.length; i += BATCH) {
+    const chunk = portionData.slice(i, i + BATCH);
+    const result = await prisma.ingredientPortion.createMany({ data: chunk, skipDuplicates: true });
+    portionsInserted += result.count;
+    process.stdout.write(`  portions: ${i + chunk.length}/${portionData.length}\r`);
+  }
+  console.log(`✅ ${portionsInserted} portions inserted         `);
 
   // ----------------------------------------------------------------
   // 7c. TYPE-BASED DEFAULT PORTIONS for ingredients without any portions
   // ----------------------------------------------------------------
-  const TYPE_DEFAULT_PORTIONS: Record<string, { unit: string; gram_weight: number }[]> = {
-    "Dairy":        [{ unit: "1 Teaspoon",    gram_weight: 5    },
-                     { unit: "1 Tablespoon",   gram_weight: 15   },
-                     { unit: "1 Cup",          gram_weight: 240  }],
-    "Fat & Oil":    [{ unit: "1 Teaspoon",    gram_weight: 4.5  },
-                     { unit: "1 Tablespoon",   gram_weight: 13.5 }],
-    "Spice & Herb": [{ unit: "1 Teaspoon",    gram_weight: 2.5  },
-                     { unit: "1 Tablespoon",   gram_weight: 7    }],
-    "Condiment":    [{ unit: "1 Tablespoon",  gram_weight: 15   }],
-    "Beverage":     [{ unit: "1 Cup",         gram_weight: 240  },
-                     { unit: "1 Fluid Ounce", gram_weight: 29.5 }],
-    "Grain":        [{ unit: "1 Cup",         gram_weight: 130  },
-                     { unit: "1 Slice",       gram_weight: 30   }],
-    "Fruit":        [{ unit: "each",          gram_weight: 150  },
-                     { unit: "1 Cup",         gram_weight: 150  }],
-    "Vegetable":    [{ unit: "1 Cup",         gram_weight: 100  }],
+  const TYPE_DEFAULT_PORTIONS: Record<string, { unit: string; label: string; gram_weight: number }[]> = {
+    "Dairy":        [{ unit: "tsp",   label: "Teaspoon",    gram_weight: 5    },
+                     { unit: "tbsp",  label: "Tablespoon",  gram_weight: 15   },
+                     { unit: "cup",   label: "Cup",         gram_weight: 240  }],
+    "Fat & Oil":    [{ unit: "tsp",   label: "Teaspoon",    gram_weight: 4.5  },
+                     { unit: "tbsp",  label: "Tablespoon",  gram_weight: 13.5 }],
+    "Spice & Herb": [{ unit: "tsp",   label: "Teaspoon",    gram_weight: 2.5  },
+                     { unit: "tbsp",  label: "Tablespoon",  gram_weight: 7    }],
+    "Condiment":    [{ unit: "tbsp",  label: "Tablespoon",  gram_weight: 15   }],
+    "Beverage":     [{ unit: "cup",   label: "Cup",         gram_weight: 240  },
+                     { unit: "fl_oz", label: "Fluid Ounce", gram_weight: 29.5 }],
+    "Grain":        [{ unit: "cup",   label: "Cup",         gram_weight: 130  },
+                     { unit: "pcs",   label: "Slice",       gram_weight: 30   }],
+    "Fruit":        [{ unit: "pcs",   label: "Piece",       gram_weight: 150  },
+                     { unit: "cup",   label: "Cup",         gram_weight: 150  }],
+    "Vegetable":    [{ unit: "cup",   label: "Cup",         gram_weight: 100  }],
+    // Was entirely missing - the largest ingredient category (meat/fish/eggs/
+    // legumes, ~1,925 items) had zero portions from any source. Deliberately
+    // rough: a generic "piece" of protein varies wildly by ingredient (fillet
+    // vs egg vs cutlet) - this exists only so resolveGrams never throws for a
+    // Protein item with no real per-ingredient data, not an accuracy guarantee.
+    // Prefer real per-ingredient portions over relying on this fallback.
+    "Protein":      [{ unit: "pcs",   label: "Piece",       gram_weight: 100  },
+                     { unit: "cup",   label: "Cup",         gram_weight: 140  }],
   };
 
   console.log("🌱 Seeding type-based default portions...");
@@ -513,7 +588,7 @@ async function main() {
 
   const defaultPortionData = uncoveredIngs.flatMap((ing) => {
     const defaults = TYPE_DEFAULT_PORTIONS[ing.type.name] ?? [];
-    return defaults.map((p) => ({ ingredient_id: ing.id, unit: p.unit, gram_weight: p.gram_weight }));
+    return defaults.map((p) => ({ ingredient_id: ing.id, unit: p.unit, label: p.label, gram_weight: p.gram_weight }));
   });
 
   let defaultPortionsInserted = 0;
@@ -607,6 +682,48 @@ async function main() {
     process.stdout.write(`  Meals: ${mealsInserted}/${mealRecipesRaw.length}\r`);
   }
   console.log(`✅ ${mealsInserted} meals inserted (${mealsSkipped} skipped)         `);
+
+  // ----------------------------------------------------------------
+  // 9. ML DETECTION KEY → CATALOG MAPPING
+  // Curated mapping from the ML service's fixed detection vocabulary
+  // (Machine-Learning-Model/App/model.py PORTION_CONFIG keys) to an
+  // existing Ingredient or Meal, resolved by exact name. Must run after
+  // ingredients and meals are seeded above.
+  // ----------------------------------------------------------------
+  const mlMappingsRaw: {
+    ml_key: string;
+    ingredient_name?: string;
+    meal_name?: string;
+    notes?: string;
+  }[] = JSON.parse(
+    fs.readFileSync(path.resolve("data", "ml_food_key_mappings.json"), "utf-8"),
+  );
+
+  let mappingsUpserted = 0;
+  for (const entry of mlMappingsRaw) {
+    let ingredient_id: string | null = null;
+    let meal_id: string | null = null;
+
+    if (entry.meal_name) {
+      const meal = await prisma.meal.findFirst({ where: { name: entry.meal_name } });
+      if (meal) meal_id = meal.id;
+      else console.warn(`⚠️  ml_key "${entry.ml_key}": meal "${entry.meal_name}" not found, skipping`);
+    }
+    if (entry.ingredient_name) {
+      const ingredient = await prisma.ingredient.findUnique({ where: { name: entry.ingredient_name } });
+      if (ingredient) ingredient_id = ingredient.id;
+      else console.warn(`⚠️  ml_key "${entry.ml_key}": ingredient "${entry.ingredient_name}" not found, skipping`);
+    }
+    if (!ingredient_id && !meal_id) continue;
+
+    await prisma.foodDetectionKeyMapping.upsert({
+      where: { ml_key: entry.ml_key },
+      update: { ingredient_id, meal_id, notes: entry.notes ?? null },
+      create: { ml_key: entry.ml_key, ingredient_id, meal_id, notes: entry.notes ?? null },
+    });
+    mappingsUpserted++;
+  }
+  console.log(`✅ ${mappingsUpserted}/${mlMappingsRaw.length} ML food key mappings resolved`);
 
   console.log("\n🎉 Seeding complete!");
   console.log("---------------------------------");

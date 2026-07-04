@@ -273,6 +273,18 @@ function fixCategory(name: string, type: string): string {
   if (/\b(salt|pepper|cinnamon|cumin|turmeric|paprika|oregano|basil|thyme|rosemary|garlic powder|onion powder|chili|cayenne|cardamom|ginger|nutmeg|clove|bay leaf|herb|spice|seasoning|saffron|sumac|curry powder|allspice|anise|fennel seed|dill|parsley|cilantro|mint|sage|marjoram)\b/.test(n))
     return "Spice & Herb";
 
+  // USDA groups eggs under "Dairy and Egg Products", so the raw source type
+  // for plain eggs/egg preparations is (wrongly) "Dairy" - override to Protein.
+  if (/\begg/.test(n) && !/eggplant/.test(n) && type === "Dairy")
+    return "Protein";
+
+  // Same USDA-inherited bug affects butter: real dairy butter (ghee, salted/
+  // unsalted/whipped butter) belongs in Fat & Oil (matching every other fat
+  // source in this dataset), and plant-based "butters" (peanut, almond) are
+  // definitely not Dairy either.
+  if (/\bbutter/.test(n) && !/buttermilk|butterfish|butterscotch|butternut|butterhead|butterbur/.test(n) && type === "Dairy")
+    return "Fat & Oil";
+
   return VALID_TYPES.has(type) ? type : "Protein";
 }
 

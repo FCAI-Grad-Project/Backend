@@ -24,6 +24,7 @@ export interface IngredientAlternativeResp {
 export interface IngredientPortionResp {
   id: string;
   unit: string;
+  label: string | null;
   gram_weight: number;
 }
 
@@ -90,6 +91,7 @@ const PortionUnitSchema = z.enum(PORTION_UNITS, {
 
 export const CreatePortionSchema = z.object({
   unit: PortionUnitSchema,
+  label: z.string().trim().min(1).max(60).optional(),
   gram_weight: z.number().positive("gram_weight must be greater than 0"),
 });
 export type CreatePortionInput = z.infer<typeof CreatePortionSchema>;
@@ -97,9 +99,10 @@ export type CreatePortionInput = z.infer<typeof CreatePortionSchema>;
 export const UpdatePortionSchema = z
   .object({
     unit: PortionUnitSchema.optional(),
+    label: z.string().trim().min(1).max(60).optional().nullable(),
     gram_weight: z.number().positive("gram_weight must be greater than 0").optional(),
   })
-  .refine((d) => d.unit !== undefined || d.gram_weight !== undefined, {
-    message: "At least one of unit or gram_weight is required",
+  .refine((d) => d.unit !== undefined || d.gram_weight !== undefined || d.label !== undefined, {
+    message: "At least one of unit, label, or gram_weight is required",
   });
 export type UpdatePortionInput = z.infer<typeof UpdatePortionSchema>;

@@ -44,7 +44,7 @@ export class PrismaIngredientRepository implements IIngredientRepository {
           WHERE word_similarity(${params.search}, i.name) > ${THRESHOLD}
             AND it.name ILIKE ${typePattern}
           GROUP BY i.id, it.id
-          ORDER BY word_similarity(${params.search}, i.name) DESC
+          ORDER BY word_similarity(${params.search}, i.name) DESC, similarity(${params.search}, i.name) DESC
           LIMIT ${params.take} OFFSET ${params.skip}
         `;
       }
@@ -57,7 +57,7 @@ export class PrismaIngredientRepository implements IIngredientRepository {
         LEFT JOIN "IngredientPortion" ip ON ip.ingredient_id = i.id
         WHERE word_similarity(${params.search}, i.name) > ${THRESHOLD}
         GROUP BY i.id, it.id
-        ORDER BY word_similarity(${params.search}, i.name) DESC
+        ORDER BY word_similarity(${params.search}, i.name) DESC, similarity(${params.search}, i.name) DESC
         LIMIT ${params.take} OFFSET ${params.skip}
       `;
     }
@@ -288,7 +288,7 @@ export class PrismaIngredientRepository implements IIngredientRepository {
 
   createPortion(ingredient_id: string, data: CreatePortionInput) {
     return this.db.ingredientPortion.create({
-      data: { ingredient_id, unit: data.unit, gram_weight: data.gram_weight },
+      data: { ingredient_id, unit: data.unit, label: data.label ?? null, gram_weight: data.gram_weight },
     });
   }
 

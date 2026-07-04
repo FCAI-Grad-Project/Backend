@@ -369,7 +369,7 @@ describe("Ingredient portions - admin only", () => {
   it("200: portion appears on the ingredient detail response", async () => {
     const { status, body } = await request(app).get(`${BASE}/${ingredient_id}`);
     expect(status).toBe(StatusCodes.OK);
-    expect(body.data.portions.map((p: any) => p.unit)).toContain("pcs");
+    expect(body.data.serving_options.map((p: any) => p.unit)).toContain("pcs");
   });
 
   it("403: regular user cannot delete a portion", async () => {

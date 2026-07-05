@@ -7,12 +7,13 @@ import { sendSuccess } from "../../utils/send_response";
 import { db } from "../../lib/db";
 import { PrismaRecipeRepository } from "../../repositories/prisma/PrismaRecipeRepository";
 import { RecipeService } from "./recipes.service";
+import { S3StorageService } from "../../lib/s3.adapter";
 
 const MealTypeFilter = z.object({
   type: z.enum(["BREAKFAST", "LUNCH", "DINNER", "SNACK"]).optional(),
 });
 
-const service = new RecipeService(new PrismaRecipeRepository(db));
+const service = new RecipeService(new PrismaRecipeRepository(db), new S3StorageService());
 export const recipes_router: Router = express.Router();
 
 recipes_router.get(

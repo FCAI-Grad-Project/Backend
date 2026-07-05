@@ -14,8 +14,12 @@ import {
 import { MealPlanService } from "./mealplans.service";
 import { PrismaMealPlanRepository } from "../../repositories/prisma/PrismaMealPlanRepository";
 import { makeMealPlanController } from "./mealplans.controller";
+import { S3StorageService } from "../../lib/s3.adapter";
 
-const plan_service = new MealPlanService(new PrismaMealPlanRepository(db));
+const plan_service = new MealPlanService(
+  new PrismaMealPlanRepository(db),
+  new S3StorageService(),
+);
 const ctrl = makeMealPlanController(plan_service);
 
 export const mealplans_router: Router = express.Router();

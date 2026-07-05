@@ -26,23 +26,35 @@ export class LogService {
     private adaptGoals: IGoalAdaptationFn,
   ) {}
 
+  // Replace a logged meal entry's nested `meal.image_key` with a
+  // ready-to-render `meal.image_url`.
+  private async transformMealEntry(entry: any) {
+    if (!entry?.meal) return entry;
+    return { ...entry, meal: await this.storage.addImageURL(entry.meal, MEAL_BUCKET) };
+  }
+
   // Replace each logged ingredient's `image_key`/`emoji` with a single
   // ready-to-render `image_url`: presigned URL when an image exists, else the
   // emoji string (or null).
-  private async transformLog<T extends { ingredients?: any[] }>(
+  private async transformLog<T extends { ingredients?: any[]; meals?: any[] }>(
     log: T,
   ): Promise<T> {
-    if (!log?.ingredients) return log;
-    const ingredients = await Promise.all(
-      log.ingredients.map(async (entry) => {
-        const { image_key, emoji, ...rest } = entry.ingredient ?? {};
-        const image_url = image_key
-          ? await this.storage.getPresignedUrl(image_key, MEAL_BUCKET)
-          : (emoji ?? null);
-        return { ...entry, ingredient: { ...rest, image_url } };
-      }),
-    );
-    return { ...log, ingredients };
+    if (!log) return log;
+    const meals = log.meals
+      ? await Promise.all(log.meals.map((m) => this.transformMealEntry(m)))
+      : log.meals;
+    const ingredients = log.ingredients
+      ? await Promise.all(
+          log.ingredients.map(async (entry) => {
+            const { image_key, emoji, ...rest } = entry.ingredient ?? {};
+            const image_url = image_key
+              ? await this.storage.getPresignedUrl(image_key, MEAL_BUCKET)
+              : (emoji ?? null);
+            return { ...entry, ingredient: { ...rest, image_url } };
+          }),
+        )
+      : log.ingredients;
+    return { ...log, meals, ingredients };
   }
 
   async get_log_from_to(
@@ -101,7 +113,7 @@ export class LogService {
     );
 
     this.adaptGoals(user_id).catch(() => {});
-    return entry;
+    return this.transformMealEntry(entry);
   }
 
   async edit_meal_log(
@@ -131,7 +143,7 @@ export class LogService {
       total_fat: fat_grams * (new_p - old_p),
     };
 
-    return this.repo.updateMealLogEntry(
+    const updated = await this.repo.updateMealLogEntry(
       user_id,
       new Date(date),
       meal_log_id,
@@ -142,6 +154,7 @@ export class LogService {
       },
       delta,
     );
+    return this.transformMealEntry(updated);
   }
 
   async delete_meal_log(user_id: string, date: string, meal_log_id: string) {

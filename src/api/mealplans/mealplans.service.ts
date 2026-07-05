@@ -3,17 +3,18 @@ import { StatusCodes } from "http-status-codes";
 import { AppError, NotFoundError } from "../../errors/app.error";
 import { MACRO_RATIOS_PUBLIC } from "../goals/goal.helper";
 import type { IMealPlanRepository } from "../../repositories/interfaces/IMealPlanRepository";
+import type { IStorageService } from "../../interfaces/IStorageService";
+import { MEAL_BUCKET } from "../../lib/s3";
 import type {
   AddMealToPlanInput,
   CreateMealPlanInput,
   MealEntryResp,
-  MealPlanDayResp,
   UpdateMealPlanInput,
   UpdatePlanMealInput,
 } from "../../models/DTOs/mealplan.types";
 
-function groupMealsByDate(meals: MealEntryResp[]): MealPlanDayResp[] {
-  const map = new Map<string, MealEntryResp[]>();
+function groupMealsByDate<T extends { planned_date: Date }>(meals: T[]): { date: string; meals: T[] }[] {
+  const map = new Map<string, T[]>();
   for (const entry of meals) {
     const key = entry.planned_date.toISOString().slice(0, 10);
     if (!map.has(key)) map.set(key, []);
@@ -31,7 +32,18 @@ const PREP_TIME_CAP: Record<string, number | null> = {
 };
 
 export class MealPlanService {
-  constructor(private repo: IMealPlanRepository) {}
+  constructor(
+    private repo: IMealPlanRepository,
+    private storage: IStorageService,
+  ) {}
+
+  private async transformEntry(entry: MealEntryResp) {
+    return { ...entry, meal: await this.storage.addImageURL(entry.meal, MEAL_BUCKET) };
+  }
+
+  private transformEntries(entries: MealEntryResp[]) {
+    return Promise.all(entries.map((e) => this.transformEntry(e)));
+  }
 
   // --- Plan CRUD -----------------------------------------------------------
 
@@ -68,7 +80,8 @@ export class MealPlanService {
     if (!plan || plan.user_id !== user_id)
       throw new NotFoundError("Meal plan not found");
     const { user_id: _, meals, ...planData } = plan;
-    return { ...planData, meals, days: groupMealsByDate(meals) };
+    const transformed = await this.transformEntries(meals);
+    return { ...planData, meals: transformed, days: groupMealsByDate(transformed) };
   }
 
   async update_plan(
@@ -139,7 +152,8 @@ export class MealPlanService {
     const exists = await this.repo.mealExists(data.meal_id);
     if (!exists) throw new NotFoundError("Meal not found");
 
-    return this.repo.addMeal(plan_id, data);
+    const entry = await this.repo.addMeal(plan_id, data);
+    return this.transformEntry(entry);
   }
 
   async update_plan_meal(
@@ -171,7 +185,8 @@ export class MealPlanService {
       }
     }
 
-    return this.repo.updateMeal(entry_id, data);
+    const updated = await this.repo.updateMeal(entry_id, data);
+    return this.transformEntry(updated);
   }
 
   async remove_meal_from_plan(
@@ -257,7 +272,7 @@ export class MealPlanService {
         max_prep,
       );
 
-      pool_by_type[meal_type] = candidates
+      const ranked = candidates
         .map((m) => {
           const cal = m.protein_grams * 4 + m.carb_grams * 4 + m.fat_grams * 9;
           // Normalised distance for each macro (avoid div-by-zero with || 1)
@@ -271,6 +286,10 @@ export class MealPlanService {
         .sort((a, b) => a._score - b._score)
         .slice(0, pool_size)
         .map(({ _score, ...m }) => m);
+
+      pool_by_type[meal_type] = await Promise.all(
+        ranked.map((m) => this.storage.addImageURL(m, MEAL_BUCKET)),
+      );
     }
 
     // Build per-day suggestions, rotating through the pool so adjacent days differ
@@ -310,6 +329,7 @@ export class MealPlanService {
     const updated = await this.repo.findById(plan_id);
     if (!updated) throw new NotFoundError("Meal plan not found");
     const { meals, ...planData } = updated;
-    return { ...planData, meals, days: groupMealsByDate(meals) };
+    const transformed = await this.transformEntries(meals);
+    return { ...planData, meals: transformed, days: groupMealsByDate(transformed) };
   }
 }

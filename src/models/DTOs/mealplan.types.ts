@@ -94,6 +94,7 @@ export interface MealSummaryResp {
   id: string;
   name: string;
   type: string;
+  image_key: string | null;
   protein_grams: number;
   carb_grams: number;
   fat_grams: number;

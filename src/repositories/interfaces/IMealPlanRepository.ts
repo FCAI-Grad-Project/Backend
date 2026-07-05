@@ -27,6 +27,7 @@ export interface CandidateMeal {
   id: string;
   name: string;
   type: MealType;
+  image_key: string | null;
   protein_grams: number;
   carb_grams: number;
   fat_grams: number;

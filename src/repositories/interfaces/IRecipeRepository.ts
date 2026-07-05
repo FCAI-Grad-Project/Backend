@@ -4,6 +4,7 @@ export type RecipeCard = {
   type: string;
   image_key: string | null;
   estimated_time_to_prepare_min: number;
+  recipe_instructions: string | null;
   protein_grams: number;
   carb_grams: number;
   fat_grams: number;
@@ -11,6 +12,13 @@ export type RecipeCard = {
   serving_unit: string;
   calories: number;
   tags: { id: string; name: string }[];
+  ingredients: {
+    id: string;
+    name: string;
+    emoji: string | null;
+    quantity: number;
+    unit: string;
+  }[];
 };
 
 export interface IRecipeRepository {

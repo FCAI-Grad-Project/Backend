@@ -14,6 +14,7 @@ const RECIPE_SELECT = {
   type: true,
   image_key: true,
   estimated_time_to_prepare_min: true,
+  recipe_instructions: true,
   protein_grams: true,
   carb_grams: true,
   fat_grams: true,
@@ -22,6 +23,13 @@ const RECIPE_SELECT = {
   tags: {
     select: {
       tag: { select: { id: true, name: true } },
+    },
+  },
+  ingredients: {
+    select: {
+      quantity: true,
+      unit: true,
+      ingredient: { select: { id: true, name: true, emoji: true } },
     },
   },
 } as const;
@@ -33,6 +41,7 @@ function toCard(m: any): RecipeCard {
     type: m.type,
     image_key: m.image_key,
     estimated_time_to_prepare_min: m.estimated_time_to_prepare_min,
+    recipe_instructions: m.recipe_instructions,
     protein_grams: m.protein_grams,
     carb_grams: m.carb_grams,
     fat_grams: m.fat_grams,
@@ -40,6 +49,13 @@ function toCard(m: any): RecipeCard {
     serving_unit: m.serving_unit,
     calories: Math.round(m.protein_grams * 4 + m.carb_grams * 4 + m.fat_grams * 9),
     tags: m.tags.map((t: any) => t.tag),
+    ingredients: m.ingredients.map((i: any) => ({
+      quantity: i.quantity,
+      unit: i.unit,
+      id: i.ingredient.id,
+      name: i.ingredient.name,
+      emoji: i.ingredient.emoji,
+    })),
   };
 }
 

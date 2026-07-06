@@ -14,6 +14,7 @@ export type ActivityLevel =
 export type ProgressPace = "RELAXED" | "BALANCED" | "AGGRESSIVE";
 export type CookingSkill = "BEGINNER" | "INTERMEDIATE" | "ADVANCED";
 export type Severity = "LOW" | "MEDIUM" | "HIGH";
+export type DietaryType = "MEDITERRANEAN" | "BALANCED" | "VEGAN" | "PESCATARIAN" | "KETO";
 
 // Pagination types
 export interface PaginationRequest {
@@ -45,6 +46,13 @@ export const activityLevelSchema = z.enum([
 ] as const);
 export const progressPaceSchema = z.enum(["RELAXED", "BALANCED", "AGGRESSIVE"] as const);
 export const cookingSkillSchema = z.enum(["BEGINNER", "INTERMEDIATE", "ADVANCED"] as const);
+export const dietaryTypeSchema = z.enum([
+  "MEDITERRANEAN",
+  "BALANCED",
+  "VEGAN",
+  "PESCATARIAN",
+  "KETO",
+] as const);
 
 export const paginationRequestSchema = z.object({
   page: z.number().int().positive().optional().default(1),

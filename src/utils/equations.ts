@@ -322,7 +322,7 @@ export function calcDefaultMacroTargets(
   progress_pace: ProgressPace,
   dietary_type: DietaryType,
   target_weight?: number,
-): MacroGrams {
+): MacroGrams & { tdee_estimate: number } {
   // 1. Calculate TDEE
   const bmr = calcBMR_MifflinStJeor(weight_kg, height_cm, age_years, gender);
   const tdee = calcTDEE(bmr, activity_level);
@@ -349,6 +349,7 @@ export function calcDefaultMacroTargets(
     protein_grams,
     carb_grams,
     fat_grams,
+    tdee_estimate: tdee,
   };
 }
 

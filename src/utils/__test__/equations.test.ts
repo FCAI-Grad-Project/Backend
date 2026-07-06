@@ -245,6 +245,7 @@ describe("calcDefaultMacroTargets", () => {
     expect(result.protein_grams).toBe(125);
     expect(result.fat_grams).toBe(56);
     expect(result.carb_grams).toBe(167);
+    expect(result.tdee_estimate).toBeCloseTo(1971, 0);
   });
 
   it("KETO diet has fat_grams >> carb_grams (70% fat calories vs 5% carb calories)", () => {

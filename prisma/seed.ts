@@ -620,6 +620,215 @@ async function main() {
     allIngredients.map((i) => [i.name.toLowerCase(), i]),
   );
 
+  const ingredientAliases = new Map<string, string>([
+    ["egg", "Egg, Whole, Raw"],
+    ["eggs", "Egg, Whole, Raw"],
+    ["boiled eggs", "Egg, Whole, Raw"],
+    ["tomato", "Red Tomatoes, Ripe, Year Round Average, Raw"],
+    ["tomatoes", "Red Tomatoes, Ripe, Year Round Average, Raw"],
+    ["onion", "Raw Onions"],
+    ["onions", "Raw Onions"],
+    ["garlic", "Garlic"],
+    ["bell pepper", "Bell Peppers"],
+    ["bell peppers", "Bell Peppers"],
+    ["green pepper", "Green Bell Pepper"],
+    ["green peppers", "Green Bell Pepper"],
+    ["olive oil", "Olive Oil"],
+    ["cumin", "Cumin"],
+    ["pita bread", "Pita Bread"],
+    ["baladi bread", "Baladi Bread"],
+    ["whole wheat baladi bread", "Baladi Bread"],
+    ["whole wheat tortilla", "Ready-to-bake or -fry Tortillas, Whole Wheat"],
+    ["whole wheat wrap", "Ready-to-bake or -fry Tortillas, Whole Wheat"],
+    ["greek yogurt", "Greek Yogurt"],
+    ["yogurt", "Greek Yogurt"],
+  ]);
+
+  const ingredientTokens = new Map<string, string[]>();
+
+  const normalizeIngredientTokens = (value: string): string[] => {
+    const stopWords = new Set([
+      "raw",
+      "cooked",
+      "chopped",
+      "minced",
+      "diced",
+      "sliced",
+      "roasted",
+      "toasted",
+      "boiled",
+      "grilled",
+      "fresh",
+      "frozen",
+      "finely",
+      "mashed",
+      "cubed",
+      "halved",
+      "whole",
+      "wheat",
+      "before",
+      "cooking",
+      "optional",
+      "unsweetened",
+      "prepared",
+      "drained",
+      "added",
+      "with",
+      "and",
+      "or",
+      "the",
+      "a",
+      "an",
+      "of",
+      "in",
+      "to",
+      "from",
+      "lowfat",
+      "low",
+      "fat",
+      "year",
+      "round",
+      "average",
+      "recipe",
+      "style",
+    ]);
+
+    return value
+      .toLowerCase()
+      .replace(/\([^)]*\)/g, " ")
+      .replace(/[^a-z0-9]+/g, " ")
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((token) => {
+        if (token.endsWith("ies") && token.length > 3) return token.slice(0, -3) + "y";
+        if (token.endsWith("oes") && token.length > 3) return token.slice(0, -2);
+        if (token.endsWith("s") && token.length > 3 && !token.endsWith("ss")) return token.slice(0, -1);
+        return token;
+      })
+      .filter((token) => !stopWords.has(token));
+  };
+
+  const ingredientCandidates = allIngredients.map((ingredient) => {
+    const tokens = normalizeIngredientTokens(ingredient.name);
+    ingredientTokens.set(ingredient.id, tokens);
+    return {
+      ingredient,
+      tokenSet: new Set(tokens),
+      tokenCount: tokens.length,
+    };
+  });
+
+  const registerIngredient = (ingredient: (typeof allIngredients)[number]) => {
+    ingredientNameMap.set(ingredient.name.toLowerCase(), ingredient);
+    const tokens = normalizeIngredientTokens(ingredient.name);
+    ingredientTokens.set(ingredient.id, tokens);
+    ingredientCandidates.push({
+      ingredient,
+      tokenSet: new Set(tokens),
+      tokenCount: tokens.length,
+    });
+  };
+
+  let placeholderIngredientsCreated = 0;
+
+  const guessIngredientTypeName = (ingredientName: string): string => {
+    const lower = ingredientName.toLowerCase();
+    placeholderIngredientsCreated++;
+    if (/(oil|butter|ghee|tahini|mayo|mayonnaise|almond butter|peanut butter|coconut oil)/.test(lower)) {
+      return "Fat & Oil";
+    }
+
+    if (/(coffee|tea|water|juice|milk|yogurt|labneh|buttermilk|coconut water|lemonade|refresher|sorbet|drink|smoothie|cider|shake)/.test(lower)) {
+      return "Beverage";
+    }
+
+    if (/(bread|pita|wrap|tortilla|rice|pasta|oats|granola|muesli|quinoa|flour|cracker|macaroni|noodle|bagel|couscous)/.test(lower)) {
+      return "Grain";
+    }
+
+    if (/(egg|chicken|beef|lamb|meat|fish|shrimp|tuna|salmon|chickpea|lentil|falafel|bean|tofu|protein)/.test(lower)) {
+      return "Protein";
+    }
+
+    if (/(cumin|paprika|zaa'?tar|coriander|cinnamon|spice|seasoning|thyme|sumac|pepper|garlic|onion|mint|parsley|basil|oregano|curry|saffron|ginger|turmeric|herb)/.test(lower)) {
+      return "Spice & Herb";
+    }
+
+    if (/(apple|banana|berries|mango|pineapple|avocado|grape|lemon|lime|orange|strawberry|tomato|cucumber|eggplant|okra|carrot|potato|sweet potato|spinach|lettuce|zucchini|pepper|molokhia)/.test(lower)) {
+      return "Vegetable";
+    }
+
+    return "Vegetable";
+  };
+
+  const createMissingIngredient = async (ingredientName: string) => {
+    const ingredientTypeName = guessIngredientTypeName(ingredientName);
+    const ingredientTypeId = typeMap[ingredientTypeName] ?? typeMap["Vegetable"];
+    if (!ingredientTypeId) {
+      throw new Error(`Missing ingredient type id for placeholder ingredient: ${ingredientName}`);
+    }
+    const created = await prisma.ingredient.upsert({
+      where: { name: ingredientName },
+      update: {},
+      create: {
+        name: ingredientName,
+        emoji: null,
+        barcode: null,
+        brand: null,
+        ingredient_type_id: ingredientTypeId,
+        calories_per_100g: 0,
+        protein_per_100g: 0,
+        fat_per_100g: 0,
+        carbs_per_100g: 0,
+        fiber_per_100g: 0,
+        created_by: admin.id,
+      },
+    });
+
+    registerIngredient(created);
+    console.warn(`⚠️  Seeded missing ingredient placeholder: ${ingredientName}`);
+    return created;
+  };
+
+  const resolveIngredient = async (ingredientName: string) => {
+    const exact = ingredientNameMap.get(ingredientName.toLowerCase());
+    if (exact) return exact;
+
+    const aliasName = ingredientAliases.get(ingredientName.toLowerCase());
+    if (aliasName) {
+      const aliased = ingredientNameMap.get(aliasName.toLowerCase());
+      if (aliased) return aliased;
+    }
+
+    const recipeTokens = normalizeIngredientTokens(ingredientName);
+    if (recipeTokens.length) {
+      let bestMatch: (typeof allIngredients)[number] | undefined;
+      let bestScore = -Infinity;
+
+      for (const candidate of ingredientCandidates) {
+        let matchesAll = true;
+        for (const token of recipeTokens) {
+          if (!candidate.tokenSet.has(token)) {
+            matchesAll = false;
+            break;
+          }
+        }
+
+        if (!matchesAll) continue;
+
+        const score = recipeTokens.length * 100 - candidate.tokenCount;
+        if (score > bestScore) {
+          bestScore = score;
+          bestMatch = candidate.ingredient;
+        }
+      }
+
+      if (bestMatch) return bestMatch;
+    }
+
+    return createMissingIngredient(ingredientName);
+  };
+
   const unitToGrams = (quantity: number, unit: string): number => {
     switch (unit) {
       case "tsp": return quantity * 5;
@@ -629,11 +838,11 @@ async function main() {
   };
 
   let mealsInserted = 0;
-  let mealsSkipped = 0;
+  let mealsUpdated = 0;
+  let mealsProcessed = 0;
 
   for (const recipe of mealRecipesRaw) {
     const existing = await prisma.meal.findFirst({ where: { name: recipe.name } });
-    if (existing) { mealsSkipped++; continue; }
 
     const resolvedIngredients: {
       ingredient_id: string;
@@ -647,8 +856,8 @@ async function main() {
     const seen = new Set<string>();
 
     for (const ing of recipe.ingredients) {
-      const found = ingredientNameMap.get(ing.name.toLowerCase());
-      if (!found || seen.has(found.id)) continue;
+      const found = await resolveIngredient(ing.name);
+      if (seen.has(found.id)) continue;
       seen.add(found.id);
       const grams = unitToGrams(ing.quantity, ing.unit);
       resolvedIngredients.push({
@@ -662,26 +871,45 @@ async function main() {
       });
     }
 
-    await prisma.meal.create({
-      data: {
-        name: recipe.name,
-        type: recipe.type as MealType,
-        serving_size: recipe.serving_size,
-        serving_unit: recipe.serving_unit,
-        protein_grams: recipe.protein_grams,
-        carb_grams: recipe.carb_grams,
-        fat_grams: recipe.fat_grams,
-        estimated_time_to_prepare_min: recipe.estimated_time_to_prepare_min,
-        recipe_instructions: recipe.recipe_instructions,
-        created_by: admin.id,
-        ingredients: { create: resolvedIngredients },
-        visibility: { create: { is_public: true, is_approved: true } },
+    const mealData = {
+      name: recipe.name,
+      type: recipe.type as MealType,
+      serving_size: recipe.serving_size,
+      serving_unit: recipe.serving_unit,
+      protein_grams: recipe.protein_grams,
+      carb_grams: recipe.carb_grams,
+      fat_grams: recipe.fat_grams,
+      estimated_time_to_prepare_min: recipe.estimated_time_to_prepare_min,
+      recipe_instructions: recipe.recipe_instructions,
+      ingredients: {
+        deleteMany: {},
+        create: resolvedIngredients,
       },
-    });
-    mealsInserted++;
-    process.stdout.write(`  Meals: ${mealsInserted}/${mealRecipesRaw.length}\r`);
+      visibility: existing
+        ? undefined
+        : { create: { is_public: true, is_approved: true } },
+    };
+
+    if (existing) {
+      await prisma.meal.update({
+        where: { id: existing.id },
+        data: mealData,
+      });
+      mealsUpdated++;
+    } else {
+      await prisma.meal.create({
+        data: {
+          ...mealData,
+          created_by: admin.id,
+          visibility: { create: { is_public: true, is_approved: true } },
+        },
+      });
+      mealsInserted++;
+    }
+    mealsProcessed++;
+    process.stdout.write(`  Meals: ${mealsProcessed}/${mealRecipesRaw.length}\r`);
   }
-  console.log(`✅ ${mealsInserted} meals inserted (${mealsSkipped} skipped)         `);
+  console.log(`✅ ${mealsInserted} meals inserted, ${mealsUpdated} meals updated (${placeholderIngredientsCreated} ingredient placeholders created)         `);
 
   // ----------------------------------------------------------------
   // 9. ML DETECTION KEY → CATALOG MAPPING

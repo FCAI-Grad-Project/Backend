@@ -4,15 +4,19 @@ import {
   activityLevelSchema,
   progressPaceSchema,
   cookingSkillSchema,
+  dietaryTypeSchema,
 } from "./shared.types";
+import type { DietaryType } from "./shared.types";
 import { goalTypeSchema } from "./goals.types";
+
+export type { DietaryType };
+export { dietaryTypeSchema };
 
 // ---------------------------------------------
 // SETUP TYPES
 // ---------------------------------------------
 
 export type BodyType = "LEAN" | "AVERAGE" | "OVERWEIGHT";
-export type DietaryType = "MEDITERRANEAN" | "BALANCED" | "VEGAN" | "PESCATARIAN" | "KETO";
 
 // -- Profile Setup (POST /user/profile/setup) --
 
@@ -76,13 +80,6 @@ export interface GoalsStatusResponse {
 // ---------------------------------------------
 
 export const bodyTypeSchema = z.enum(["LEAN", "AVERAGE", "OVERWEIGHT"] as const);
-export const dietaryTypeSchema = z.enum([
-  "MEDITERRANEAN",
-  "BALANCED",
-  "VEGAN",
-  "PESCATARIAN",
-  "KETO",
-] as const);
 
 export const setupProfileSchema = z.object({
   name: z.string().min(1).max(255),

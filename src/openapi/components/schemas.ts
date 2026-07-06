@@ -307,7 +307,7 @@ export const UpdateGoalsRequest = registry.register(
     daily_fat_target: z.number().positive().optional(),
     goal_type: z.enum(["LOSE_WEIGHT", "MAINTAIN", "GAIN_MUSCLE"]).nullable().optional(),
     target_weight: z.number().positive().nullable().optional(),
-    dietary_type: z.enum(["OMNIVORE", "VEGETARIAN", "VEGAN", "KETO", "PALEO"]).nullable().optional(),
+    dietary_type: z.enum(["MEDITERRANEAN", "BALANCED", "VEGAN", "PESCATARIAN", "KETO"]).nullable().optional(),
   }).openapi("UpdateGoalsRequest"),
 );
 

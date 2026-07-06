@@ -1,11 +1,14 @@
 import { z } from "zod";
+import type { DietaryType } from "./shared.types";
+import { dietaryTypeSchema } from "./shared.types";
+export type { DietaryType };
+export { dietaryTypeSchema };
 
 // ---------------------------------------------
 // GOALS TYPES & ENUMS
 // ---------------------------------------------
 
 export type GoalType = "LOSE_WEIGHT" | "MAINTAIN" | "GAIN_MUSCLE";
-export type DietaryType = "OMNIVORE" | "VEGETARIAN" | "VEGAN" | "KETO" | "PALEO";
 
 // ---------------------------------------------
 // GOALS DTOs
@@ -52,7 +55,6 @@ export type RecalculateGoalsResponse = UpdateUserGoalsResponse;
 // ---------------------------------------------
 
 export const goalTypeSchema = z.enum(["LOSE_WEIGHT", "MAINTAIN", "GAIN_MUSCLE"] as const);
-export const dietaryTypeSchema = z.enum(["OMNIVORE", "VEGETARIAN", "VEGAN", "KETO", "PALEO"] as const);
 
 export const userGoalsResponseSchema = z.object({
   user_id: z.string(),

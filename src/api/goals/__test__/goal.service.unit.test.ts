@@ -312,6 +312,26 @@ describe("GoalService.recalculateGoals", () => {
     expect(updateCall[1]).toHaveProperty("daily_calorie_target");
   });
 
+  it("persists a freshly computed tdee_estimate", async () => {
+    const repo = makeMockRepo();
+    const service = new GoalService(repo);
+    await service.recalculateGoals("user-1");
+    const updateCall = (repo.updateGoals as ReturnType<typeof mock>).mock.calls[0]!;
+    expect(typeof updateCall[1].tdee_estimate).toBe("number");
+    expect(updateCall[1].tdee_estimate).toBeGreaterThan(0);
+  });
+
+  it("resets adaptation state (offset, last_adapted_at, plateau, confidence)", async () => {
+    const repo = makeMockRepo();
+    const service = new GoalService(repo);
+    await service.recalculateGoals("user-1");
+    const updateCall = (repo.updateGoals as ReturnType<typeof mock>).mock.calls[0]!;
+    expect(updateCall[1].adaptation_offset).toBe(0);
+    expect(updateCall[1].adaptation_confidence).toBe(0);
+    expect(updateCall[1].last_adapted_at).toBeNull();
+    expect(updateCall[1].plateau_detected_at).toBeNull();
+  });
+
   it("calorie target is consistent with macro grams", async () => {
     const repo = makeMockRepo();
     const service = new GoalService(repo);

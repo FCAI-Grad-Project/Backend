@@ -6,6 +6,7 @@ import { PrismaGoalRepository } from "../../repositories/prisma/PrismaGoalReposi
 import { db } from "../../lib/db";
 import { validateRequest } from "../../middleware/validateRequest";
 import { setupProfileSchema } from "../../models/DTOs/setup.types";
+import { updateUserGoalsRequestSchema } from "../../models/DTOs/goals.types";
 
 export const goalRouter: Router = express.Router();
 
@@ -20,6 +21,6 @@ goalRouter.post(
 );
 
 goalRouter.get("/me/goals",              auth_middleware, goalController.getGoals);
-goalRouter.put("/me/goals",              auth_middleware, goalController.updateGoals);
+goalRouter.put("/me/goals",              auth_middleware, validateRequest(updateUserGoalsRequestSchema), goalController.updateGoals);
 goalRouter.post("/me/goals/recalculate", auth_middleware, goalController.recalculateGoals);
 goalRouter.get("/me/goals/status",       auth_middleware, goalController.getGoalsStatus);

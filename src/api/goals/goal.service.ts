@@ -223,10 +223,15 @@ export class GoalService {
     });
 
     return this.repo.updateGoals(user_id, {
+      tdee_estimate:        recalculatedMacros.tdee_estimate,
       daily_protein_target: recalculatedMacros.protein_grams,
       daily_carb_target:    recalculatedMacros.carb_grams,
       daily_fat_target:     recalculatedMacros.fat_grams,
       daily_calorie_target: dailyCalorieTarget,
+      adaptation_offset:    0,
+      adaptation_confidence: 0,
+      last_adapted_at:      null,
+      plateau_detected_at:  null,
     } as any);
   }
 

@@ -186,7 +186,8 @@ export class GoalService {
     }
 
     const target_weight_changed = payload.target_weight !== undefined && payload.target_weight !== existing.target_weight;
-    const resolved_start_weight = target_weight_changed ? userProfile.weight : undefined;
+    const goal_type_changed = resolvedGoalType !== existing.goal_type;
+    const resolved_start_weight = (target_weight_changed || goal_type_changed) ? userProfile.weight : undefined;
 
     return this.repo.updateGoals(user_id, {
       ...(resolvedGoalType !== existing.goal_type && { goal_type: resolvedGoalType }),

@@ -226,6 +226,16 @@ describe("GoalService.updateGoals", () => {
     // Should include macro fields
     expect(updateCall[1]).toHaveProperty("daily_protein_target");
     expect(updateCall[1]).toHaveProperty("daily_calorie_target");
+    // start_weight should reset to current profile weight since goal_type changed
+    expect(updateCall[1].start_weight).toBe(70);
+  });
+
+  it("does not reset start_weight when only dietary_type changes", async () => {
+    const repo = makeMockRepo();
+    const service = new GoalService(repo);
+    await service.updateGoals("user-1", { dietary_type: "KETO" } as any);
+    const updateCall = (repo.updateGoals as ReturnType<typeof mock>).mock.calls[0]!;
+    expect(updateCall[1]).not.toHaveProperty("start_weight");
   });
 
   it("recalculates macros when dietary_type changes", async () => {
@@ -261,6 +271,8 @@ describe("GoalService.updateGoals", () => {
     await service.updateGoals("user-1", { target_weight: 60 } as any);
     const updateCall = (repo.updateGoals as ReturnType<typeof mock>).mock.calls[0]!;
     expect(updateCall[1].goal_type).toBe(GoalType.LOSE_WEIGHT);
+    // goal_type implicitly changed (MAINTAIN -> LOSE_WEIGHT) → start_weight resets too
+    expect(updateCall[1].start_weight).toBe(70);
   });
 });
 

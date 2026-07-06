@@ -371,7 +371,10 @@ describe("PUT /users/me/avatar", () => {
     const { status, body } = await request(app)
       .put(`${BASE}/me/avatar`)
       .set(authHeader(user_token))
-      .attach("image", minimalJpeg, { filename: "avatar.jpg", contentType: "image/jpeg" });
+      .attach("image", minimalJpeg, {
+        filename: "avatar.jpg",
+        contentType: "image/jpeg",
+      });
 
     expect(status).toBe(StatusCodes.OK);
     expect(body.success).toBeTrue();
@@ -388,6 +391,32 @@ describe("PUT /users/me/avatar", () => {
 
   it("401: missing token returns unauthorized", async () => {
     const { status } = await request(app).put(`${BASE}/me/avatar`);
+    expect(status).toBe(StatusCodes.UNAUTHORIZED);
+  });
+});
+
+// --- DELETE /me/avatar ---------------------------------------------------------
+
+describe("DELETE /users/me/avatar", () => {
+  it("200: deletes an existing avatar", async () => {
+    const { status, body } = await request(app)
+      .delete(`${BASE}/me/avatar`)
+      .set(authHeader(user_token));
+
+    expect(status).toBe(StatusCodes.OK);
+    expect(body.success).toBeTrue();
+  });
+
+  it("404: deleting when no avatar exists returns not found", async () => {
+    const { status } = await request(app)
+      .delete(`${BASE}/me/avatar`)
+      .set(authHeader(user_token));
+
+    expect(status).toBe(StatusCodes.NOT_FOUND);
+  });
+
+  it("401: missing token returns unauthorized", async () => {
+    const { status } = await request(app).delete(`${BASE}/me/avatar`);
     expect(status).toBe(StatusCodes.UNAUTHORIZED);
   });
 });

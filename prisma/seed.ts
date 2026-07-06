@@ -871,7 +871,7 @@ async function main() {
       });
     }
 
-    const mealData = {
+    const mealBaseData = {
       name: recipe.name,
       type: recipe.type as MealType,
       serving_size: recipe.serving_size,
@@ -881,26 +881,28 @@ async function main() {
       fat_grams: recipe.fat_grams,
       estimated_time_to_prepare_min: recipe.estimated_time_to_prepare_min,
       recipe_instructions: recipe.recipe_instructions,
-      ingredients: {
-        deleteMany: {},
-        create: resolvedIngredients,
-      },
-      visibility: existing
-        ? undefined
-        : { create: { is_public: true, is_approved: true } },
     };
 
     if (existing) {
       await prisma.meal.update({
         where: { id: existing.id },
-        data: mealData,
+        data: {
+          ...mealBaseData,
+          ingredients: {
+            deleteMany: {},
+            create: resolvedIngredients,
+          },
+        },
       });
       mealsUpdated++;
     } else {
       await prisma.meal.create({
         data: {
-          ...mealData,
+          ...mealBaseData,
           created_by: admin.id,
+          ingredients: {
+            create: resolvedIngredients,
+          },
           visibility: { create: { is_public: true, is_approved: true } },
         },
       });

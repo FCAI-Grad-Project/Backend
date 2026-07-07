@@ -58,9 +58,6 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
 
-    ports:
-      - "${POSTGRES_PORT}:5432"
-
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
@@ -81,9 +78,6 @@ services:
 
     restart: unless-stopped
 
-    ports:
-      - "${REDIS_PORT}:6379"
-
     networks:
       - project
       - internal
@@ -102,8 +96,8 @@ services:
     image: rabbitmq:management-alpine
     container_name: rabbitmq
     ports:
-      - "${RABBITMQ_PORT}:5672"
-      - "${RABBITMQ_INTERFACE_PORT}:15672"
+      - "127.0.0.1:${RABBITMQ_PORT}:5672"
+      - "127.0.0.1:${RABBITMQ_INTERFACE_PORT}:15672"
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER} 
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS} 
@@ -126,8 +120,8 @@ services:
     restart: unless-stopped
 
     ports:
-      - "${MINIO_CONSOLE_PORT}:9000"
-      - "${MINIO_WEB_INTERFACE_PORT}:9001"
+      - "127.0.0.1:${MINIO_CONSOLE_PORT}:9000"
+      - "127.0.0.1:${MINIO_WEB_INTERFACE_PORT}:9001"
 
     environment:
       MINIO_ROOT_USER: ${OBJECT_STORAGE_ACCESS_KEY}

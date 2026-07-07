@@ -120,7 +120,6 @@ The server runs with hot reload. Any file change restarts it automatically.
 | `bun run start:prod` | Run the production build |
 | `bun test` | Run the test suite |
 | `bun run test` | Run the test suite (requires the Docker app container to be running) |
-| `bun run worker:reminders:dev` | Start the reminders worker with hot reload |
 | `bun run prisma:migrate` | Create a new migration after schema changes |
 | `bun run prisma:migrate:reset` | Reset the DB and re-run all migrations (destroys data) |
 | `bun run prisma:seed` | Re-seed the database |

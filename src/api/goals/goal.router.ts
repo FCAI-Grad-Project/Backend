@@ -3,6 +3,8 @@ import { auth_middleware } from "../../middleware/auth.middleware";
 import { makeGoalController } from "./goal.controller";
 import { GoalService } from "./goal.service";
 import { PrismaGoalRepository } from "../../repositories/prisma/PrismaGoalRepository";
+import { PrismaUserRepository } from "../../repositories/prisma/PrismaUserRepository";
+import { makeNotificationService } from "../../queues";
 import { db } from "../../lib/db";
 import { validateRequest } from "../../middleware/validateRequest";
 import { setupProfileSchema } from "../../models/DTOs/setup.types";
@@ -10,7 +12,10 @@ import { updateUserGoalsRequestSchema } from "../../models/DTOs/goals.types";
 
 export const goalRouter: Router = express.Router();
 
-const goal_service = new GoalService(new PrismaGoalRepository(db));
+const goal_service = new GoalService(
+  new PrismaGoalRepository(db),
+  makeNotificationService(new PrismaUserRepository(db)),
+);
 const goalController = makeGoalController(goal_service);
 
 goalRouter.post(

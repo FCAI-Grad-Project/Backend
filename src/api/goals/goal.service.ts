@@ -12,9 +12,14 @@ import {
 import { MACRO_RATIOS_PUBLIC } from "./goal.helper";
 import { days_until_next_adaptation } from "./adaptation.service";
 import type { IGoalRepository } from "../../repositories/interfaces/IGoalRepository";
+import type { INotificationService } from "../../interfaces/INotificationService";
+import logger from "../../utils/logger";
 
 export class GoalService {
-  constructor(private repo: IGoalRepository) {}
+  constructor(
+    private repo: IGoalRepository,
+    private notifications: INotificationService,
+  ) {}
 
   private async recalc_macros(
     user_id: string,
@@ -112,6 +117,14 @@ export class GoalService {
       daily_fat_target,
       water_goal_ml: Math.round(payload.weight * WATER_GOAL_ML_PER_KG),
     });
+
+    this.notifications
+      .publish_reminder_preferences(user_id)
+      .catch((err) =>
+        logger.error(
+          `Failed to publish reminder preferences for ${user_id}: ${err}`,
+        ),
+      );
 
     return {
       profile: {

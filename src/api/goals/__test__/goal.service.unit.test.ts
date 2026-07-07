@@ -3,6 +3,7 @@ import { GoalType, DietaryType, ActivityLevel, Gender, ProgressPace } from "../.
 import type { UserGoals, UserProfile } from "@prisma/client";
 import { GoalService } from "../goal.service";
 import type { IGoalRepository } from "../../../repositories/interfaces/IGoalRepository";
+import type { INotificationService } from "../../../interfaces/INotificationService";
 import { deriveGoalCalorieTarget } from "../../../utils/equations";
 
 // ---------------------------------------------
@@ -63,6 +64,13 @@ function makeMockRepo(): IGoalRepository {
   };
 }
 
+function makeMockNotifications(): INotificationService {
+  return {
+    publish_reminder_preferences: mock(async () => {}),
+    send_notification:            mock(async () => {}),
+  };
+}
+
 // Build a valid setupProfile payload
 function setupPayload(overrides: Record<string, any> = {}) {
   return {
@@ -89,21 +97,21 @@ describe("GoalService.setupProfile", () => {
   it("throws 409 when profile already exists", async () => {
     const repo = makeMockRepo();
     (repo.profileExists as ReturnType<typeof mock>).mockImplementation(async () => true);
-    const service = new GoalService(repo);
+    const service = new GoalService(repo, makeMockNotifications());
     const call = service.setupProfile("user-1", setupPayload() as any);
     await expect(call).rejects.toMatchObject({ statusCode: 409 });
   });
 
   it("calls repo.setupProfile once on success", async () => {
     const repo = makeMockRepo();
-    const service = new GoalService(repo);
+    const service = new GoalService(repo, makeMockNotifications());
     await service.setupProfile("user-1", setupPayload() as any);
     expect(repo.setupProfile).toHaveBeenCalledTimes(1);
   });
 
   it("derives LOSE_WEIGHT when target_weight < current weight", async () => {
     const repo = makeMockRepo();
-    const service = new GoalService(repo);
+    const service = new GoalService(repo, makeMockNotifications());
     // target 60 < current 70 → LOSE_WEIGHT
     await service.setupProfile("user-1", setupPayload({ weight: 70, target_weight: 60 }) as any);
     const call = (repo.setupProfile as ReturnType<typeof mock>).mock.calls[0]![0];
@@ -112,7 +120,7 @@ describe("GoalService.setupProfile", () => {
 
   it("derives GAIN_MUSCLE when target_weight > current weight", async () => {
     const repo = makeMockRepo();
-    const service = new GoalService(repo);
+    const service = new GoalService(repo, makeMockNotifications());
     // target 80 > current 70 → GAIN_MUSCLE
     await service.setupProfile("user-1", setupPayload({ weight: 70, target_weight: 80 }) as any);
     const call = (repo.setupProfile as ReturnType<typeof mock>).mock.calls[0]![0];
@@ -121,7 +129,7 @@ describe("GoalService.setupProfile", () => {
 
   it("derives MAINTAIN when target_weight equals current weight", async () => {
     const repo = makeMockRepo();
-    const service = new GoalService(repo);
+    const service = new GoalService(repo, makeMockNotifications());
     await service.setupProfile("user-1", setupPayload({ weight: 70, target_weight: 70 }) as any);
     const call = (repo.setupProfile as ReturnType<typeof mock>).mock.calls[0]![0];
     expect(call.goal_type).toBe(GoalType.MAINTAIN);
@@ -129,7 +137,7 @@ describe("GoalService.setupProfile", () => {
 
   it("uses explicit goal_type when target_weight is absent", async () => {
     const repo = makeMockRepo();
-    const service = new GoalService(repo);
+    const service = new GoalService(repo, makeMockNotifications());
     await service.setupProfile("user-1", setupPayload({ goal_type: "GAIN_MUSCLE" }) as any);
     const call = (repo.setupProfile as ReturnType<typeof mock>).mock.calls[0]![0];
     expect(call.goal_type).toBe(GoalType.GAIN_MUSCLE);
@@ -137,7 +145,7 @@ describe("GoalService.setupProfile", () => {
 
   it("sets water_goal_ml = weight × 35", async () => {
     const repo = makeMockRepo();
-    const service = new GoalService(repo);
+    const service = new GoalService(repo, makeMockNotifications());
     await service.setupProfile("user-1", setupPayload({ weight: 80 }) as any);
     const call = (repo.setupProfile as ReturnType<typeof mock>).mock.calls[0]![0];
     expect(call.water_goal_ml).toBe(80 * 35);
@@ -145,7 +153,7 @@ describe("GoalService.setupProfile", () => {
 
   it("returns profile and goals from repo", async () => {
     const repo = makeMockRepo();
-    const service = new GoalService(repo);
+    const service = new GoalService(repo, makeMockNotifications());
     const result = await service.setupProfile("user-1", setupPayload() as any);
     expect(result).toHaveProperty("profile");
     expect(result).toHaveProperty("goals");
@@ -153,7 +161,7 @@ describe("GoalService.setupProfile", () => {
 
   it("macro calorie total is within 5 kcal of what the macro grams imply", async () => {
     const repo = makeMockRepo();
-    const service = new GoalService(repo);
+    const service = new GoalService(repo, makeMockNotifications());
     await service.setupProfile("user-1", setupPayload() as any);
     const call = (repo.setupProfile as ReturnType<typeof mock>).mock.calls[0]![0];
     // daily_calorie_target is stored as the raw TDEE+adjustment (pre-rounding of individual macros).
@@ -165,6 +173,14 @@ describe("GoalService.setupProfile", () => {
     });
     expect(Math.abs(call.daily_calorie_target - derived)).toBeLessThan(5);
   });
+
+  it("publishes reminder preferences after a successful setup", async () => {
+    const repo = makeMockRepo();
+    const notifications = makeMockNotifications();
+    const service = new GoalService(repo, notifications);
+    await service.setupProfile("user-1", setupPayload() as any);
+    expect(notifications.publish_reminder_preferences).toHaveBeenCalledWith("user-1");
+  });
 });
 
 // ---------------------------------------------
@@ -175,7 +191,7 @@ describe("GoalService.getGoals", () => {
   it("throws 404 when goals are not found", async () => {
     const repo = makeMockRepo();
     (repo.findGoals as ReturnType<typeof mock>).mockImplementation(async () => null);
-    const service = new GoalService(repo);
+    const service = new GoalService(repo, makeMockNotifications());
     await expect(service.getGoals("user-1")).rejects.toMatchObject({ statusCode: 404 });
   });
 
@@ -183,7 +199,7 @@ describe("GoalService.getGoals", () => {
     const repo = makeMockRepo();
     const goals = makeGoals({ daily_calorie_target: 1800 });
     (repo.findGoals as ReturnType<typeof mock>).mockImplementation(async () => goals);
-    const service = new GoalService(repo);
+    const service = new GoalService(repo, makeMockNotifications());
     const result = await service.getGoals("user-1");
     expect(result.daily_calorie_target).toBe(1800);
   });
@@ -200,7 +216,7 @@ describe("GoalService.updateGoals", () => {
       profile: makeProfile(),
       goals: null,
     }));
-    const service = new GoalService(repo);
+    const service = new GoalService(repo, makeMockNotifications());
     await expect(service.updateGoals("user-1", {} as any)).rejects.toMatchObject({ statusCode: 404 });
   });
 
@@ -210,7 +226,7 @@ describe("GoalService.updateGoals", () => {
       profile: null,
       goals: makeGoals(),
     }));
-    const service = new GoalService(repo);
+    const service = new GoalService(repo, makeMockNotifications());
     await expect(service.updateGoals("user-1", {} as any)).rejects.toMatchObject({ statusCode: 404 });
   });
 
@@ -220,7 +236,7 @@ describe("GoalService.updateGoals", () => {
       profile: makeProfile(),
       goals: makeGoals({ goal_type: GoalType.LOSE_WEIGHT }),
     }));
-    const service = new GoalService(repo);
+    const service = new GoalService(repo, makeMockNotifications());
     await service.updateGoals("user-1", { goal_type: "GAIN_MUSCLE" } as any);
     const updateCall = (repo.updateGoals as ReturnType<typeof mock>).mock.calls[0]!;
     // Should include macro fields
@@ -232,7 +248,7 @@ describe("GoalService.updateGoals", () => {
 
   it("does not reset start_weight when only dietary_type changes", async () => {
     const repo = makeMockRepo();
-    const service = new GoalService(repo);
+    const service = new GoalService(repo, makeMockNotifications());
     await service.updateGoals("user-1", { dietary_type: "KETO" } as any);
     const updateCall = (repo.updateGoals as ReturnType<typeof mock>).mock.calls[0]!;
     expect(updateCall[1]).not.toHaveProperty("start_weight");
@@ -240,7 +256,7 @@ describe("GoalService.updateGoals", () => {
 
   it("recalculates macros when dietary_type changes", async () => {
     const repo = makeMockRepo();
-    const service = new GoalService(repo);
+    const service = new GoalService(repo, makeMockNotifications());
     await service.updateGoals("user-1", { dietary_type: "KETO" } as any);
     const updateCall = (repo.updateGoals as ReturnType<typeof mock>).mock.calls[0]!;
     expect(updateCall[1]).toHaveProperty("daily_fat_target");
@@ -248,7 +264,7 @@ describe("GoalService.updateGoals", () => {
 
   it("manual macro override: calorie target = protein×4 + carb×4 + fat×9", async () => {
     const repo = makeMockRepo();
-    const service = new GoalService(repo);
+    const service = new GoalService(repo, makeMockNotifications());
     // No goal/diet change, just override individual macros
     await service.updateGoals("user-1", {
       daily_protein_target: 100,
@@ -266,7 +282,7 @@ describe("GoalService.updateGoals", () => {
       profile: makeProfile({ weight: 70 }),
       goals: makeGoals({ goal_type: GoalType.MAINTAIN }),
     }));
-    const service = new GoalService(repo);
+    const service = new GoalService(repo, makeMockNotifications());
     // target_weight=60 < current_weight=70 → should resolve to LOSE_WEIGHT
     await service.updateGoals("user-1", { target_weight: 60 } as any);
     const updateCall = (repo.updateGoals as ReturnType<typeof mock>).mock.calls[0]!;
@@ -287,7 +303,7 @@ describe("GoalService.recalculateGoals", () => {
       profile: null,
       goals: makeGoals(),
     }));
-    const service = new GoalService(repo);
+    const service = new GoalService(repo, makeMockNotifications());
     await expect(service.recalculateGoals("user-1")).rejects.toMatchObject({ statusCode: 404 });
   });
 
@@ -297,13 +313,13 @@ describe("GoalService.recalculateGoals", () => {
       profile: makeProfile(),
       goals: null,
     }));
-    const service = new GoalService(repo);
+    const service = new GoalService(repo, makeMockNotifications());
     await expect(service.recalculateGoals("user-1")).rejects.toMatchObject({ statusCode: 404 });
   });
 
   it("calls updateGoals with all macro fields", async () => {
     const repo = makeMockRepo();
-    const service = new GoalService(repo);
+    const service = new GoalService(repo, makeMockNotifications());
     await service.recalculateGoals("user-1");
     const updateCall = (repo.updateGoals as ReturnType<typeof mock>).mock.calls[0]!;
     expect(updateCall[1]).toHaveProperty("daily_protein_target");
@@ -314,7 +330,7 @@ describe("GoalService.recalculateGoals", () => {
 
   it("persists a freshly computed tdee_estimate", async () => {
     const repo = makeMockRepo();
-    const service = new GoalService(repo);
+    const service = new GoalService(repo, makeMockNotifications());
     await service.recalculateGoals("user-1");
     const updateCall = (repo.updateGoals as ReturnType<typeof mock>).mock.calls[0]!;
     expect(typeof updateCall[1].tdee_estimate).toBe("number");
@@ -323,7 +339,7 @@ describe("GoalService.recalculateGoals", () => {
 
   it("resets adaptation state (offset, last_adapted_at, plateau, confidence)", async () => {
     const repo = makeMockRepo();
-    const service = new GoalService(repo);
+    const service = new GoalService(repo, makeMockNotifications());
     await service.recalculateGoals("user-1");
     const updateCall = (repo.updateGoals as ReturnType<typeof mock>).mock.calls[0]!;
     expect(updateCall[1].adaptation_offset).toBe(0);
@@ -334,7 +350,7 @@ describe("GoalService.recalculateGoals", () => {
 
   it("calorie target is consistent with macro grams", async () => {
     const repo = makeMockRepo();
-    const service = new GoalService(repo);
+    const service = new GoalService(repo, makeMockNotifications());
     await service.recalculateGoals("user-1");
     const { daily_protein_target, daily_carb_target, daily_fat_target, daily_calorie_target } =
       (repo.updateGoals as ReturnType<typeof mock>).mock.calls[0]![1];
@@ -351,13 +367,13 @@ describe("GoalService.getGoalsStatus", () => {
   it("throws 404 when goals are not found", async () => {
     const repo = makeMockRepo();
     (repo.findGoals as ReturnType<typeof mock>).mockImplementation(async () => null);
-    const service = new GoalService(repo);
+    const service = new GoalService(repo, makeMockNotifications());
     await expect(service.getGoalsStatus("user-1")).rejects.toMatchObject({ statusCode: 404 });
   });
 
   it("returns streak = 0 when no logs", async () => {
     const repo = makeMockRepo();
-    const service = new GoalService(repo);
+    const service = new GoalService(repo, makeMockNotifications());
     const result = await service.getGoalsStatus("user-1");
     expect(result.streak_days).toBe(0);
   });
@@ -369,7 +385,7 @@ describe("GoalService.getGoalsStatus", () => {
     (repo.getRecentLogs as ReturnType<typeof mock>).mockImplementation(async () => [
       { date: today, total_calories: 0, measurement_id: "m-1" },
     ]);
-    const service = new GoalService(repo);
+    const service = new GoalService(repo, makeMockNotifications());
     const result = await service.getGoalsStatus("user-1");
     expect(result.streak_days).toBe(0);
   });
@@ -381,7 +397,7 @@ describe("GoalService.getGoalsStatus", () => {
     (repo.getRecentLogs as ReturnType<typeof mock>).mockImplementation(async () => [
       { date: today, total_calories: 1800, measurement_id: null },
     ]);
-    const service = new GoalService(repo);
+    const service = new GoalService(repo, makeMockNotifications());
     const result = await service.getGoalsStatus("user-1");
     expect(result.streak_days).toBe(0);
   });
@@ -400,7 +416,7 @@ describe("GoalService.getGoalsStatus", () => {
       { date: yesterday,   total_calories: 1900, measurement_id: "m-2" },
       { date: twoDaysAgo,  total_calories: 1700, measurement_id: "m-3" },
     ]);
-    const service = new GoalService(repo);
+    const service = new GoalService(repo, makeMockNotifications());
     const result = await service.getGoalsStatus("user-1");
     expect(result.streak_days).toBe(3);
   });
@@ -419,14 +435,14 @@ describe("GoalService.getGoalsStatus", () => {
       { date: yesterday,    total_calories: 1900, measurement_id: "m-2" },
       { date: threeDaysAgo, total_calories: 1700, measurement_id: "m-3" },
     ]);
-    const service = new GoalService(repo);
+    const service = new GoalService(repo, makeMockNotifications());
     const result = await service.getGoalsStatus("user-1");
     expect(result.streak_days).toBe(2);
   });
 
   it("includes days_until_next_adaptation in the response", async () => {
     const repo = makeMockRepo();
-    const service = new GoalService(repo);
+    const service = new GoalService(repo, makeMockNotifications());
     const result = await service.getGoalsStatus("user-1");
     expect(result).toHaveProperty("days_until_next_adaptation");
   });
@@ -436,7 +452,7 @@ describe("GoalService.getGoalsStatus", () => {
     (repo.findGoals as ReturnType<typeof mock>).mockImplementation(async () =>
       makeGoals({ adaptation_confidence: 55 }),
     );
-    const service = new GoalService(repo);
+    const service = new GoalService(repo, makeMockNotifications());
     const result = await service.getGoalsStatus("user-1");
     expect(result.adaptation_confidence).toBe(55);
   });

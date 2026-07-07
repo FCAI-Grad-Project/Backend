@@ -6,8 +6,6 @@
     "build": "bun build src/server.ts --outdir dist",
     "start:prod": "bun dist/server.js",
     "start:dev": "bun --watch src/server.ts",
-    "worker:reminders": "bun src/workers/reminder.worker.ts",
-    "worker:reminders:dev": "bun --watch src/workers/reminder.worker.ts",
     "docker:up": "docker compose -f docker-compose.yml up --build -V -d",
     "docker:down": "docker compose -f docker-compose.yml down",
     "docker:down:v": "docker compose -f docker-compose.yml down -v",
